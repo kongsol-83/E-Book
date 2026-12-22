@@ -25,7 +25,9 @@ const DOCS_HTML = path.join(DOCS_DIR, "index.html");
 const DOCS_NOJEKYLL = path.join(DOCS_DIR, ".nojekyll");
 
 // Google Apps Script 웹 앱 배포 URL (ver 3.0/ebook/feedback-apps-script.gs 배포 후 입력)
-const FEEDBACK_ENDPOINT = process.env.EBOOK_FEEDBACK_ENDPOINT || "";
+const FEEDBACK_ENDPOINT =
+  process.env.EBOOK_FEEDBACK_ENDPOINT ||
+  "https://script.google.com/macros/s/AKfycbwKUeMihwRyETqB_ukUlCQPMSy5Sq2yF-5ra8zaJ53PSkDfG0ddNdwvvnjt5BsJxuFcxw/exec";
 
 const PARTS = [
   {
