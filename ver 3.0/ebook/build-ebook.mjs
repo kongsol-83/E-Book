@@ -2257,7 +2257,7 @@ function build() {
         if (slug === "00-prologue") return "prologue";
         if (slug === "99-epilogue") return "epilogue";
         if (slug === "appendix-bgg-faq") return "faq";
-        const m = slug.match(/^\d{2}-(ch\d{2})$/);
+        const m = slug.match(/^\\d{2}-(ch\\d{2})$/);
         return m ? m[1] : "ch-" + slug;
       }
 
@@ -2266,7 +2266,7 @@ function build() {
         if (key === "prologue" || key === "00-prologue" || key === "ch-00-prologue") return "00-prologue";
         if (key === "epilogue" || key === "99-epilogue" || key === "ch-99-epilogue") return "99-epilogue";
         if (key === "faq" || key === "appendix" || key === "appendix-bgg-faq" || key === "ch-appendix-bgg-faq") return "appendix-bgg-faq";
-        const shortCh = key.match(/^(?:ch-?)?(\d{1,2})$/);
+        const shortCh = key.match(/^(?:ch-?)?(\\d{1,2})$/);
         if (shortCh) {
           const num = shortCh[1].padStart(2, "0");
           const found = CHAPTERS.find((c) => c.slug === num + "-ch" + num);
