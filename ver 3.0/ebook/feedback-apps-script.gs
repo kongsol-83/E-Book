@@ -35,6 +35,8 @@ const HEADERS = [
 ];
 const ALLOWED_STATUSES = ["미확인", "반영", "보류", "제외"];
 const ALLOWED_CATEGORIES = ["오탈자/어색함", "내용 의견", "좋아요", "질문", "기타"];
+const DEFAULT_DATA_ROWS = 10000; // 기본 데이터 수용량 (헤더 1행 + 10,000행 = 총 10,001행)
+const AUTO_EXPAND_ROWS = 1000; // 10,000행 초과 시 자동 증설 단위
 
 function getReviewKey_() {
   return (PropertiesService.getScriptProperties().getProperty("REVIEW_KEY") || "").trim();
@@ -59,7 +61,8 @@ function ensureSheet_() {
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
   }
-  if (sheet.getLastRow() === 0) {
+  const isNewSheet = sheet.getLastRow() === 0;
+  if (isNewSheet) {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
     const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
@@ -72,8 +75,16 @@ function ensureSheet_() {
     sheet.setColumnWidth(12, 110); // author_name
     sheet.setColumnWidth(13, 220); // page_url
     sheet.setColumnWidth(14, 95); // status
-    const maxDataRows = Math.max(1, sheet.getMaxRows() - 1);
-    sheet.getRange(2, 14, maxDataRows, 1).setDataValidation(buildStatusValidation_());
+  }
+
+  const targetMaxRows = DEFAULT_DATA_ROWS + 1;
+  const curMaxRows = sheet.getMaxRows();
+  if (curMaxRows < targetMaxRows) {
+    sheet.insertRowsAfter(curMaxRows, targetMaxRows - curMaxRows);
+  }
+  if (isNewSheet || curMaxRows < targetMaxRows) {
+    const totalDataRows = Math.max(1, sheet.getMaxRows() - 1);
+    sheet.getRange(2, 14, totalDataRows, 1).setDataValidation(buildStatusValidation_());
   }
   return sheet;
 }
@@ -86,9 +97,8 @@ function appendSafeRow_(sheet, row) {
   const nextRow = sheet.getLastRow() + 1;
   const maxRows = sheet.getMaxRows();
   if (nextRow > maxRows) {
-    const addCount = 200;
-    sheet.insertRowsAfter(maxRows, addCount);
-    sheet.getRange(maxRows + 1, 14, addCount, 1).setDataValidation(buildStatusValidation_());
+    sheet.insertRowsAfter(maxRows, AUTO_EXPAND_ROWS);
+    sheet.getRange(maxRows + 1, 14, AUTO_EXPAND_ROWS, 1).setDataValidation(buildStatusValidation_());
   }
   const range = sheet.getRange(nextRow, 1, 1, row.length);
   range.setNumberFormat("@");
