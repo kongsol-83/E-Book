@@ -653,6 +653,27 @@ function build() {
       border-bottom: 1.5px dashed var(--hl-review-border);
     }
     .hl-review-mark:hover { background: var(--hl-review-hover); }
+    mark.hl-mark mark.hl-mark,
+    mark.hl-review-mark mark.hl-review-mark {
+      background: transparent;
+      border-bottom-style: dotted;
+    }
+    .hl-viewer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+    .hl-viewer-entry {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hl-viewer-entry + .hl-viewer-entry {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
     .hl-flash {
       animation: hlPulse 1.5s ease-out;
     }
@@ -1025,12 +1046,6 @@ function build() {
     .hl-toast[hidden] { display: none; }
 
     @media (max-width: 680px) {
-      .hl-sel-bar {
-        left: 50% !important;
-        top: auto !important;
-        bottom: 18px !important;
-        transform: translateX(-50%);
-      }
       .notes-fab { right: 14px; bottom: 16px; }
     }
   `;
@@ -1041,15 +1056,13 @@ function build() {
     <button type="button" id="hl-sel-btn" class="hl-sel-btn">💬 코멘트 남기기</button>
   </div>
 
-  <!-- Highlight Viewer Popover -->
+  <!-- Highlight Viewer Popover (Supports Single & Stacked Overlapping Notes) -->
   <aside id="hl-viewer" class="hl-viewer" role="dialog" aria-label="하이라이트 코멘트" hidden>
     <div class="hl-viewer-head">
       <div id="hl-viewer-meta" class="hl-viewer-meta"></div>
       <button type="button" id="hl-viewer-close" class="fn-popover-close" aria-label="닫기">✕</button>
     </div>
-    <p id="hl-viewer-quote" class="hl-viewer-quote"></p>
-    <p id="hl-viewer-body" class="hl-viewer-body"></p>
-    <div id="hl-viewer-actions" class="hl-viewer-actions"></div>
+    <div id="hl-viewer-stack" class="hl-viewer-stack"></div>
   </aside>
 
   <!-- Comment Composer Modal -->
@@ -1167,9 +1180,7 @@ function build() {
       const hlSelBtn = $("#hl-sel-btn");
       const hlViewer = $("#hl-viewer");
       const hlViewerMeta = $("#hl-viewer-meta");
-      const hlViewerQuote = $("#hl-viewer-quote");
-      const hlViewerBody = $("#hl-viewer-body");
-      const hlViewerActions = $("#hl-viewer-actions");
+      const hlViewerStack = $("#hl-viewer-stack");
       const hlCompBackdrop = $("#hl-composer-backdrop");
       const hlCompForm = $("#hl-composer");
       const hlCompLoc = $("#hl-comp-loc");
@@ -1319,7 +1330,8 @@ function build() {
         const suffix = fullText.slice(endOff, Math.min(fullText.length, endOff + 24));
         const slug = articleEl.dataset.slug;
         const ch = CHAPTERS.find((c) => c.slug === slug);
-        const rect = range.getBoundingClientRect();
+        const clientRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+        const rect = clientRects.length ? clientRects[0] : range.getBoundingClientRect();
 
         return {
           chapter_slug: slug,
@@ -1340,13 +1352,13 @@ function build() {
 
       function positionSelBar(rect) {
         hlSelBar.hidden = false;
-        if (window.innerWidth <= 680) return;
         const barW = hlSelBar.offsetWidth || 138;
         const barH = hlSelBar.offsetHeight || 38;
-        let top = rect.top - barH - 10;
-        if (top < 66) top = rect.bottom + 10;
+        let top = rect.top - barH - 8;
+        if (top < 64) top = rect.bottom + 8;
+        if (top + barH > window.innerHeight - 10) top = Math.max(64, window.innerHeight - barH - 10);
         let left = rect.left + rect.width / 2 - barW / 2;
-        left = Math.max(12, Math.min(window.innerWidth - barW - 12, left));
+        left = Math.max(10, Math.min(window.innerWidth - barW - 10, left));
         hlSelBar.style.top = top + "px";
         hlSelBar.style.left = left + "px";
       }
@@ -1467,49 +1479,95 @@ function build() {
 
       function openHlViewer(markEl) {
         closePopover();
-        const id = markEl.dataset.hlId;
-        const source = markEl.dataset.hlSource;
-        const item = source === "review"
-          ? fbState.reviewNotes.find((n) => n.id === id)
-          : fbState.localNotes.find((n) => n.id === id);
-        if (!item) return;
-
-        hlViewer.classList.toggle("is-review", source === "review");
-        const syncText = source === "review"
-          ? (item.status || "미확인")
-          : item.syncStatus === "synced"
-            ? "저자 전달됨 ✓"
-            : item.syncStatus === "sending"
-              ? "전송 중…"
-              : item.syncStatus === "failed"
-                ? "전송 실패"
-                : "이 브라우저에 저장됨";
-        const syncCls = item.syncStatus === "synced" ? " is-synced" : item.syncStatus === "failed" ? " is-failed" : "";
-
-        hlViewerMeta.innerHTML =
-          '<span class="hl-cat-badge">' + escHtml(item.category || "내용 의견") + "</span>" +
-          "<span>" + escHtml(item.author_name || "익명") + "</span>" +
-          "<span>·</span>" +
-          "<span>" + escHtml((item.created_at || "").slice(0, 16)) + "</span>" +
-          '<span class="hl-sync-badge' + syncCls + '">' + escHtml(syncText) + "</span>";
-        hlViewerQuote.textContent = "“" + item.quote + "”";
-        hlViewerBody.textContent = item.comment;
-
-        if (source === "review") {
-          const statuses = ["미확인", "반영", "보류", "제외"];
-          hlViewerActions.innerHTML =
-            '<select class="hl-select" data-review-status-id="' + escHtml(item.id) + '" style="width:auto;padding:5px 8px;font-size:12px;">' +
-            statuses.map((st) => '<option value="' + st + '"' + ((item.status || "미확인") === st ? " selected" : "") + ">" + st + "</option>").join("") +
-            "</select>" +
-            '<button type="button" class="hl-mini-btn" data-copy-single-review="' + escHtml(item.id) + '">이 항목 복사</button>';
-        } else {
-          const canRetry = Boolean(getFeedbackEndpoint()) && item.syncStatus !== "synced";
-          hlViewerActions.innerHTML =
-            '<div class="side-drawer-row">' +
-            (canRetry ? '<button type="button" class="hl-mini-btn" data-retry-local="' + escHtml(item.id) + '">재전송</button>' : "") +
-            "</div>" +
-            '<button type="button" class="hl-mini-btn is-danger" data-delete-local="' + escHtml(item.id) + '">삭제</button>';
+        const entries = [];
+        const seen = new Set();
+        let cur = markEl;
+        while (cur) {
+          const id = cur.dataset.hlId;
+          const source = cur.dataset.hlSource;
+          const key = source + ":" + id;
+          if (id && !seen.has(key)) {
+            seen.add(key);
+            const item = source === "review"
+              ? fbState.reviewNotes.find((n) => n.id === id)
+              : fbState.localNotes.find((n) => n.id === id);
+            if (item) entries.push({ source, item });
+          }
+          cur = cur.parentElement ? cur.parentElement.closest("mark.hl-mark, mark.hl-review-mark") : null;
         }
+        if (!entries.length) return;
+
+        const hasReview = entries.some((e) => e.source === "review");
+        hlViewer.classList.toggle("is-review", hasReview && entries.every((e) => e.source === "review"));
+
+        if (entries.length === 1) {
+          const { source, item } = entries[0];
+          const syncText = source === "review"
+            ? (item.status || "미확인")
+            : item.syncStatus === "synced"
+              ? "저자 전달됨 ✓"
+              : item.syncStatus === "sending"
+                ? "전송 중…"
+                : item.syncStatus === "failed"
+                  ? "전송 실패"
+                  : "이 브라우저에 저장됨";
+          const syncCls = item.syncStatus === "synced" ? " is-synced" : item.syncStatus === "failed" ? " is-failed" : "";
+          hlViewerMeta.innerHTML =
+            '<span class="hl-cat-badge">' + escHtml(item.category || "내용 의견") + "</span>" +
+            "<span>" + escHtml(item.author_name || "익명") + "</span>" +
+            "<span>·</span>" +
+            "<span>" + escHtml((item.created_at || "").slice(0, 16)) + "</span>" +
+            '<span class="hl-sync-badge' + syncCls + '">' + escHtml(syncText) + "</span>";
+        } else {
+          hlViewerMeta.innerHTML =
+            '<span class="hl-cat-badge">겹친 코멘트 ' + entries.length + "건</span>" +
+            "<span>같은 구절에 남긴 메모를 모아 봅니다</span>";
+        }
+
+        const statuses = ["미확인", "반영", "보류", "제외"];
+        hlViewerStack.innerHTML = entries
+          .map(({ source, item }) => {
+            const syncText = source === "review"
+              ? (item.status || "미확인")
+              : item.syncStatus === "synced"
+                ? "저자 전달됨 ✓"
+                : item.syncStatus === "sending"
+                  ? "전송 중…"
+                  : item.syncStatus === "failed"
+                    ? "전송 실패"
+                    : "이 브라우저에 저장됨";
+            const syncCls = item.syncStatus === "synced" ? " is-synced" : item.syncStatus === "failed" ? " is-failed" : "";
+            const entryHead = entries.length > 1
+              ? '<div class="hl-viewer-meta">' +
+                '<span class="hl-cat-badge">' + escHtml(item.category || "내용 의견") + "</span>" +
+                "<span>" + escHtml(item.author_name || "익명") + "</span>" +
+                "<span>·</span>" +
+                "<span>" + escHtml((item.created_at || "").slice(0, 16)) + "</span>" +
+                '<span class="hl-sync-badge' + syncCls + '">' + escHtml(syncText) + "</span>" +
+                "</div>"
+              : "";
+            const actionsHtml = source === "review"
+              ? '<select class="hl-select" data-review-status-id="' + escHtml(item.id) + '" style="width:auto;padding:5px 8px;font-size:12px;">' +
+                statuses.map((st) => '<option value="' + st + '"' + ((item.status || "미확인") === st ? " selected" : "") + ">" + st + "</option>").join("") +
+                "</select>" +
+                '<button type="button" class="hl-mini-btn" data-copy-single-review="' + escHtml(item.id) + '">이 항목 복사</button>'
+              : '<div class="side-drawer-row">' +
+                (Boolean(getFeedbackEndpoint()) && item.syncStatus !== "synced"
+                  ? '<button type="button" class="hl-mini-btn" data-retry-local="' + escHtml(item.id) + '">재전송</button>'
+                  : "") +
+                "</div>" +
+                '<button type="button" class="hl-mini-btn is-danger" data-delete-local="' + escHtml(item.id) + '">삭제</button>';
+
+            return (
+              '<div class="hl-viewer-entry">' +
+              entryHead +
+              '<p class="hl-viewer-quote">“' + escHtml(item.quote) + "”</p>" +
+              '<p class="hl-viewer-body">' + escHtml(item.comment) + "</p>" +
+              '<div class="hl-viewer-actions">' + actionsHtml + "</div>" +
+              "</div>"
+            );
+          })
+          .join("");
 
         hlViewer.hidden = false;
         const rect = markEl.getBoundingClientRect();
@@ -3991,6 +4049,7 @@ function build() {
         updateProgress();
         if (!fnPopover.hidden) closePopover();
         if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
       }, { passive: true });
 
       ${FEEDBACK_SCRIPT}
