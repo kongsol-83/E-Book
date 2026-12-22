@@ -1517,8 +1517,33 @@
       cursor: pointer;
     }
     .hl-mini-btn:hover { background: var(--bg-container); }
+    .hl-mini-btn:disabled { opacity: 0.6; cursor: wait; }
     .hl-mini-btn.is-danger { color: #B91C1C; border-color: rgba(185, 28, 28, 0.3); }
     .hl-mini-btn.is-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .hl-mini-btn.is-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .hl-mini-btn.is-ghost {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      background: transparent;
+      border-color: var(--border-soft);
+      color: var(--ink-muted);
+    }
+    .hl-mini-btn.is-ghost:hover,
+    .hl-mini-btn.is-ghost[aria-expanded="true"] {
+      background: var(--bg-container);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+    .hl-mini-btn.is-subtle-danger:hover {
+      color: #DC2626;
+      border-color: rgba(220, 38, 38, 0.35);
+      background: rgba(220, 38, 38, 0.08);
+    }
+    html[data-theme="dark"] .hl-mini-btn.is-subtle-danger:hover {
+      color: #F87171;
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.12);
+    }
 
     /* Comment Composer Modal */
     .hl-composer-backdrop {
@@ -1700,10 +1725,155 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .review-drawer-bar {
+      gap: 10px;
+    }
+    .review-session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .review-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .review-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22C55E;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+      flex-shrink: 0;
+    }
+    .review-session-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .review-auth-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .review-auth-panel.is-inline-config {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .review-auth-panel.is-inline-config .hl-mini-btn.is-primary {
+      background: var(--bg-card);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .review-auth-panel.is-inline-config .hl-mini-btn.is-primary:hover {
+      background: var(--bg-container);
+      border-color: var(--border);
+    }
+    .review-key-row {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .review-key-row .hl-input {
+      flex: 1;
+      height: 36px;
+      padding: 0 11px;
+      font-size: 13px;
+    }
+    .review-key-row .hl-mini-btn {
+      height: 36px;
+      padding: 0 14px;
+      font-weight: 600;
+    }
+    .review-endpoint-details {
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      background: var(--bg-card);
+      padding: 7px 10px;
+    }
+    .review-endpoint-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+    .review-endpoint-summary::-webkit-details-marker { display: none; }
+    .review-endpoint-summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .review-endpoint-chevron {
+      display: inline-block;
+      font-size: 10px;
+      transition: transform 140ms ease-out;
+    }
+    .review-endpoint-details[open] .review-endpoint-chevron {
+      transform: rotate(90deg);
+    }
+    .review-endpoint-host {
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 190px;
+    }
+    .review-endpoint-details .hl-input {
+      margin-top: 7px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
     .review-controls {
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .review-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .review-filter-grid .hl-select {
+      width: 100%;
+      height: 34px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+    .review-action-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .review-action-bar .hl-mini-btn {
+      height: 36px;
+      padding: 0 13px;
+      font-size: 12.5px;
+    }
+    .review-action-bar .hl-mini-btn:not(.is-primary) {
+      background: var(--bg-card);
+    }
+    .review-action-bar .hl-mini-btn:not(.is-primary):hover {
+      background: var(--bg-container);
+    }
+    .review-action-bar .review-primary-action {
+      flex: 1;
+      font-weight: 600;
     }
     .side-drawer-list {
       flex: 1;
@@ -4959,26 +5129,53 @@
       </div>
       <button type="button" id="review-drawer-close" class="fn-popover-close" aria-label="닫기">✕</button>
     </div>
-    <div class="side-drawer-bar">
-      <input type="url" id="review-endpoint-input" class="hl-input" placeholder="Google Apps Script 웹 앱 URL (https://script.google.com/.../exec)">
-      <div class="side-drawer-row">
-        <input type="password" id="review-key-input" class="hl-input" style="flex:1;" placeholder="저자 비밀키 (REVIEW_KEY)">
-        <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">불러오기</button>
+    <div class="side-drawer-bar review-drawer-bar">
+      <!-- Zone 1: Connected Session & Sync Strip (visible after unlock) -->
+      <div id="review-session-bar" class="review-session-bar" hidden>
+        <span class="review-status-pill">
+          <span class="review-status-dot" aria-hidden="true"></span>
+          <span>시트 연결됨</span>
+        </span>
+        <div class="review-session-actions">
+          <button type="button" id="review-refresh-btn" class="hl-mini-btn is-ghost" title="최신 피드백 다시 불러오기">↻ 새로고침</button>
+          <button type="button" id="review-config-btn" class="hl-mini-btn is-ghost" aria-expanded="false" aria-controls="review-auth-panel" title="웹 앱 URL 및 비밀키 설정">설정</button>
+          <button type="button" id="review-logout-btn" class="hl-mini-btn is-ghost is-subtle-danger" title="비밀키 및 세션 정보 지우기">키 지우기</button>
+        </div>
       </div>
+
+      <!-- Zone 1b: Auth & Endpoint Form (open before unlock, toggled via 설정 after unlock) -->
+      <div id="review-auth-panel" class="review-auth-panel">
+        <div class="review-key-row">
+          <input type="password" id="review-key-input" class="hl-input" placeholder="저자 비밀키 (REVIEW_KEY)" autocomplete="current-password">
+          <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">불러오기</button>
+        </div>
+        <details id="review-endpoint-wrap" class="review-endpoint-details">
+          <summary class="review-endpoint-summary">
+            <span class="review-endpoint-summary-left">
+              <span class="review-endpoint-chevron" aria-hidden="true">▸</span>
+              <span>웹 앱 연결 주소</span>
+            </span>
+            <span id="review-endpoint-host" class="mono-label muted-text review-endpoint-host"></span>
+          </summary>
+          <input type="url" id="review-endpoint-input" class="hl-input" placeholder="Google Apps Script 웹 앱 URL (https://script.google.com/.../exec)">
+        </details>
+      </div>
+
+      <!-- Zone 2 & 3: Filters (3-col Grid) + Primary/Secondary Review Actions -->
       <div id="review-controls" class="review-controls" hidden>
-        <div class="side-drawer-row">
-          <select id="review-filter-scope" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+        <div class="review-filter-grid">
+          <select id="review-filter-scope" class="hl-select" aria-label="편 범위 필터">
             <option value="all">전체 편</option>
             <option value="current">현재 편만</option>
           </select>
-          <select id="review-filter-status" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+          <select id="review-filter-status" class="hl-select" aria-label="처리 상태 필터">
             <option value="all">전체 상태</option>
             <option value="미확인">미확인</option>
             <option value="반영">반영</option>
             <option value="보류">보류</option>
             <option value="제외">제외</option>
           </select>
-          <select id="review-filter-cat" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+          <select id="review-filter-cat" class="hl-select" aria-label="코멘트 유형 필터">
             <option value="all">전체 유형</option>
             <option value="오탈자/어색함">오탈자/어색함</option>
             <option value="내용 의견">내용 의견</option>
@@ -4986,15 +5183,14 @@
             <option value="질문">질문</option>
           </select>
         </div>
-        <div class="side-drawer-row">
-          <button type="button" id="review-copy-ai-btn" class="hl-mini-btn is-primary">AI 수정용 Markdown 복사</button>
+        <div class="review-action-bar">
+          <button type="button" id="review-copy-ai-btn" class="hl-mini-btn is-primary review-primary-action">AI 수정용 Markdown 복사</button>
           <a id="review-open-sheet-btn" class="hl-mini-btn" target="_blank" rel="noopener noreferrer" role="button" tabindex="0" title="연결된 Google 피드백 시트 열기">시트 바로가기 ↗</a>
-          <button type="button" id="review-logout-btn" class="hl-mini-btn">키 지우기</button>
         </div>
       </div>
     </div>
     <div id="review-drawer-list" class="side-drawer-list">
-      <div class="hl-privacy-note">Google Apps Script URL과 저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 책 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
+      <div class="hl-privacy-note">저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 책 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
     </div>
   </aside>
 
@@ -5563,8 +5759,15 @@
       const notesDrawerList = $("#notes-drawer-list");
       const reviewDrawer = $("#review-drawer");
       const reviewCount = $("#review-count");
+      const reviewSessionBar = $("#review-session-bar");
+      const reviewRefreshBtn = $("#review-refresh-btn");
+      const reviewConfigBtn = $("#review-config-btn");
+      const reviewAuthPanel = $("#review-auth-panel");
+      const reviewEndpointWrap = $("#review-endpoint-wrap");
+      const reviewEndpointHost = $("#review-endpoint-host");
       const reviewEndpointInput = $("#review-endpoint-input");
       const reviewKeyInput = $("#review-key-input");
+      const reviewLoadBtn = $("#review-load-btn");
       const reviewControls = $("#review-controls");
       const reviewOpenSheetBtn = $("#review-open-sheet-btn");
       const reviewDrawerList = $("#review-drawer-list");
@@ -6223,6 +6426,35 @@
         }
       }
 
+      function syncReviewEndpointSummary() {
+        const raw = (reviewEndpointInput.value || "").trim();
+        if (!raw) {
+          reviewEndpointHost.textContent = "미설정";
+          return;
+        }
+        try {
+          const u = new URL(raw);
+          reviewEndpointHost.textContent = u.hostname;
+        } catch (_) {
+          reviewEndpointHost.textContent = "주소 확인 필요";
+        }
+      }
+
+      function syncReviewChrome(opts = {}) {
+        const active = fbState.reviewActive;
+        reviewSessionBar.hidden = !active;
+        reviewControls.hidden = !active;
+        const showAuth = !active || Boolean(opts.showConfig);
+        reviewAuthPanel.hidden = !showAuth;
+        reviewAuthPanel.classList.toggle("is-inline-config", active && showAuth);
+        reviewConfigBtn.setAttribute("aria-expanded", active && showAuth ? "true" : "false");
+        if (!reviewEndpointInput.value.trim()) {
+          reviewEndpointWrap.open = true;
+        }
+        syncReviewEndpointSummary();
+        syncReviewSheetButton();
+      }
+
       function openReviewDrawer() {
         fbState.reviewUnlocked = true;
         notesDrawer.hidden = true;
@@ -6231,7 +6463,8 @@
         try {
           reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
         } catch (_) {}
-        syncReviewSheetButton();
+        reviewEndpointWrap.open = !reviewEndpointInput.value.trim();
+        syncReviewChrome({ showConfig: false });
         updateReviewFab();
       }
 
@@ -6244,6 +6477,8 @@
         const url = reviewEndpointInput.value.trim();
         const key = reviewKeyInput.value.trim();
         if (!url || !key) {
+          if (!url) reviewEndpointWrap.open = true;
+          syncReviewChrome({ showConfig: true });
           showToast("웹 앱 URL과 저자 비밀키를 모두 입력해 주세요.");
           return;
         }
@@ -6251,12 +6486,16 @@
           sessionStorage.setItem(REVIEW_URL_SESSION, url);
           sessionStorage.setItem(REVIEW_KEY_SESSION, key);
         } catch (_) {}
+        reviewLoadBtn.disabled = true;
+        reviewRefreshBtn.disabled = true;
+        reviewRefreshBtn.textContent = "갱신 중…";
         reviewDrawerList.innerHTML = '<div class="hl-privacy-note">피드백을 불러오는 중…</div>';
         try {
           const sep = url.includes("?") ? "&" : "?";
           const res = await fetch(url + sep + "key=" + encodeURIComponent(key));
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || data.ok !== true) {
+            syncReviewChrome({ showConfig: true });
             reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">인증 실패: 비밀키가 일치하지 않거나 Apps Script REVIEW_KEY가 설정되지 않았습니다.</div>';
             return;
           }
@@ -6268,13 +6507,18 @@
             else sessionStorage.removeItem(REVIEW_SHEET_URL_SESSION);
           } catch (_) {}
           fbState.reviewActive = true;
-          reviewControls.hidden = false;
-          syncReviewSheetButton();
+          reviewEndpointWrap.open = false;
+          syncReviewChrome({ showConfig: false });
           renderReviewDrawer();
           renderVisibleHighlights();
           showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
         } catch (_) {
+          syncReviewChrome({ showConfig: true });
           reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">불러오기 실패: 웹 앱 URL과 배포 권한(모든 사용자)을 확인해 주세요.</div>';
+        } finally {
+          reviewLoadBtn.disabled = false;
+          reviewRefreshBtn.disabled = false;
+          reviewRefreshBtn.textContent = "↻ 새로고침";
         }
       }
 
@@ -6416,7 +6660,17 @@
       });
 
       $("#review-drawer-close").addEventListener("click", closeReviewDrawer);
-      $("#review-load-btn").addEventListener("click", loadAuthorReviewNotes);
+      reviewLoadBtn.addEventListener("click", loadAuthorReviewNotes);
+      reviewRefreshBtn.addEventListener("click", loadAuthorReviewNotes);
+      reviewConfigBtn.addEventListener("click", () => {
+        const willOpen = reviewAuthPanel.hidden;
+        syncReviewChrome({ showConfig: willOpen });
+        if (willOpen) reviewKeyInput.focus();
+      });
+      reviewEndpointInput.addEventListener("input", syncReviewEndpointSummary);
+      reviewEndpointInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
+      });
       reviewKeyInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
       });
@@ -6435,6 +6689,7 @@
         const existing = getReviewSheetUrl();
         if (existing) {
           reviewOpenSheetBtn.href = existing;
+          if (e.detail > 0) reviewOpenSheetBtn.blur();
           return;
         }
         e.preventDefault();
@@ -6444,6 +6699,7 @@
           "• 바로 열려면 Google 시트 주소(https://docs.google.com/spreadsheets/...)를 붙여넣어 주세요. (이 브라우저에만 저장)",
           ""
         );
+        if (e.detail > 0) reviewOpenSheetBtn.blur();
         if (input === null) return;
         const valid = sanitizeSheetUrl(input);
         if (!valid) {
@@ -6474,9 +6730,8 @@
         fbState.reviewActive = false;
         fbState.reviewUnlocked = new URLSearchParams(location.search).get("review") === "1";
         reviewKeyInput.value = "";
-        reviewControls.hidden = true;
         reviewCount.textContent = "0";
-        syncReviewSheetButton();
+        syncReviewChrome({ showConfig: false });
         reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 리뷰 오버레이가 해제되었습니다.</div>';
         renderVisibleHighlights();
         updateReviewFab();
