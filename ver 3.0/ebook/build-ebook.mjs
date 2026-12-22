@@ -1084,7 +1084,7 @@ function build() {
       </div>
       <textarea id="hl-comp-text" class="hl-textarea" placeholder="오탈자, 어색한 표현, 좋았던 점이나 의견을 편하게 적어 주세요. (Ctrl+Enter로 저장)" required maxlength="2000"></textarea>
       <input type="text" id="hl-comp-name" class="hl-input" placeholder="닉네임 (선택 · 미입력 시 익명, 한 번 적으면 자동 기억)" maxlength="40">
-      <input type="text" id="hl-comp-hp" class="hl-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="text" id="hl-comp-hp" class="hl-hp" name="hp_confirm_field" tabindex="-1" autocomplete="new-password" aria-hidden="true">
       <div class="hl-composer-foot">
         <span class="hl-privacy-note">내 메모는 이 브라우저에만 표시되고<br>저자에게만 비공개로 전달됩니다.</span>
         <div class="side-drawer-row">
@@ -1210,6 +1210,8 @@ function build() {
         lastSubmitAt: 0,
         toastTimer: null,
         selTimer: null,
+        scrollSelTimer: null,
+        barPointerDown: false,
       };
 
       function getFeedbackEndpoint() {
@@ -1301,21 +1303,25 @@ function build() {
         if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
         const range = sel.getRangeAt(0);
         const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+        const endEl = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
         if (!startEl) return null;
         if (startEl.closest(".fn-trigger, .chapter-footnotes, .hl-composer, .hl-viewer, .side-drawer, .fn-popover")) return null;
-        const blockEl = startEl.closest(".chapter-prose [data-pid]");
+        if (endEl && endEl.closest(".chapter-footnotes, .hl-composer, .hl-viewer, .side-drawer, .fn-popover")) return null;
+        let blockEl = startEl.closest(".chapter-prose [data-pid]");
+        if (!blockEl && endEl) {
+          blockEl = endEl.closest(".chapter-prose [data-pid]");
+        }
         if (!blockEl) return null;
         const articleEl = blockEl.closest(".chapter-article");
         if (!articleEl) return null;
 
         const { fullText } = getCleanBlockSegments(blockEl);
-        let startOff = offsetFromRangePoint(blockEl, range.startContainer, range.startOffset);
-        let endOff;
-        if (blockEl.contains(range.endContainer)) {
-          endOff = offsetFromRangePoint(blockEl, range.endContainer, range.endOffset);
-        } else {
-          endOff = fullText.length;
-        }
+        let startOff = blockEl.contains(range.startContainer)
+          ? offsetFromRangePoint(blockEl, range.startContainer, range.startOffset)
+          : 0;
+        let endOff = blockEl.contains(range.endContainer)
+          ? offsetFromRangePoint(blockEl, range.endContainer, range.endOffset)
+          : fullText.length;
         if (startOff < 0 || endOff <= startOff) return null;
 
         let rawQuote = fullText.slice(startOff, endOff);
@@ -1332,6 +1338,7 @@ function build() {
         const ch = CHAPTERS.find((c) => c.slug === slug);
         const clientRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
         const rect = clientRects.length ? clientRects[0] : range.getBoundingClientRect();
+        const endRect = clientRects.length ? clientRects[clientRects.length - 1] : rect;
 
         return {
           chapter_slug: slug,
@@ -1343,6 +1350,7 @@ function build() {
           prefix,
           suffix,
           rect,
+          endRect,
         };
       }
 
@@ -1350,21 +1358,42 @@ function build() {
         hlSelBar.hidden = true;
       }
 
-      function positionSelBar(rect) {
+      function isTouchSelectionEnv() {
+        return Boolean(
+          (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+          ("ontouchstart" in window && navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia("(pointer: fine)").matches))
+        );
+      }
+
+      function positionSelBar(cap) {
+        const firstRect = cap.rect;
+        const lastRect = cap.endRect || firstRect;
         hlSelBar.hidden = false;
         const barW = hlSelBar.offsetWidth || 138;
         const barH = hlSelBar.offsetHeight || 38;
-        let top = rect.top - barH - 8;
-        if (top < 64) top = rect.bottom + 8;
-        if (top + barH > window.innerHeight - 10) top = Math.max(64, window.innerHeight - barH - 10);
-        let left = rect.left + rect.width / 2 - barW / 2;
+        const isTouch = isTouchSelectionEnv();
+        let top;
+        let anchorRect = firstRect;
+        if (isTouch) {
+          // 모바일(iOS/Android) OS 복사 메뉴가 선택 영역 위쪽에 뜨므로 아래쪽에 우선 배치
+          anchorRect = lastRect;
+          top = lastRect.bottom + 14;
+          if (top + barH > window.innerHeight - 14) {
+            top = Math.max(64, firstRect.top - barH - 56);
+          }
+        } else {
+          top = firstRect.top - barH - 8;
+          if (top < 64) top = lastRect.bottom + 8;
+          if (top + barH > window.innerHeight - 10) top = Math.max(64, window.innerHeight - barH - 10);
+        }
+        let left = anchorRect.left + anchorRect.width / 2 - barW / 2;
         left = Math.max(10, Math.min(window.innerWidth - barW - 10, left));
         hlSelBar.style.top = top + "px";
         hlSelBar.style.left = left + "px";
       }
 
       function checkSelectionAndShowBar() {
-        if (!hlCompBackdrop.hidden) return;
+        if (!hlCompBackdrop.hidden || fbState.barPointerDown) return;
         const cap = captureSelection();
         if (!cap) {
           hideSelBar();
@@ -1372,7 +1401,13 @@ function build() {
           return;
         }
         fbState.pendingSelection = cap;
-        positionSelBar(cap.rect);
+        const topEdge = cap.rect.top;
+        const bottomEdge = (cap.endRect || cap.rect).bottom;
+        if (bottomEdge < 56 || topEdge > window.innerHeight - 8) {
+          hideSelBar();
+          return;
+        }
+        positionSelBar(cap);
       }
 
       function unwrapHighlights(rootEl, cls) {
@@ -1600,7 +1635,7 @@ function build() {
         hlCompBackdrop.hidden = true;
       }
 
-      async function sendNoteToServer(note) {
+      async function sendNoteToServer(note, opts = {}) {
         const endpoint = getFeedbackEndpoint();
         if (!endpoint) {
           note.syncStatus = "local";
@@ -1629,19 +1664,20 @@ function build() {
               comment: note.comment,
               author_name: note.author_name,
               page_url: note.page_url,
-              website: hlCompHp.value || "",
+              website: typeof opts.honeypotValue === "string" ? opts.honeypotValue : "",
             }),
           });
-          const data = await res.json().catch(() => ({ ok: res.ok }));
-          if (data && data.ok) {
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok === true && !data.ignored) {
             note.syncStatus = "synced";
             saveLocalNotes();
             renderNotesDrawer();
             showToast("저자에게 비공개로 전달되었습니다 ✓");
             return true;
           }
-          throw new Error("submit_failed");
-        } catch (_) {
+          throw new Error((data && (data.error || (data.ignored ? "ignored" : ""))) || ("http_" + res.status));
+        } catch (err) {
+          try { console.warn("[E-Book Feedback] submit failed:", err && err.message ? err.message : err); } catch (_) {}
           note.syncStatus = "failed";
           saveLocalNotes();
           renderNotesDrawer();
@@ -1787,8 +1823,8 @@ function build() {
         try {
           const sep = url.includes("?") ? "&" : "?";
           const res = await fetch(url + sep + "key=" + encodeURIComponent(key));
-          const data = await res.json();
-          if (!data || !data.ok) {
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || data.ok !== true) {
             reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">인증 실패: 비밀키가 일치하지 않거나 Apps Script REVIEW_KEY가 설정되지 않았습니다.</div>';
             return;
           }
@@ -1818,8 +1854,8 @@ function build() {
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action: "updateStatus", key, id, status: nextStatus }),
           });
-          const data = await res.json();
-          if (data && data.ok) showToast("상태가 '" + nextStatus + "'(으)로 저장되었습니다.");
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok === true) showToast("상태가 '" + nextStatus + "'(으)로 저장되었습니다.");
           else showToast("상태 저장 실패 (권한 확인 필요)");
         } catch (_) {
           showToast("네트워크 오류로 상태를 저장하지 못했습니다.");
@@ -1827,9 +1863,25 @@ function build() {
       }
 
       // Event bindings for Highlight / Feedback / Author Review
-      hlSelBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      hlSelBtn.addEventListener("pointerdown", (e) => {
+        fbState.barPointerDown = true;
+        if (e.pointerType === "mouse") e.preventDefault();
+      });
+      hlSelBtn.addEventListener("mousedown", (e) => {
+        fbState.barPointerDown = true;
+        e.preventDefault();
+      });
+      window.addEventListener("pointerup", () => {
+        if (fbState.barPointerDown) {
+          setTimeout(() => { fbState.barPointerDown = false; }, 120);
+        }
+      }, { passive: true });
+      window.addEventListener("pointercancel", () => {
+        fbState.barPointerDown = false;
+      }, { passive: true });
       hlSelBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        fbState.barPointerDown = false;
         openComposer();
       });
 
@@ -1905,7 +1957,7 @@ function build() {
         renderNotesDrawer();
 
         if (getFeedbackEndpoint()) {
-          await sendNoteToServer(note);
+          await sendNoteToServer(note, { honeypotValue: hlCompHp.value || "" });
         } else {
           showToast("내 브라우저에 하이라이트 저장됨 ✓");
         }
@@ -4050,6 +4102,10 @@ function build() {
         if (!fnPopover.hidden) closePopover();
         if (typeof closeHlViewer === "function") closeHlViewer();
         if (typeof hideSelBar === "function") hideSelBar();
+        if (typeof fbState !== "undefined" && typeof checkSelectionAndShowBar === "function") {
+          if (fbState.scrollSelTimer) clearTimeout(fbState.scrollSelTimer);
+          fbState.scrollSelTimer = setTimeout(checkSelectionAndShowBar, 180);
+        }
       }, { passive: true });
 
       ${FEEDBACK_SCRIPT}

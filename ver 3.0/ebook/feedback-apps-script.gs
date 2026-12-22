@@ -46,6 +46,13 @@ function jsonOut_(obj) {
   );
 }
 
+function buildStatusValidation_() {
+  return SpreadsheetApp.newDataValidation()
+    .requireValueInList(ALLOWED_STATUSES, true)
+    .setAllowInvalid(false)
+    .build();
+}
+
 function ensureSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
@@ -65,13 +72,28 @@ function ensureSheet_() {
     sheet.setColumnWidth(12, 110); // author_name
     sheet.setColumnWidth(13, 220); // page_url
     sheet.setColumnWidth(14, 95); // status
-    const rule = SpreadsheetApp.newDataValidation()
-      .requireValueInList(ALLOWED_STATUSES, true)
-      .setAllowInvalid(false)
-      .build();
-    sheet.getRange(2, 14, 1000, 1).setDataValidation(rule);
+    const maxDataRows = Math.max(1, sheet.getMaxRows() - 1);
+    sheet.getRange(2, 14, maxDataRows, 1).setDataValidation(buildStatusValidation_());
   }
   return sheet;
+}
+
+/**
+ * 일반 텍스트 서식(@)을 먼저 지정한 뒤 기록하여
+ * '-', '+', '=', ''' 시작 텍스트가 수식(#NAME?/#ERROR!)이나 날짜로 깨지지 않게 보존한다.
+ */
+function appendSafeRow_(sheet, row) {
+  const nextRow = sheet.getLastRow() + 1;
+  const maxRows = sheet.getMaxRows();
+  if (nextRow > maxRows) {
+    const addCount = 200;
+    sheet.insertRowsAfter(maxRows, addCount);
+    sheet.getRange(maxRows + 1, 14, addCount, 1).setDataValidation(buildStatusValidation_());
+  }
+  const range = sheet.getRange(nextRow, 1, 1, row.length);
+  range.setNumberFormat("@");
+  SpreadsheetApp.flush();
+  range.setValues([row]);
 }
 
 function cleanStr_(val, maxLen) {
@@ -172,7 +194,17 @@ function doPost(e) {
     const createdAt = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
 
     const sheet = ensureSheet_();
-    sheet.appendRow([
+    const lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      const existingIds = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (let i = 0; i < existingIds.length; i++) {
+        if (String(existingIds[i][0]) === id) {
+          return jsonOut_({ ok: true, id: id, duplicated: true });
+        }
+      }
+    }
+
+    appendSafeRow_(sheet, [
       id,
       createdAt,
       chapterSlug,
