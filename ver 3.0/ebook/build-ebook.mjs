@@ -112,6 +112,13 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+function safeJsonForScript(val) {
+  return JSON.stringify(val)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 function splitLabelAndTitle(h1Text) {
   const m = h1Text.match(/^(프롤로그|에필로그|부록|기록\s*\d+)\.\s*(.+)$/);
   if (m) return { badge: m[1], shortTitle: m[2].trim(), fullTitle: h1Text.trim() };
@@ -663,7 +670,10 @@ function build() {
       flex-direction: column;
       gap: 12px;
       max-height: 62vh;
+      max-height: 62dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
     .hl-viewer-entry {
       display: flex;
@@ -682,10 +692,10 @@ function build() {
       100% { box-shadow: 0 0 0 0 transparent; }
     }
 
-    /* Floating Selection Action Bar */
+    /* Floating / Mobile-Docked Selection Action Bar */
     .hl-sel-bar {
       position: fixed;
-      z-index: 84;
+      z-index: 86;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -694,12 +704,45 @@ function build() {
       background: var(--primary);
       color: var(--on-primary);
       box-shadow: var(--shadow-ambient);
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
       animation: popIn 140ms cubic-bezier(0.2, 0, 0, 1);
     }
     .hl-sel-bar[hidden] { display: none; }
+    .hl-sel-bar.is-docked {
+      left: 12px !important;
+      right: 12px;
+      top: auto !important;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px 10px 8px 14px;
+      border-radius: 14px;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hl-sel-bar.is-docked.is-docked-top {
+      bottom: auto;
+      top: calc(var(--topbar-h) + 10px) !important;
+    }
+    .hl-sel-preview {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      color: var(--on-primary);
+      opacity: 0.88;
+      pointer-events: none;
+    }
     .hl-sel-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       padding: 6px 13px;
       border-radius: 999px;
@@ -708,8 +751,41 @@ function build() {
       font-weight: 600;
       color: var(--on-primary);
       white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
     }
     .hl-sel-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .hl-sel-bar.is-docked .hl-sel-btn {
+      min-height: 40px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .hl-sel-bar.is-docked .hl-sel-btn:hover {
+      background: var(--accent);
+      filter: brightness(1.06);
+    }
+    .hl-sel-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      color: var(--on-primary);
+      opacity: 0.78;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .hl-sel-close:hover { background: rgba(255, 255, 255, 0.14); opacity: 1; }
 
     /* Highlight Viewer Popover */
     .hl-viewer {
@@ -839,6 +915,10 @@ function build() {
     /* Comment Composer Modal */
     .hl-composer-backdrop {
       position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       inset: 0;
       z-index: 94;
       background: rgba(17, 24, 39, 0.48);
@@ -846,12 +926,16 @@ function build() {
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overscroll-behavior: contain;
     }
     .hl-composer-backdrop[hidden] { display: none; }
     .hl-composer {
       width: min(480px, 100%);
       max-height: 90vh;
+      max-height: 90dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -935,12 +1019,16 @@ function build() {
     .fab-stack {
       position: fixed;
       right: 22px;
-      bottom: 22px;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
       z-index: 78;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 8px;
+      transition: bottom 150ms ease-out;
+    }
+    body.hl-dock-bottom-open .fab-stack {
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     }
     .notes-fab, .review-fab {
       display: inline-flex;
@@ -958,6 +1046,7 @@ function build() {
     .notes-fab[hidden], .review-fab[hidden] { display: none; }
     .notes-fab:hover { border-color: var(--accent); color: var(--accent-ink); }
     .review-fab {
+      border-color: var(--hl-review-border);
       border-color: color-mix(in srgb, var(--hl-review-border) 50%, var(--border));
     }
     .review-fab:hover { border-color: var(--hl-review-border); color: var(--hl-review-border); }
@@ -986,6 +1075,7 @@ function build() {
       z-index: 90;
       width: min(440px, 100vw);
       height: 100vh;
+      height: 100dvh;
       background: var(--bg-card);
       border-left: 1px solid var(--border);
       box-shadow: var(--shadow-ambient);
@@ -1100,6 +1190,7 @@ function build() {
       font-size: 11.5px;
       font-weight: 500;
       color: var(--ink-muted);
+      -webkit-user-select: none;
       user-select: none;
     }
     .review-endpoint-summary::-webkit-details-marker { display: none; }
@@ -1169,7 +1260,9 @@ function build() {
     .side-drawer-list {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 16px 28px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -1223,7 +1316,7 @@ function build() {
     .hl-toast {
       position: fixed;
       left: 50%;
-      bottom: 24px;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       z-index: 100;
       padding: 10px 18px;
@@ -1241,14 +1334,34 @@ function build() {
     .hl-toast[hidden] { display: none; }
 
     @media (max-width: 680px) {
-      .fab-stack { right: 14px; bottom: 16px; }
+      .fab-stack { right: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      /* iOS Safari는 16px 미만 입력칸 포커스 시 화면을 강제 확대하므로 16px 유지 */
+      .hl-textarea, .hl-input, .hl-select {
+        font-size: 16px;
+      }
+      .hl-composer-backdrop {
+        align-items: flex-start;
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+      }
+      .hl-composer {
+        margin: auto 0;
+        max-height: 100%;
+        padding: 16px;
+        gap: 11px;
+      }
+      .hl-textarea { min-height: 82px; }
     }
   `;
 
   const FEEDBACK_HTML = String.raw`
-  <!-- Floating Selection Trigger (Drag to Comment) -->
+  <!-- Floating / Mobile-Docked Selection Trigger (Drag or Long-Press to Comment) -->
   <div id="hl-sel-bar" class="hl-sel-bar" hidden>
+    <span id="hl-sel-preview" class="hl-sel-preview" hidden></span>
     <button type="button" id="hl-sel-btn" class="hl-sel-btn">💬 코멘트 남기기</button>
+    <button type="button" id="hl-sel-close" class="hl-sel-close" aria-label="선택 바 닫기" hidden>✕</button>
   </div>
 
   <!-- Highlight Viewer Popover (Supports Single & Stacked Overlapping Notes) -->
@@ -1277,7 +1390,7 @@ function build() {
         <button type="button" class="hl-cat-chip" data-hl-cat="좋아요" aria-pressed="false">좋아요</button>
         <button type="button" class="hl-cat-chip" data-hl-cat="질문" aria-pressed="false">질문</button>
       </div>
-      <textarea id="hl-comp-text" class="hl-textarea" placeholder="오탈자, 어색한 표현, 좋았던 점이나 의견을 편하게 적어 주세요. (Ctrl+Enter로 저장)" required maxlength="2000"></textarea>
+      <textarea id="hl-comp-text" class="hl-textarea" placeholder="오탈자, 어색한 표현, 좋았던 점이나 의견을 편하게 적어 주세요." required maxlength="2000"></textarea>
       <input type="text" id="hl-comp-name" class="hl-input" placeholder="닉네임 (선택 · 미입력 시 익명, 한 번 적으면 자동 기억)" maxlength="40">
       <input type="text" id="hl-comp-hp" class="hl-hp" name="hp_confirm_field" tabindex="-1" autocomplete="new-password" aria-hidden="true">
       <div class="hl-composer-foot">
@@ -1411,7 +1524,9 @@ function build() {
       const REVIEW_SHEET_URL_LOCAL = "dogfight_ebook_v1_review_sheet_url_manual";
 
       const hlSelBar = $("#hl-sel-bar");
+      const hlSelPreview = $("#hl-sel-preview");
       const hlSelBtn = $("#hl-sel-btn");
+      const hlSelClose = $("#hl-sel-close");
       const hlViewer = $("#hl-viewer");
       const hlViewerMeta = $("#hl-viewer-meta");
       const hlViewerStack = $("#hl-viewer-stack");
@@ -1452,13 +1567,32 @@ function build() {
         reviewActive: false,
         reviewUnlocked: false,
         pendingSelection: null,
+        lockedSelection: null,
         selectedCategory: "내용 의견",
         lastSubmitAt: 0,
+        lastTriggerAt: 0,
+        viewerScrollY: 0,
         toastTimer: null,
         selTimer: null,
         scrollSelTimer: null,
         barPointerDown: false,
+        barGuardTimer: null,
+        barReleaseTimer: null,
+        touchTap: null,
       };
+
+      function formatKstNow() {
+        try {
+          const s = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" });
+          if (s && s.length >= 16) return s;
+        } catch (_) {}
+        const d = new Date(Date.now() + 9 * 3600 * 1000);
+        const p = (n) => String(n).padStart(2, "0");
+        return (
+          d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " +
+          p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds())
+        );
+      }
 
       function getFeedbackEndpoint() {
         try {
@@ -1544,18 +1678,51 @@ function build() {
         return (frag.textContent || "").length;
       }
 
+      function findBlockFromBoundary(container, offset, preferPrev) {
+        if (!container) return null;
+        if (container.nodeType === 3) {
+          return container.parentElement ? container.parentElement.closest(".chapter-prose [data-pid]") : null;
+        }
+        if (container.nodeType === 1) {
+          const direct = container.closest(".chapter-prose [data-pid]");
+          if (direct) return direct;
+          const kids = container.childNodes;
+          if (kids && kids.length) {
+            const idx = preferPrev
+              ? Math.max(0, Math.min(kids.length - 1, offset - 1))
+              : Math.max(0, Math.min(kids.length - 1, offset));
+            const child = kids[idx];
+            if (child) {
+              if (child.nodeType === 1) {
+                if (child.matches && child.matches(".chapter-prose [data-pid]")) return child;
+                const nested = child.querySelector && child.querySelector("[data-pid]");
+                if (nested && nested.closest(".chapter-prose")) return nested;
+              } else if (child.parentElement) {
+                const p = child.parentElement.closest(".chapter-prose [data-pid]");
+                if (p) return p;
+              }
+            }
+          }
+        }
+        return null;
+      }
+
       function captureSelection() {
-        const sel = window.getSelection();
+        const sel = window.getSelection ? window.getSelection() : null;
         if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
         const range = sel.getRangeAt(0);
         const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
         const endEl = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
         if (!startEl) return null;
-        if (startEl.closest(".fn-trigger, .chapter-footnotes, .hl-composer, .hl-viewer, .side-drawer, .fn-popover")) return null;
-        if (endEl && endEl.closest(".chapter-footnotes, .hl-composer, .hl-viewer, .side-drawer, .fn-popover")) return null;
-        let blockEl = startEl.closest(".chapter-prose [data-pid]");
-        if (!blockEl && endEl) {
-          blockEl = endEl.closest(".chapter-prose [data-pid]");
+        const blockedSel = ".chapter-footnotes, .hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fn-popover";
+        if (startEl.closest(blockedSel)) return null;
+        if (endEl && endEl.closest(blockedSel)) return null;
+        // 각주 번호 버튼 단독 선택만 제외하고, 문장 선택 중 각주가 걸친 경우는 허용
+        if (startEl.closest(".fn-trigger") && (!endEl || endEl.closest(".fn-trigger"))) return null;
+
+        let blockEl = findBlockFromBoundary(range.startContainer, range.startOffset, false);
+        if (!blockEl) {
+          blockEl = findBlockFromBoundary(range.endContainer, range.endOffset, true);
         }
         if (!blockEl) return null;
         const articleEl = blockEl.closest(".chapter-article");
@@ -1576,15 +1743,19 @@ function build() {
         startOff += leadTrim;
         endOff -= trailTrim;
         const quote = fullText.slice(startOff, endOff).replace(/\s+/g, " ").trim();
-        if (quote.length < 2 || quote.length > 600) return null;
+        if (quote.length < 1 || quote.length > 600) return null;
 
         const prefix = fullText.slice(Math.max(0, startOff - 24), startOff);
         const suffix = fullText.slice(endOff, Math.min(fullText.length, endOff + 24));
         const slug = articleEl.dataset.slug;
         const ch = CHAPTERS.find((c) => c.slug === slug);
         const clientRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
-        const rect = clientRects.length ? clientRects[0] : range.getBoundingClientRect();
-        const endRect = clientRects.length ? clientRects[clientRects.length - 1] : rect;
+        let rect = clientRects.length ? clientRects[0] : range.getBoundingClientRect();
+        let endRect = clientRects.length ? clientRects[clientRects.length - 1] : rect;
+        if (!rect || (rect.width === 0 && rect.height === 0)) {
+          rect = blockEl.getBoundingClientRect();
+          endRect = rect;
+        }
 
         return {
           chapter_slug: slug,
@@ -1602,6 +1773,8 @@ function build() {
 
       function hideSelBar() {
         hlSelBar.hidden = true;
+        hlSelBar.classList.remove("is-docked", "is-docked-top");
+        document.body.classList.remove("hl-dock-bottom-open");
       }
 
       function isTouchSelectionEnv() {
@@ -1614,25 +1787,36 @@ function build() {
       function positionSelBar(cap) {
         const firstRect = cap.rect;
         const lastRect = cap.endRect || firstRect;
+        const isTouch = isTouchSelectionEnv();
+        if (isTouch) {
+          // iOS Safari / 모바일: OS 복사 메뉴·물방울 핸들과 물리적으로 분리된 고정 도크 바 표시
+          hlSelBar.classList.add("is-docked");
+          hlSelBar.style.top = "";
+          hlSelBar.style.left = "";
+          const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+          const dockTop = lastRect.bottom > vpH - 124 && firstRect.top > 130;
+          hlSelBar.classList.toggle("is-docked-top", dockTop);
+          document.body.classList.toggle("hl-dock-bottom-open", !dockTop);
+          if (hlSelPreview) {
+            hlSelPreview.textContent = "“" + cap.quote + "”";
+            hlSelPreview.hidden = false;
+          }
+          if (hlSelClose) hlSelClose.hidden = false;
+          hlSelBar.hidden = false;
+          return;
+        }
+
+        hlSelBar.classList.remove("is-docked", "is-docked-top");
+        document.body.classList.remove("hl-dock-bottom-open");
+        if (hlSelPreview) hlSelPreview.hidden = true;
+        if (hlSelClose) hlSelClose.hidden = true;
         hlSelBar.hidden = false;
         const barW = hlSelBar.offsetWidth || 138;
         const barH = hlSelBar.offsetHeight || 38;
-        const isTouch = isTouchSelectionEnv();
-        let top;
-        let anchorRect = firstRect;
-        if (isTouch) {
-          // 모바일(iOS/Android) OS 복사 메뉴가 선택 영역 위쪽에 뜨므로 아래쪽에 우선 배치
-          anchorRect = lastRect;
-          top = lastRect.bottom + 14;
-          if (top + barH > window.innerHeight - 14) {
-            top = Math.max(64, firstRect.top - barH - 56);
-          }
-        } else {
-          top = firstRect.top - barH - 8;
-          if (top < 64) top = lastRect.bottom + 8;
-          if (top + barH > window.innerHeight - 10) top = Math.max(64, window.innerHeight - barH - 10);
-        }
-        let left = anchorRect.left + anchorRect.width / 2 - barW / 2;
+        let top = firstRect.top - barH - 8;
+        if (top < 64) top = lastRect.bottom + 8;
+        if (top + barH > window.innerHeight - 10) top = Math.max(64, window.innerHeight - barH - 10);
+        let left = firstRect.left + firstRect.width / 2 - barW / 2;
         left = Math.max(10, Math.min(window.innerWidth - barW - 10, left));
         hlSelBar.style.top = top + "px";
         hlSelBar.style.left = left + "px";
@@ -1647,11 +1831,14 @@ function build() {
           return;
         }
         fbState.pendingSelection = cap;
-        const topEdge = cap.rect.top;
-        const bottomEdge = (cap.endRect || cap.rect).bottom;
-        if (bottomEdge < 56 || topEdge > window.innerHeight - 8) {
-          hideSelBar();
-          return;
+        fbState.lockedSelection = cap;
+        if (!isTouchSelectionEnv()) {
+          const topEdge = cap.rect.top;
+          const bottomEdge = (cap.endRect || cap.rect).bottom;
+          if (bottomEdge < 56 || topEdge > window.innerHeight - 8) {
+            hideSelBar();
+            return;
+          }
         }
         positionSelBar(cap);
       }
@@ -1851,21 +2038,40 @@ function build() {
           .join("");
 
         hlViewer.hidden = false;
+        fbState.viewerScrollY = window.scrollY;
         const rect = markEl.getBoundingClientRect();
         const popRect = hlViewer.getBoundingClientRect();
+        const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
         let top = rect.bottom + 10;
-        if (top + popRect.height > window.innerHeight - 16) {
-          top = Math.max(70, rect.top - popRect.height - 10);
+        if (top + popRect.height > vpH - 16) {
+          top = Math.max(68, rect.top - popRect.height - 10);
         }
+        top = Math.max(68, Math.min(vpH - popRect.height - 12, top));
         let left = rect.left + rect.width / 2 - popRect.width / 2;
         left = Math.max(14, Math.min(window.innerWidth - popRect.width - 14, left));
         hlViewer.style.top = top + "px";
         hlViewer.style.left = left + "px";
       }
 
-      function openComposer() {
-        const cap = fbState.pendingSelection;
+      function syncComposerViewport() {
+        if (hlCompBackdrop.hidden || !window.visualViewport) return;
+        const vv = window.visualViewport;
+        hlCompBackdrop.style.height = vv.height + "px";
+        hlCompBackdrop.style.top = vv.offsetTop + "px";
+        hlCompBackdrop.style.bottom = "auto";
+      }
+
+      function resetComposerViewport() {
+        hlCompBackdrop.style.height = "";
+        hlCompBackdrop.style.top = "";
+        hlCompBackdrop.style.bottom = "";
+      }
+
+      function openComposer(overrideCap) {
+        const cap = overrideCap || fbState.pendingSelection || fbState.lockedSelection;
         if (!cap) return;
+        fbState.pendingSelection = cap;
+        fbState.lockedSelection = cap;
         hideSelBar();
         closePopover();
         closeHlViewer();
@@ -1874,11 +2080,22 @@ function build() {
         hlCompText.value = "";
         hlCompHp.value = "";
         hlCompBackdrop.hidden = false;
-        setTimeout(() => hlCompText.focus(), 30);
+        syncComposerViewport();
+        if (isTouchSelectionEnv()) {
+          try { window.getSelection().removeAllRanges(); } catch (_) {}
+        }
+        try {
+          hlCompText.focus({ preventScroll: true });
+        } catch (_) {
+          try { hlCompText.focus(); } catch (_) {}
+        }
       }
 
       function closeComposer() {
         hlCompBackdrop.hidden = true;
+        fbState.pendingSelection = null;
+        fbState.lockedSelection = null;
+        resetComposerViewport();
       }
 
       async function sendNoteToServer(note, opts = {}) {
@@ -1982,7 +2199,7 @@ function build() {
       function renderNotesDrawer() {
         updateNotesBadge();
         if (!fbState.localNotes.length) {
-          notesDrawerList.innerHTML = '<div class="hl-privacy-note">아직 남긴 메모가 없습니다. 본문 문장을 드래그해 코멘트를 남겨 보세요.</div>';
+          notesDrawerList.innerHTML = '<div class="hl-privacy-note">아직 남긴 메모가 없습니다. 본문 문장을 드래그(모바일은 길게 눌러 선택)해 코멘트를 남겨 보세요.</div>';
           return;
         }
         notesDrawerList.innerHTML = fbState.localNotes
@@ -2218,34 +2435,149 @@ function build() {
       }
 
       // Event bindings for Highlight / Feedback / Author Review
+      function lockSelectionSnapshot() {
+        const fresh = captureSelection();
+        const cap = fresh || fbState.pendingSelection || fbState.lockedSelection;
+        if (cap) {
+          fbState.pendingSelection = cap;
+          fbState.lockedSelection = cap;
+        }
+        return cap;
+      }
+
+      function setBarGuard(active) {
+        if (fbState.barGuardTimer) {
+          clearTimeout(fbState.barGuardTimer);
+          fbState.barGuardTimer = null;
+        }
+        if (fbState.barReleaseTimer) {
+          clearTimeout(fbState.barReleaseTimer);
+          fbState.barReleaseTimer = null;
+        }
+        fbState.barPointerDown = active;
+        if (active) {
+          fbState.barGuardTimer = setTimeout(() => {
+            fbState.barPointerDown = false;
+            fbState.barGuardTimer = null;
+          }, 600);
+        }
+      }
+
+      function releaseBarGuardDelayed(ms) {
+        if (!fbState.barPointerDown) return;
+        if (fbState.barReleaseTimer) clearTimeout(fbState.barReleaseTimer);
+        fbState.barReleaseTimer = setTimeout(() => {
+          fbState.barReleaseTimer = null;
+          setBarGuard(false);
+        }, ms);
+      }
+
+      function triggerOpenComposerFromBar() {
+        const now = Date.now();
+        if (now - fbState.lastTriggerAt < 350) return;
+        const cap = lockSelectionSnapshot();
+        if (!cap) return;
+        fbState.lastTriggerAt = now;
+        setBarGuard(false);
+        openComposer(cap);
+      }
+
+      hlSelBtn.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const cap = lockSelectionSnapshot();
+        if (!cap) return;
+        setBarGuard(true);
+        fbState.touchTap = { x: t.clientX, y: t.clientY, cap };
+        // iOS Safari가 텍스트 선택 해제/네이티브 메뉴 닫기로 탭을 가로채지 못하도록 선점
+        e.preventDefault();
+        e.stopPropagation();
+      }, { passive: false });
+
+      hlSelBtn.addEventListener("touchend", (e) => {
+        const tap = fbState.touchTap;
+        fbState.touchTap = null;
+        if (!tap) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const t = e.changedTouches && e.changedTouches[0];
+        const moved = t ? Math.hypot(t.clientX - tap.x, t.clientY - tap.y) : 0;
+        if (moved < 28) {
+          fbState.pendingSelection = tap.cap;
+          fbState.lockedSelection = tap.cap;
+          triggerOpenComposerFromBar();
+        } else {
+          setBarGuard(false);
+        }
+      }, { passive: false });
+
+      hlSelBtn.addEventListener("touchcancel", () => {
+        const tap = fbState.touchTap;
+        fbState.touchTap = null;
+        if (tap && tap.cap) {
+          fbState.pendingSelection = tap.cap;
+          fbState.lockedSelection = tap.cap;
+          triggerOpenComposerFromBar();
+        } else {
+          setBarGuard(false);
+        }
+      });
+
       hlSelBtn.addEventListener("pointerdown", (e) => {
-        fbState.barPointerDown = true;
+        lockSelectionSnapshot();
+        setBarGuard(true);
         if (e.pointerType === "mouse") e.preventDefault();
       });
       hlSelBtn.addEventListener("mousedown", (e) => {
-        fbState.barPointerDown = true;
+        lockSelectionSnapshot();
+        setBarGuard(true);
         e.preventDefault();
       });
       window.addEventListener("pointerup", () => {
-        if (fbState.barPointerDown) {
-          setTimeout(() => { fbState.barPointerDown = false; }, 120);
-        }
+        releaseBarGuardDelayed(260);
       }, { passive: true });
       window.addEventListener("pointercancel", () => {
-        fbState.barPointerDown = false;
+        // iOS Safari에서 선택 전환 중 pointercancel이 와도 즉시 잠금을 풀지 않고 260ms 유지
+        releaseBarGuardDelayed(260);
       }, { passive: true });
       hlSelBtn.addEventListener("click", (e) => {
+        e.preventDefault();
         e.stopPropagation();
-        fbState.barPointerDown = false;
-        openComposer();
+        triggerOpenComposerFromBar();
       });
 
+      if (hlSelClose) {
+        const dismissSelBar = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setBarGuard(false);
+          fbState.touchTap = null;
+          fbState.pendingSelection = null;
+          fbState.lockedSelection = null;
+          hideSelBar();
+          try { window.getSelection().removeAllRanges(); } catch (_) {}
+        };
+        hlSelClose.addEventListener("touchstart", dismissSelBar, { passive: false });
+        hlSelClose.addEventListener("click", dismissSelBar);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncComposerViewport);
+        window.visualViewport.addEventListener("scroll", syncComposerViewport);
+      }
+
       document.addEventListener("mouseup", (e) => {
-        if (e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
         setTimeout(checkSelectionAndShowBar, 10);
       });
+      document.addEventListener("touchend", (e) => {
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
+        if (!hlCompBackdrop.hidden || fbState.barPointerDown) return;
+        if (fbState.selTimer) clearTimeout(fbState.selTimer);
+        fbState.selTimer = setTimeout(checkSelectionAndShowBar, 160);
+      }, { passive: true });
       document.addEventListener("selectionchange", () => {
-        if (!hlCompBackdrop.hidden) return;
+        if (!hlCompBackdrop.hidden || fbState.barPointerDown) return;
         if (fbState.selTimer) clearTimeout(fbState.selTimer);
         fbState.selTimer = setTimeout(checkSelectionAndShowBar, 180);
       });
@@ -2260,18 +2592,23 @@ function build() {
       $("#hl-comp-close").addEventListener("click", closeComposer);
       $("#hl-comp-cancel").addEventListener("click", closeComposer);
       hlCompBackdrop.addEventListener("click", (e) => {
+        if (Date.now() - fbState.lastTriggerAt < 400) return;
         if (e.target === hlCompBackdrop) closeComposer();
       });
       hlCompText.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
           e.preventDefault();
-          hlCompForm.requestSubmit();
+          if (typeof hlCompForm.requestSubmit === "function") {
+            hlCompForm.requestSubmit();
+          } else {
+            hlCompForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
         }
       });
 
       hlCompForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const cap = fbState.pendingSelection;
+        const cap = fbState.pendingSelection || fbState.lockedSelection;
         const comment = hlCompText.value.trim();
         if (!cap || !comment) return;
         const now = Date.now();
@@ -2288,7 +2625,7 @@ function build() {
 
         const note = {
           id: "hl_" + now.toString(36) + "_" + Math.random().toString(36).slice(2, 7),
-          created_at: new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }),
+          created_at: formatKstNow(),
           chapter_slug: cap.chapter_slug,
           chapter_title: cap.chapter_title,
           chapter_badge: cap.chapter_badge,
@@ -2400,7 +2737,9 @@ function build() {
         fbState.reviewNotes = [];
         fbState.reviewSheetUrl = "";
         fbState.reviewActive = false;
-        fbState.reviewUnlocked = new URLSearchParams(location.search).get("review") === "1";
+        fbState.reviewUnlocked = (() => {
+          try { return new URLSearchParams(location.search).get("review") === "1"; } catch (_) { return false; }
+        })();
         reviewKeyInput.value = "";
         reviewCount.textContent = "0";
         syncReviewChrome({ showConfig: false });
@@ -2413,6 +2752,8 @@ function build() {
       document.addEventListener("click", (e) => {
         const mark = e.target.closest("mark.hl-mark, mark.hl-review-mark");
         if (mark) {
+          const curSel = window.getSelection ? window.getSelection() : null;
+          if (curSel && !curSel.isCollapsed && curSel.toString().trim().length > 0) return;
           e.stopPropagation();
           openHlViewer(mark);
           return;
@@ -2481,7 +2822,8 @@ function build() {
       });
 
       loadLocalNotes();
-      const isReviewUrl = new URLSearchParams(location.search).get("review") === "1";
+      let isReviewUrl = false;
+      try { isReviewUrl = new URLSearchParams(location.search).get("review") === "1"; } catch (_) {}
       let hasSessionReviewKey = false;
       try { hasSessionReviewKey = Boolean(sessionStorage.getItem(REVIEW_KEY_SESSION)); } catch (_) {}
       if (isReviewUrl) {
@@ -2657,6 +2999,7 @@ function build() {
       background: none;
       border: none;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     button:focus-visible, a:focus-visible, input:focus-visible {
@@ -2693,11 +3036,14 @@ function build() {
 
     /* Sticky Top Editorial Header */
     .topbar {
+      position: -webkit-sticky;
       position: sticky;
       top: 3px;
       z-index: 50;
       height: var(--topbar-h);
+      background: var(--bg);
       background: color-mix(in srgb, var(--bg) 94%, transparent);
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       transition: background-color 160ms ease-out, border-color 160ms ease-out;
@@ -2884,6 +3230,10 @@ function build() {
     }
     .cover-watermark {
       position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -3219,10 +3569,14 @@ function build() {
     .sidebar {
       width: var(--sidebar-w);
       flex-shrink: 0;
+      position: -webkit-sticky;
       position: sticky;
       top: calc(var(--topbar-h) + 3px);
       height: calc(100vh - var(--topbar-h) - 3px);
+      height: calc(100dvh - var(--topbar-h) - 3px);
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       border-right: 1px solid var(--border);
       background: var(--bg-low);
       padding: 20px 16px 32px;
@@ -3571,6 +3925,7 @@ function build() {
       border-radius: 4px;
       background: var(--accent-soft);
       color: var(--accent-ink);
+      border: 1px solid var(--accent-soft);
       border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
       transition: transform 120ms ease-out, background-color 140ms ease-out;
     }
@@ -3639,6 +3994,7 @@ function build() {
       background: var(--bg-low);
       border: 1px solid var(--border-soft);
       cursor: pointer;
+      -webkit-user-select: none;
       user-select: none;
       transition: background-color 150ms ease-out, border-color 150ms ease-out;
     }
@@ -3745,6 +4101,10 @@ function build() {
     /* Mobile Drawer Overlay */
     .drawer-backdrop {
       position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       inset: 0;
       background: rgba(20, 19, 15, 0.45);
       z-index: 65;
@@ -3759,6 +4119,7 @@ function build() {
         top: 0;
         left: 0;
         height: 100vh;
+        height: 100dvh;
         z-index: 70;
         box-shadow: var(--shadow-ambient);
       }
@@ -3972,7 +4333,7 @@ function build() {
       </nav>
       <div class="side-feedback-tip">
         <strong>드래그 코멘트</strong><br>
-        본문 문장을 드래그해 의견을 남길 수 있습니다. 메모는 이 브라우저에만 표시되며 저자에게 비공개로 전달됩니다.
+        본문 문장을 드래그(모바일은 길게 눌러 선택)해 의견을 남길 수 있습니다. 메모는 이 브라우저에만 표시되며 저자에게 비공개로 전달됩니다.
       </div>
     </aside>
 
@@ -3994,10 +4355,10 @@ function build() {
 
   <script>
     (function () {
-      const CHAPTERS = ${JSON.stringify(navPayload)};
-      const FOOTNOTES = ${JSON.stringify(footnotePayload)};
-      const PATHS = ${JSON.stringify(READER_PATHS)};
-      const FEEDBACK_ENDPOINT = ${JSON.stringify(FEEDBACK_ENDPOINT)};
+      const CHAPTERS = ${safeJsonForScript(navPayload)};
+      const FOOTNOTES = ${safeJsonForScript(footnotePayload)};
+      const PATHS = ${safeJsonForScript(READER_PATHS)};
+      const FEEDBACK_ENDPOINT = ${safeJsonForScript(FEEDBACK_ENDPOINT)};
 
       const SIZES = ["sm", "md", "lg", "xl"];
       const STORAGE_PREFIX = "bg_launch_v6_";
@@ -4008,7 +4369,30 @@ function build() {
         activePathId: null,
         readSet: new Set(),
         activeFnBtn: null,
+        popoverScrollY: 0,
       };
+
+      function safeReplaceHash(hash) {
+        try {
+          history.replaceState(null, "", hash);
+        } catch (_) {}
+      }
+
+      function scrollTopInstant() {
+        try {
+          window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        } catch (_) {
+          try {
+            const docEl = document.documentElement;
+            const prev = docEl.style.scrollBehavior;
+            docEl.style.scrollBehavior = "auto";
+            window.scrollTo(0, 0);
+            docEl.style.scrollBehavior = prev;
+          } catch (_) {
+            window.scrollTo(0, 0);
+          }
+        }
+      }
 
       const $ = (sel, root = document) => root.querySelector(sel);
       const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -4202,6 +4586,8 @@ function build() {
       function openView(viewName, skipHash = false) {
         closePopover();
         closeMobileDrawer();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
         state.view = viewName;
         setTopNavActive(viewName);
 
@@ -4214,8 +4600,8 @@ function build() {
           $$(".chapter-article").forEach((a) => (a.hidden = false));
           topbarContext.textContent = "전권 연속 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
           document.title = "전권 연속 읽기 — " + BASE_TITLE;
-          if (!skipHash) history.replaceState(null, "", "#full");
-          window.scrollTo({ top: 0, behavior: "instant" });
+          if (!skipHash) safeReplaceHash("#full");
+          scrollTopInstant();
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         } else if (viewName === "reader") {
           readerMain.classList.remove("full-book-mode");
@@ -4225,13 +4611,13 @@ function build() {
           topbarContext.textContent = "차례 · 4부 16편 + 부록";
           document.title = "차례 — " + BASE_TITLE;
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
-          if (!skipHash) history.replaceState(null, "", "#toc");
-          window.scrollTo({ top: 0, behavior: "instant" });
+          if (!skipHash) safeReplaceHash("#toc");
+          scrollTopInstant();
         } else {
           topbarContext.textContent = "디지털 단행본";
           document.title = BASE_TITLE;
-          if (!skipHash) history.replaceState(null, "", "#cover");
-          window.scrollTo({ top: 0, behavior: "instant" });
+          if (!skipHash) safeReplaceHash("#cover");
+          scrollTopInstant();
         }
         renderPathRibbon();
         updateProgress();
@@ -4242,6 +4628,8 @@ function build() {
         if (!ch) return;
         closePopover();
         closeMobileDrawer();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
 
         state.view = "reader";
         state.slug = slug;
@@ -4273,7 +4661,7 @@ function build() {
 
         topbarContext.textContent = ch.partShort + " · " + ch.badge + " (" + (ch.index + 1) + "/" + CHAPTERS.length + ")";
         document.title = ch.fullTitle + " — " + BASE_TITLE;
-        if (!skipHash) history.replaceState(null, "", "#" + slugToHash(slug));
+        if (!skipHash) safeReplaceHash("#" + slugToHash(slug));
 
         renderPathRibbon();
         rewireChapterFooterNav();
@@ -4284,7 +4672,7 @@ function build() {
           const target = document.getElementById(secId);
           if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
-          window.scrollTo({ top: 0, behavior: "instant" });
+          scrollTopInstant();
         }
         updateProgress();
       }
@@ -4305,13 +4693,16 @@ function build() {
         fnPopoverLabel.textContent = data.chapterBadge + " · 각주 " + data.num;
         fnPopoverBody.innerHTML = data.defHtml;
         fnPopover.hidden = false;
+        state.popoverScrollY = window.scrollY;
 
         const rect = btn.getBoundingClientRect();
         const popRect = fnPopover.getBoundingClientRect();
+        const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
         let top = rect.bottom + 10;
-        if (top + popRect.height > window.innerHeight - 16) {
-          top = Math.max(70, rect.top - popRect.height - 10);
+        if (top + popRect.height > vpH - 16) {
+          top = Math.max(68, rect.top - popRect.height - 10);
         }
+        top = Math.max(68, Math.min(vpH - popRect.height - 12, top));
         let left = rect.left - popRect.width / 2 + rect.width / 2;
         left = Math.max(14, Math.min(window.innerWidth - popRect.width - 14, left));
         fnPopover.style.top = top + "px";
@@ -4457,11 +4848,14 @@ function build() {
             const start = Math.max(0, idx - 26);
             const end = Math.min(ch.searchText.length, idx + q.length + 42);
             const rawSnip = (start > 0 ? "…" : "") + ch.searchText.slice(start, end) + (end < ch.searchText.length ? "…" : "");
-            const safeSnip = rawSnip
+            let safeSnip = rawSnip
               .replace(/&/g, "&amp;")
               .replace(/</g, "&lt;")
-              .replace(/>/g, "&gt;")
-              .replace(new RegExp(q.replace(/[.*+?^$()|[\]\\]/g, "\\$&"), "gi"), "<mark>$&</mark>");
+              .replace(/>/g, "&gt;");
+            try {
+              const escapedQ = q.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\$&");
+              safeSnip = safeSnip.replace(new RegExp(escapedQ, "gi"), "<mark>$&</mark>");
+            } catch (_) {}
             hits.push({ ch, safeSnip });
           }
         }
@@ -4513,9 +4907,15 @@ function build() {
 
       window.addEventListener("scroll", () => {
         updateProgress();
-        if (!fnPopover.hidden) closePopover();
-        if (typeof closeHlViewer === "function") closeHlViewer();
-        if (typeof hideSelBar === "function") hideSelBar();
+        if (!fnPopover.hidden && Math.abs(window.scrollY - state.popoverScrollY) > 28) {
+          closePopover();
+        }
+        if (typeof closeHlViewer === "function" && typeof fbState !== "undefined" && !hlViewer.hidden && Math.abs(window.scrollY - fbState.viewerScrollY) > 28) {
+          closeHlViewer();
+        }
+        if (typeof isTouchSelectionEnv === "function" && !isTouchSelectionEnv()) {
+          if (typeof hideSelBar === "function") hideSelBar();
+        }
         if (typeof fbState !== "undefined" && typeof checkSelectionAndShowBar === "function") {
           if (fbState.scrollSelTimer) clearTimeout(fbState.scrollSelTimer);
           fbState.scrollSelTimer = setTimeout(checkSelectionAndShowBar, 180);
@@ -4526,7 +4926,9 @@ function build() {
 
       // Deep-link routing (#cover, #toc, #full, #prologue, #ch01~#ch14, #epilogue, #faq)
       function routeFromHash() {
-        const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+        const rawHash = (location.hash || "").replace(/^#/, "");
+        let h = rawHash;
+        try { h = decodeURIComponent(rawHash); } catch (_) {}
         if (!h || h === "cover") {
           openView("cover", true);
         } else if (h === "toc") {
