@@ -898,12 +898,18 @@ function build() {
       pointer-events: none;
     }
 
-    /* Floating My Notes Pill */
-    .notes-fab {
+    /* Floating Action Pills (My Notes + Author-Only Review Reopen) */
+    .fab-stack {
       position: fixed;
       right: 22px;
       bottom: 22px;
       z-index: 78;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .notes-fab, .review-fab {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -916,9 +922,13 @@ function build() {
       font-size: 12.5px;
       font-weight: 600;
     }
-    .notes-fab[hidden] { display: none; }
+    .notes-fab[hidden], .review-fab[hidden] { display: none; }
     .notes-fab:hover { border-color: var(--accent); color: var(--accent-ink); }
-    .notes-fab-count {
+    .review-fab {
+      border-color: color-mix(in srgb, var(--hl-review-border) 50%, var(--border));
+    }
+    .review-fab:hover { border-color: var(--hl-review-border); color: var(--hl-review-border); }
+    .notes-fab-count, .review-fab-count {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -932,6 +942,8 @@ function build() {
       font-size: 11px;
       font-weight: 700;
     }
+    .review-fab-count { background: var(--hl-review-border); }
+    .review-fab-count[hidden] { display: none; }
 
     /* Slide-over Drawers (My Notes + Author Review) */
     .side-drawer {
@@ -1046,7 +1058,7 @@ function build() {
     .hl-toast[hidden] { display: none; }
 
     @media (max-width: 680px) {
-      .notes-fab { right: 14px; bottom: 16px; }
+      .fab-stack { right: 14px; bottom: 16px; }
     }
   `;
 
@@ -1095,11 +1107,17 @@ function build() {
     </form>
   </div>
 
-  <!-- Floating My Notes Pill (Visible only when this reader has >= 1 local note) -->
-  <button type="button" id="notes-fab" class="notes-fab" hidden>
-    <span>내 메모</span>
-    <span id="notes-fab-count" class="notes-fab-count">0</span>
-  </button>
+  <!-- Floating Action Pills (My Notes + Author-Only Review Reopen) -->
+  <div class="fab-stack">
+    <button type="button" id="review-fab" class="review-fab" title="베타 피드백 리뷰 열기 (Alt+Shift+R)" hidden>
+      <span>피드백 리뷰</span>
+      <span id="review-fab-count" class="review-fab-count" hidden>0</span>
+    </button>
+    <button type="button" id="notes-fab" class="notes-fab" hidden>
+      <span>내 메모</span>
+      <span id="notes-fab-count" class="notes-fab-count">0</span>
+    </button>
+  </div>
 
   <!-- Private Local Notes Drawer (Reader's Own Notes Only) -->
   <aside id="notes-drawer" class="side-drawer" aria-label="내가 남긴 메모" hidden>
@@ -1190,6 +1208,8 @@ function build() {
       const hlCompHp = $("#hl-comp-hp");
       const notesFab = $("#notes-fab");
       const notesFabCount = $("#notes-fab-count");
+      const reviewFab = $("#review-fab");
+      const reviewFabCount = $("#review-fab-count");
       const notesDrawer = $("#notes-drawer");
       const notesDrawerCount = $("#notes-drawer-count");
       const notesDrawerList = $("#notes-drawer-list");
@@ -1205,6 +1225,7 @@ function build() {
         localNotes: [],
         reviewNotes: [],
         reviewActive: false,
+        reviewUnlocked: false,
         pendingSelection: null,
         selectedCategory: "내용 의견",
         lastSubmitAt: 0,
@@ -1773,9 +1794,21 @@ function build() {
         });
       }
 
+      function updateReviewFab() {
+        const canShow = fbState.reviewUnlocked && reviewDrawer.hidden;
+        reviewFab.hidden = !canShow;
+        if (fbState.reviewActive) {
+          reviewFabCount.textContent = String(getFilteredReviewNotes().length);
+          reviewFabCount.hidden = false;
+        } else {
+          reviewFabCount.hidden = true;
+        }
+      }
+
       function renderReviewDrawer() {
         const filtered = getFilteredReviewNotes();
         reviewCount.textContent = String(filtered.length);
+        updateReviewFab();
         if (!fbState.reviewActive) return;
         if (!filtered.length) {
           reviewDrawerList.innerHTML = '<div class="hl-privacy-note">조건에 맞는 피드백이 없습니다.</div>';
@@ -1800,12 +1833,19 @@ function build() {
       }
 
       function openReviewDrawer() {
+        fbState.reviewUnlocked = true;
         notesDrawer.hidden = true;
         reviewDrawer.hidden = false;
         reviewEndpointInput.value = getFeedbackEndpoint();
         try {
           reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
         } catch (_) {}
+        updateReviewFab();
+      }
+
+      function closeReviewDrawer() {
+        reviewDrawer.hidden = true;
+        updateReviewFab();
       }
 
       async function loadAuthorReviewNotes() {
@@ -1964,8 +2004,9 @@ function build() {
       });
 
       $("#hl-viewer-close").addEventListener("click", closeHlViewer);
+      reviewFab.addEventListener("click", openReviewDrawer);
       notesFab.addEventListener("click", () => {
-        reviewDrawer.hidden = true;
+        closeReviewDrawer();
         notesDrawer.hidden = !notesDrawer.hidden;
         if (!notesDrawer.hidden) renderNotesDrawer();
       });
@@ -1975,7 +2016,7 @@ function build() {
         copyText(formatNotesAsMarkdown(fbState.localNotes), "내 메모를 Markdown으로 복사했습니다.");
       });
 
-      $("#review-drawer-close").addEventListener("click", () => { reviewDrawer.hidden = true; });
+      $("#review-drawer-close").addEventListener("click", closeReviewDrawer);
       $("#review-load-btn").addEventListener("click", loadAuthorReviewNotes);
       reviewKeyInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
@@ -1995,11 +2036,13 @@ function build() {
         try { sessionStorage.removeItem(REVIEW_KEY_SESSION); } catch (_) {}
         fbState.reviewNotes = [];
         fbState.reviewActive = false;
+        fbState.reviewUnlocked = new URLSearchParams(location.search).get("review") === "1";
         reviewKeyInput.value = "";
         reviewControls.hidden = true;
         reviewCount.textContent = "0";
         reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 리뷰 오버레이가 해제되었습니다.</div>';
         renderVisibleHighlights();
+        updateReviewFab();
         showToast("저자 리뷰 세션이 종료되었습니다.");
       });
 
@@ -2060,7 +2103,8 @@ function build() {
       document.addEventListener("keydown", (e) => {
         if (e.altKey && e.shiftKey && e.key.toLowerCase() === "r") {
           e.preventDefault();
-          openReviewDrawer();
+          if (reviewDrawer.hidden) openReviewDrawer();
+          else closeReviewDrawer();
           return;
         }
         if (e.key === "Escape") {
@@ -2068,16 +2112,22 @@ function build() {
           closeHlViewer();
           hideSelBar();
           notesDrawer.hidden = true;
-          reviewDrawer.hidden = true;
+          closeReviewDrawer();
         }
       });
 
       loadLocalNotes();
-      if (new URLSearchParams(location.search).get("review") === "1") {
+      const isReviewUrl = new URLSearchParams(location.search).get("review") === "1";
+      let hasSessionReviewKey = false;
+      try { hasSessionReviewKey = Boolean(sessionStorage.getItem(REVIEW_KEY_SESSION)); } catch (_) {}
+      if (isReviewUrl) {
         openReviewDrawer();
         if (reviewEndpointInput.value && reviewKeyInput.value) {
           loadAuthorReviewNotes();
         }
+      } else if (hasSessionReviewKey) {
+        fbState.reviewUnlocked = true;
+        updateReviewFab();
       }
   `;
 
@@ -3376,8 +3426,8 @@ function build() {
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
       .paths-strip, .fn-back-btn, .fn-toggle-hint,
-      .hl-sel-bar, .hl-composer, .hl-viewer, .notes-fab, .side-feedback-tip,
-      .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
+      .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .notes-fab, .review-fab, .side-feedback-tip,
+      .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
       .hl-mark, .hl-review-mark {
         background: transparent !important;
         border-bottom: none !important;
