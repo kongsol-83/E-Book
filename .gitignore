@@ -1,0 +1,40 @@
+# Windows
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# macOS
+.DS_Store
+
+# Editor / IDE
+*.swp
+*~
+
+# Node
+node_modules/
+.env
+.env.*
+!.env.example
+
+# E-Book 2.0 로컬 산출물
+ver 2.0/agent-requests/
+.*.ebook-loop.*.tmp
+.*.ebook-loop.*.bak
+.*.ebook-loop.*.failed
+.*.ebook-v3.tmp
+.*.ebook-v3.bak
+*.restore.tmp
+
+# Python (있을 경우)
+.venv/
+__pycache__/
+*.pyc
+
+# 로컬 전용 아카이브·비공개 자료 (디스크에는 보존하되 공개 저장소에서는 제외)
+ver 1.0/
+ver 2.0/
+ver 3.0/ebook/stitch-screens/
+run-studio.bat
+
+# 로컬 대용량·비공개 내보내기 (필요 시 아래 주석 해제)
+# training/**/*.pdf
