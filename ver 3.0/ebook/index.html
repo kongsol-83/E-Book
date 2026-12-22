@@ -1500,13 +1500,21 @@
       border-top: 1px solid var(--border-soft);
     }
     .hl-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       padding: 5px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-low);
       font-size: 12px;
       font-weight: 500;
+      line-height: 1.35;
       color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
     }
     .hl-mini-btn:hover { background: var(--bg-container); }
     .hl-mini-btn.is-danger { color: #B91C1C; border-color: rgba(185, 28, 28, 0.3); }
@@ -1691,6 +1699,11 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+    }
+    .review-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .side-drawer-list {
       flex: 1;
@@ -4952,27 +4965,32 @@
         <input type="password" id="review-key-input" class="hl-input" style="flex:1;" placeholder="저자 비밀키 (REVIEW_KEY)">
         <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">불러오기</button>
       </div>
-      <div id="review-controls" class="side-drawer-row" hidden>
-        <select id="review-filter-scope" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
-          <option value="all">전체 편</option>
-          <option value="current">현재 편만</option>
-        </select>
-        <select id="review-filter-status" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
-          <option value="all">전체 상태</option>
-          <option value="미확인">미확인</option>
-          <option value="반영">반영</option>
-          <option value="보류">보류</option>
-          <option value="제외">제외</option>
-        </select>
-        <select id="review-filter-cat" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
-          <option value="all">전체 유형</option>
-          <option value="오탈자/어색함">오탈자/어색함</option>
-          <option value="내용 의견">내용 의견</option>
-          <option value="좋아요">좋아요</option>
-          <option value="질문">질문</option>
-        </select>
-        <button type="button" id="review-copy-ai-btn" class="hl-mini-btn is-primary">AI 수정용 Markdown 복사</button>
-        <button type="button" id="review-logout-btn" class="hl-mini-btn">키 지우기</button>
+      <div id="review-controls" class="review-controls" hidden>
+        <div class="side-drawer-row">
+          <select id="review-filter-scope" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+            <option value="all">전체 편</option>
+            <option value="current">현재 편만</option>
+          </select>
+          <select id="review-filter-status" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+            <option value="all">전체 상태</option>
+            <option value="미확인">미확인</option>
+            <option value="반영">반영</option>
+            <option value="보류">보류</option>
+            <option value="제외">제외</option>
+          </select>
+          <select id="review-filter-cat" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+            <option value="all">전체 유형</option>
+            <option value="오탈자/어색함">오탈자/어색함</option>
+            <option value="내용 의견">내용 의견</option>
+            <option value="좋아요">좋아요</option>
+            <option value="질문">질문</option>
+          </select>
+        </div>
+        <div class="side-drawer-row">
+          <button type="button" id="review-copy-ai-btn" class="hl-mini-btn is-primary">AI 수정용 Markdown 복사</button>
+          <a id="review-open-sheet-btn" class="hl-mini-btn" target="_blank" rel="noopener noreferrer" role="button" tabindex="0" title="연결된 Google 피드백 시트 열기">시트 바로가기 ↗</a>
+          <button type="button" id="review-logout-btn" class="hl-mini-btn">키 지우기</button>
+        </div>
       </div>
     </div>
     <div id="review-drawer-list" class="side-drawer-list">
@@ -5521,6 +5539,8 @@
       const AUTHOR_NAME_KEY = "dogfight_ebook_v1_author_name";
       const REVIEW_KEY_SESSION = "dogfight_ebook_v1_review_key";
       const REVIEW_URL_SESSION = "dogfight_ebook_v1_review_url";
+      const REVIEW_SHEET_URL_SESSION = "dogfight_ebook_v1_review_sheet_url";
+      const REVIEW_SHEET_URL_LOCAL = "dogfight_ebook_v1_review_sheet_url_manual";
 
       const hlSelBar = $("#hl-sel-bar");
       const hlSelBtn = $("#hl-sel-btn");
@@ -5546,12 +5566,14 @@
       const reviewEndpointInput = $("#review-endpoint-input");
       const reviewKeyInput = $("#review-key-input");
       const reviewControls = $("#review-controls");
+      const reviewOpenSheetBtn = $("#review-open-sheet-btn");
       const reviewDrawerList = $("#review-drawer-list");
       const hlToast = $("#hl-toast");
 
       const fbState = {
         localNotes: [],
         reviewNotes: [],
+        reviewSheetUrl: "",
         reviewActive: false,
         reviewUnlocked: false,
         pendingSelection: null,
@@ -6160,6 +6182,47 @@
           .join("");
       }
 
+      function sanitizeSheetUrl(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        try {
+          const u = new URL(s);
+          if (u.protocol === "https:" && u.hostname === "docs.google.com" && u.pathname.startsWith("/spreadsheets/")) {
+            return u.toString();
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function getReviewSheetUrl() {
+        const fromState = sanitizeSheetUrl(fbState.reviewSheetUrl);
+        if (fromState) return fromState;
+        try {
+          const fromSession = sanitizeSheetUrl(sessionStorage.getItem(REVIEW_SHEET_URL_SESSION));
+          if (fromSession) return fromSession;
+        } catch (_) {}
+        try {
+          const fromLocal = sanitizeSheetUrl(localStorage.getItem(REVIEW_SHEET_URL_LOCAL));
+          if (fromLocal) return fromLocal;
+        } catch (_) {}
+        return "";
+      }
+
+      function syncReviewSheetButton() {
+        const url = getReviewSheetUrl();
+        if (url) {
+          reviewOpenSheetBtn.href = url;
+          reviewOpenSheetBtn.removeAttribute("role");
+          reviewOpenSheetBtn.removeAttribute("tabindex");
+          reviewOpenSheetBtn.title = "Google 피드백 시트 열기 (새 탭)";
+        } else {
+          reviewOpenSheetBtn.removeAttribute("href");
+          reviewOpenSheetBtn.setAttribute("role", "button");
+          reviewOpenSheetBtn.setAttribute("tabindex", "0");
+          reviewOpenSheetBtn.title = "Google 피드백 시트 열기 (Apps Script 재배포 시 자동 연결, 또는 클릭해 시트 주소 등록)";
+        }
+      }
+
       function openReviewDrawer() {
         fbState.reviewUnlocked = true;
         notesDrawer.hidden = true;
@@ -6168,6 +6231,7 @@
         try {
           reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
         } catch (_) {}
+        syncReviewSheetButton();
         updateReviewFab();
       }
 
@@ -6197,8 +6261,15 @@
             return;
           }
           fbState.reviewNotes = Array.isArray(data.items) ? data.items : [];
+          const remoteSheetUrl = sanitizeSheetUrl(data.sheet_url);
+          fbState.reviewSheetUrl = remoteSheetUrl;
+          try {
+            if (remoteSheetUrl) sessionStorage.setItem(REVIEW_SHEET_URL_SESSION, remoteSheetUrl);
+            else sessionStorage.removeItem(REVIEW_SHEET_URL_SESSION);
+          } catch (_) {}
           fbState.reviewActive = true;
           reviewControls.hidden = false;
+          syncReviewSheetButton();
           renderReviewDrawer();
           renderVisibleHighlights();
           showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
@@ -6360,14 +6431,52 @@
         if (!list.length) { showToast("복사할 피드백이 없습니다."); return; }
         copyText(formatNotesAsMarkdown(list), "필터링된 피드백 " + list.length + "건을 AI 수정용 Markdown으로 복사했습니다.");
       });
+      function handleOpenReviewSheet(e) {
+        const existing = getReviewSheetUrl();
+        if (existing) {
+          reviewOpenSheetBtn.href = existing;
+          return;
+        }
+        e.preventDefault();
+        const input = window.prompt(
+          "연결된 Google 시트 주소가 아직 없습니다.\n\n" +
+          "• Apps Script를 최신 feedback-apps-script.gs로 새 버전 배포하면 자동 연결됩니다.\n" +
+          "• 바로 열려면 Google 시트 주소(https://docs.google.com/spreadsheets/...)를 붙여넣어 주세요. (이 브라우저에만 저장)",
+          ""
+        );
+        if (input === null) return;
+        const valid = sanitizeSheetUrl(input);
+        if (!valid) {
+          showToast("올바른 Google Sheets 주소(https://docs.google.com/spreadsheets/...)를 입력해 주세요.", 3400);
+          return;
+        }
+        fbState.reviewSheetUrl = valid;
+        try { localStorage.setItem(REVIEW_SHEET_URL_LOCAL, valid); } catch (_) {}
+        syncReviewSheetButton();
+        window.open(valid, "_blank", "noopener,noreferrer");
+        showToast("시트 주소를 저장하고 새 탭에서 열었습니다 ✓");
+      }
+      reviewOpenSheetBtn.addEventListener("click", handleOpenReviewSheet);
+      reviewOpenSheetBtn.addEventListener("keydown", (e) => {
+        if (!reviewOpenSheetBtn.getAttribute("href") && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          handleOpenReviewSheet(e);
+        }
+      });
       $("#review-logout-btn").addEventListener("click", () => {
-        try { sessionStorage.removeItem(REVIEW_KEY_SESSION); } catch (_) {}
+        try {
+          sessionStorage.removeItem(REVIEW_KEY_SESSION);
+          sessionStorage.removeItem(REVIEW_SHEET_URL_SESSION);
+          localStorage.removeItem(REVIEW_SHEET_URL_LOCAL);
+        } catch (_) {}
         fbState.reviewNotes = [];
+        fbState.reviewSheetUrl = "";
         fbState.reviewActive = false;
         fbState.reviewUnlocked = new URLSearchParams(location.search).get("review") === "1";
         reviewKeyInput.value = "";
         reviewControls.hidden = true;
         reviewCount.textContent = "0";
+        syncReviewSheetButton();
         reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 리뷰 오버레이가 해제되었습니다.</div>';
         renderVisibleHighlights();
         updateReviewFab();

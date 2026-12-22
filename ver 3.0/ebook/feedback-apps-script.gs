@@ -110,6 +110,20 @@ function cleanStr_(val, maxLen) {
   return String(val || "").replace(/\r\n/g, "\n").trim().slice(0, maxLen);
 }
 
+function getSheetUrl_(sheet) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const baseUrl = ss && typeof ss.getUrl === "function" ? ss.getUrl() : "";
+    if (!baseUrl) return "";
+    if (sheet && typeof sheet.getSheetId === "function") {
+      return baseUrl + "#gid=" + sheet.getSheetId();
+    }
+    return baseUrl;
+  } catch (_) {
+    return "";
+  }
+}
+
 /**
  * 저자 전용 비공개 조회 API
  * 호출: GET https://script.google.com/macros/s/.../exec?key=<REVIEW_KEY>
@@ -124,9 +138,10 @@ function doGet(e) {
     }
 
     const sheet = ensureSheet_();
+    const sheetUrl = getSheetUrl_(sheet);
     const lastRow = sheet.getLastRow();
     if (lastRow <= 1) {
-      return jsonOut_({ ok: true, count: 0, items: [] });
+      return jsonOut_({ ok: true, count: 0, items: [], sheet_url: sheetUrl });
     }
 
     const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
@@ -141,7 +156,7 @@ function doGet(e) {
       }
       items.push(obj);
     }
-    return jsonOut_({ ok: true, count: items.length, items: items });
+    return jsonOut_({ ok: true, count: items.length, items: items, sheet_url: sheetUrl });
   } catch (err) {
     return jsonOut_({ ok: false, error: "server_error" });
   }
