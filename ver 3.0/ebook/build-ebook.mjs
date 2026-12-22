@@ -24,6 +24,9 @@ const DOCS_DIR = path.join(REPO_ROOT, "docs");
 const DOCS_HTML = path.join(DOCS_DIR, "index.html");
 const DOCS_NOJEKYLL = path.join(DOCS_DIR, ".nojekyll");
 
+// Google Apps Script 웹 앱 배포 URL (ver 3.0/ebook/feedback-apps-script.gs 배포 후 입력)
+const FEEDBACK_ENDPOINT = process.env.EBOOK_FEEDBACK_ENDPOINT || "";
+
 const PARTS = [
   {
     id: "part-1",
@@ -171,12 +174,19 @@ function parseChapter(fileName, globalIndex) {
     }
   }
 
-  // 3. Parse structure (H1, H2, blockquotes, paragraphs)
+  // 3. Parse structure (H1, H2, blockquotes, paragraphs) with deterministic data-pid anchors
   let h1 = "";
   const sections = [];
   const htmlBlocks = [];
   const plainChunks = [];
   let i = 0;
+  let pidSeq = 0;
+  let currentSecTitle = "";
+  const nextPidAttr = () => {
+    pidSeq += 1;
+    const pid = `${slug}-p${String(pidSeq).padStart(2, "0")}`;
+    return `data-pid="${pid}" data-sec="${escapeHtml(currentSecTitle)}"`;
+  };
 
   while (i < bodyLines.length) {
     const line = bodyLines[i].trim();
@@ -194,8 +204,9 @@ function parseChapter(fileName, globalIndex) {
     if (line.startsWith("## ")) {
       const title = line.slice(3).trim();
       const secId = `${slug}-sec-${sections.length + 1}`;
+      currentSecTitle = title;
       sections.push({ id: secId, title });
-      htmlBlocks.push(`<h2 id="${secId}" class="chapter-h2">${renderInline(title, fnDefs, slug)}</h2>`);
+      htmlBlocks.push(`<h2 id="${secId}" class="chapter-h2" ${nextPidAttr()}>${renderInline(title, fnDefs, slug)}</h2>`);
       plainChunks.push(title);
       i++;
       continue;
@@ -206,10 +217,10 @@ function parseChapter(fileName, globalIndex) {
       const qMatch = qTitle.match(/^(Q\d+)\.\s*(.+)$/);
       if (qMatch) {
         htmlBlocks.push(
-          `<h3 class="faq-q"><span class="faq-q-badge mono-label">${escapeHtml(qMatch[1])}</span><span class="faq-q-text">${renderInline(qMatch[2], fnDefs, slug)}</span></h3>`
+          `<h3 class="faq-q" ${nextPidAttr()}><span class="faq-q-badge mono-label">${escapeHtml(qMatch[1])}</span><span class="faq-q-text">${renderInline(qMatch[2], fnDefs, slug)}</span></h3>`
         );
       } else {
-        htmlBlocks.push(`<h3 class="faq-q"><span class="faq-q-text">${renderInline(qTitle, fnDefs, slug)}</span></h3>`);
+        htmlBlocks.push(`<h3 class="faq-q" ${nextPidAttr()}><span class="faq-q-text">${renderInline(qTitle, fnDefs, slug)}</span></h3>`);
       }
       plainChunks.push(qTitle);
       i++;
@@ -233,7 +244,7 @@ function parseChapter(fileName, globalIndex) {
       }
       if (current.length) quoteParas.push(current.join(" "));
       const inner = quoteParas
-        .map((p) => `<p>${renderInline(p, fnDefs, slug)}</p>`)
+        .map((p) => `<p ${nextPidAttr()}>${renderInline(p, fnDefs, slug)}</p>`)
         .join("");
       htmlBlocks.push(`<blockquote class="editorial-quote">${inner}</blockquote>`);
       plainChunks.push(quoteParas.join(" "));
@@ -258,7 +269,7 @@ function parseChapter(fileName, globalIndex) {
     const rendered = renderInline(text, fnDefs, slug);
     const isShortBridge = text.length <= 72 && !text.includes("[^") && (text.match(/[.?!]/g) || []).length <= 1;
     const cls = isShortBridge ? "prose-p prose-bridge" : "prose-p";
-    htmlBlocks.push(`<p class="${cls}">${rendered}</p>`);
+    htmlBlocks.push(`<p class="${cls}" ${nextPidAttr()}>${rendered}</p>`);
   }
 
   // Render footnote definition HTML
@@ -607,6 +618,1357 @@ function build() {
     })
     .join("\n");
 
+  const FEEDBACK_CSS = String.raw`
+    /* =========================================================================
+       Highlight & Private Beta-Reader Feedback + Author Review Overlay
+       ========================================================================= */
+    .side-feedback-tip {
+      margin-top: 18px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+    .side-feedback-tip strong { color: var(--ink); font-weight: 600; }
+
+    .hl-mark, .hl-review-mark {
+      border-radius: 3px;
+      padding: 1px 0;
+      cursor: pointer;
+      color: inherit;
+      transition: background-color 140ms ease-out;
+    }
+    .hl-mark {
+      background: var(--hl-bg);
+      border-bottom: 1.5px solid var(--hl-border);
+    }
+    .hl-mark:hover { background: var(--hl-bg-hover); }
+    .hl-review-mark {
+      background: var(--hl-review-bg);
+      border-bottom: 1.5px dashed var(--hl-review-border);
+    }
+    .hl-review-mark:hover { background: var(--hl-review-hover); }
+    .hl-flash {
+      animation: hlPulse 1.5s ease-out;
+    }
+    @keyframes hlPulse {
+      0% { box-shadow: 0 0 0 4px var(--accent-soft); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    /* Floating Selection Action Bar */
+    .hl-sel-bar {
+      position: fixed;
+      z-index: 84;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-ambient);
+      animation: popIn 140ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .hl-sel-bar[hidden] { display: none; }
+    .hl-sel-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--on-primary);
+      white-space: nowrap;
+    }
+    .hl-sel-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* Highlight Viewer Popover */
+    .hl-viewer {
+      position: fixed;
+      z-index: 85;
+      width: min(390px, calc(100vw - 28px));
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--hl-border);
+      border-radius: 10px;
+      padding: 15px 17px;
+      box-shadow: var(--shadow-ambient);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: popIn 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .hl-viewer[hidden] { display: none; }
+    .hl-viewer.is-review { border-top-color: var(--hl-review-border); }
+    .hl-viewer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hl-viewer-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .hl-cat-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+    .hl-sync-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--bg-container);
+      color: var(--ink-muted);
+    }
+    .hl-sync-badge.is-synced { color: #15803D; background: rgba(22, 163, 74, 0.12); }
+    .hl-sync-badge.is-failed { color: #B91C1C; background: rgba(220, 38, 38, 0.12); }
+    .hl-viewer-quote {
+      margin: 0;
+      padding: 8px 10px;
+      border-left: 2.5px solid var(--border);
+      background: var(--bg-low);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+    .hl-viewer-body {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-body);
+      white-space: pre-wrap;
+      word-break: keep-all;
+    }
+    .hl-viewer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .hl-mini-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-low);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .hl-mini-btn:hover { background: var(--bg-container); }
+    .hl-mini-btn.is-danger { color: #B91C1C; border-color: rgba(185, 28, 28, 0.3); }
+    .hl-mini-btn.is-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+
+    /* Comment Composer Modal */
+    .hl-composer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 94;
+      background: rgba(17, 24, 39, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .hl-composer-backdrop[hidden] { display: none; }
+    .hl-composer {
+      width: min(480px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-ambient);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: popIn 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .hl-composer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hl-composer-title {
+      margin: 2px 0 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .hl-cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hl-cat-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-low);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      transition: all 140ms ease-out;
+    }
+    .hl-cat-chip:hover { border-color: var(--accent); color: var(--ink); }
+    .hl-cat-chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .hl-textarea, .hl-input, .hl-select {
+      width: 100%;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .hl-textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+    .hl-textarea:focus, .hl-input:focus, .hl-select:focus {
+      border-color: var(--accent);
+      background: var(--bg-card);
+    }
+    .hl-composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hl-privacy-note {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+    .hl-hp {
+      position: absolute;
+      left: -9999px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Floating My Notes Pill */
+    .notes-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 78;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-ambient);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .notes-fab[hidden] { display: none; }
+    .notes-fab:hover { border-color: var(--accent); color: var(--accent-ink); }
+    .notes-fab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Slide-over Drawers (My Notes + Author Review) */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 90;
+      width: min(440px, 100vw);
+      height: 100vh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-ambient);
+      display: flex;
+      flex-direction: column;
+    }
+    .side-drawer[hidden] { display: none; }
+    .side-drawer-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .side-drawer-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .side-drawer-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-low);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-drawer-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .side-drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .note-card {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-low);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .note-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .note-card-quote {
+      margin: 0;
+      padding: 6px 9px;
+      border-left: 2.5px solid var(--hl-border);
+      background: var(--bg-card);
+      border-radius: 0 5px 5px 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .note-card-quote.is-review { border-left-color: var(--hl-review-border); }
+    .note-card-quote:hover { color: var(--ink); }
+    .note-card-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-body);
+      white-space: pre-wrap;
+    }
+    .note-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .hl-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 100;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-ambient);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hl-toast[hidden] { display: none; }
+
+    @media (max-width: 680px) {
+      .hl-sel-bar {
+        left: 50% !important;
+        top: auto !important;
+        bottom: 18px !important;
+        transform: translateX(-50%);
+      }
+      .notes-fab { right: 14px; bottom: 16px; }
+    }
+  `;
+
+  const FEEDBACK_HTML = String.raw`
+  <!-- Floating Selection Trigger (Drag to Comment) -->
+  <div id="hl-sel-bar" class="hl-sel-bar" hidden>
+    <button type="button" id="hl-sel-btn" class="hl-sel-btn">💬 코멘트 남기기</button>
+  </div>
+
+  <!-- Highlight Viewer Popover -->
+  <aside id="hl-viewer" class="hl-viewer" role="dialog" aria-label="하이라이트 코멘트" hidden>
+    <div class="hl-viewer-head">
+      <div id="hl-viewer-meta" class="hl-viewer-meta"></div>
+      <button type="button" id="hl-viewer-close" class="fn-popover-close" aria-label="닫기">✕</button>
+    </div>
+    <p id="hl-viewer-quote" class="hl-viewer-quote"></p>
+    <p id="hl-viewer-body" class="hl-viewer-body"></p>
+    <div id="hl-viewer-actions" class="hl-viewer-actions"></div>
+  </aside>
+
+  <!-- Comment Composer Modal -->
+  <div id="hl-composer-backdrop" class="hl-composer-backdrop" hidden>
+    <form id="hl-composer" class="hl-composer" role="dialog" aria-modal="true" aria-label="코멘트 남기기">
+      <div class="hl-composer-head">
+        <div>
+          <span id="hl-comp-loc" class="mono-label accent-text"></span>
+          <h3 class="hl-composer-title">선택한 구절에 코멘트 남기기</h3>
+        </div>
+        <button type="button" id="hl-comp-close" class="fn-popover-close" aria-label="닫기">✕</button>
+      </div>
+      <p id="hl-comp-quote" class="hl-viewer-quote"></p>
+      <div class="hl-cat-row" role="group" aria-label="코멘트 유형">
+        <button type="button" class="hl-cat-chip" data-hl-cat="오탈자/어색함" aria-pressed="false">오탈자/어색함</button>
+        <button type="button" class="hl-cat-chip" data-hl-cat="내용 의견" aria-pressed="true">내용 의견</button>
+        <button type="button" class="hl-cat-chip" data-hl-cat="좋아요" aria-pressed="false">좋아요</button>
+        <button type="button" class="hl-cat-chip" data-hl-cat="질문" aria-pressed="false">질문</button>
+      </div>
+      <textarea id="hl-comp-text" class="hl-textarea" placeholder="오탈자, 어색한 표현, 좋았던 점이나 의견을 편하게 적어 주세요. (Ctrl+Enter로 저장)" required maxlength="2000"></textarea>
+      <input type="text" id="hl-comp-name" class="hl-input" placeholder="닉네임 (선택 · 미입력 시 익명, 한 번 적으면 자동 기억)" maxlength="40">
+      <input type="text" id="hl-comp-hp" class="hl-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="hl-composer-foot">
+        <span class="hl-privacy-note">내 메모는 이 브라우저에만 표시되고<br>저자에게만 비공개로 전달됩니다.</span>
+        <div class="side-drawer-row">
+          <button type="button" id="hl-comp-cancel" class="hl-mini-btn">취소</button>
+          <button type="submit" id="hl-comp-submit" class="hl-mini-btn is-primary">남기기</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Floating My Notes Pill (Visible only when this reader has >= 1 local note) -->
+  <button type="button" id="notes-fab" class="notes-fab" hidden>
+    <span>내 메모</span>
+    <span id="notes-fab-count" class="notes-fab-count">0</span>
+  </button>
+
+  <!-- Private Local Notes Drawer (Reader's Own Notes Only) -->
+  <aside id="notes-drawer" class="side-drawer" aria-label="내가 남긴 메모" hidden>
+    <div class="side-drawer-head">
+      <div>
+        <span class="mono-label accent-text">MY NOTES</span>
+        <h3 class="side-drawer-title">내가 남긴 코멘트 (<span id="notes-drawer-count">0</span>)</h3>
+      </div>
+      <button type="button" id="notes-drawer-close" class="fn-popover-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="side-drawer-bar">
+      <div class="side-drawer-row" style="justify-content:space-between;">
+        <span class="hl-privacy-note">이 브라우저에만 표시되는 내 메모입니다.</span>
+        <div class="side-drawer-row">
+          <button type="button" id="notes-copy-md-btn" class="hl-mini-btn">Markdown 복사</button>
+        </div>
+      </div>
+    </div>
+    <div id="notes-drawer-list" class="side-drawer-list"></div>
+  </aside>
+
+  <!-- Author-Only Private Review Overlay Drawer (?review=1 or Alt+Shift+R) -->
+  <aside id="review-drawer" class="side-drawer" aria-label="저자 전용 피드백 리뷰" hidden>
+    <div class="side-drawer-head">
+      <div>
+        <span class="mono-label accent-text">AUTHOR REVIEW · PRIVATE</span>
+        <h3 class="side-drawer-title">베타 피드백 모아보기 (<span id="review-count">0</span>)</h3>
+      </div>
+      <button type="button" id="review-drawer-close" class="fn-popover-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="side-drawer-bar">
+      <input type="url" id="review-endpoint-input" class="hl-input" placeholder="Google Apps Script 웹 앱 URL (https://script.google.com/.../exec)">
+      <div class="side-drawer-row">
+        <input type="password" id="review-key-input" class="hl-input" style="flex:1;" placeholder="저자 비밀키 (REVIEW_KEY)">
+        <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">불러오기</button>
+      </div>
+      <div id="review-controls" class="side-drawer-row" hidden>
+        <select id="review-filter-scope" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+          <option value="all">전체 편</option>
+          <option value="current">현재 편만</option>
+        </select>
+        <select id="review-filter-status" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+          <option value="all">전체 상태</option>
+          <option value="미확인">미확인</option>
+          <option value="반영">반영</option>
+          <option value="보류">보류</option>
+          <option value="제외">제외</option>
+        </select>
+        <select id="review-filter-cat" class="hl-select" style="width:auto;padding:6px 8px;font-size:12px;">
+          <option value="all">전체 유형</option>
+          <option value="오탈자/어색함">오탈자/어색함</option>
+          <option value="내용 의견">내용 의견</option>
+          <option value="좋아요">좋아요</option>
+          <option value="질문">질문</option>
+        </select>
+        <button type="button" id="review-copy-ai-btn" class="hl-mini-btn is-primary">AI 수정용 Markdown 복사</button>
+        <button type="button" id="review-logout-btn" class="hl-mini-btn">키 지우기</button>
+      </div>
+    </div>
+    <div id="review-drawer-list" class="side-drawer-list">
+      <div class="hl-privacy-note">Google Apps Script URL과 저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 책 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
+    </div>
+  </aside>
+
+  <div id="hl-toast" class="hl-toast" role="status" aria-live="polite" hidden></div>
+  `;
+
+  const FEEDBACK_SCRIPT = String.raw`
+      // =====================================================================
+      // Drag-to-Highlight Comments (Local + Private Author Sheets Collector)
+      // =====================================================================
+      const LOCAL_NOTES_KEY = "dogfight_ebook_v1_local_notes";
+      const AUTHOR_NAME_KEY = "dogfight_ebook_v1_author_name";
+      const REVIEW_KEY_SESSION = "dogfight_ebook_v1_review_key";
+      const REVIEW_URL_SESSION = "dogfight_ebook_v1_review_url";
+
+      const hlSelBar = $("#hl-sel-bar");
+      const hlSelBtn = $("#hl-sel-btn");
+      const hlViewer = $("#hl-viewer");
+      const hlViewerMeta = $("#hl-viewer-meta");
+      const hlViewerQuote = $("#hl-viewer-quote");
+      const hlViewerBody = $("#hl-viewer-body");
+      const hlViewerActions = $("#hl-viewer-actions");
+      const hlCompBackdrop = $("#hl-composer-backdrop");
+      const hlCompForm = $("#hl-composer");
+      const hlCompLoc = $("#hl-comp-loc");
+      const hlCompQuote = $("#hl-comp-quote");
+      const hlCompText = $("#hl-comp-text");
+      const hlCompName = $("#hl-comp-name");
+      const hlCompHp = $("#hl-comp-hp");
+      const notesFab = $("#notes-fab");
+      const notesFabCount = $("#notes-fab-count");
+      const notesDrawer = $("#notes-drawer");
+      const notesDrawerCount = $("#notes-drawer-count");
+      const notesDrawerList = $("#notes-drawer-list");
+      const reviewDrawer = $("#review-drawer");
+      const reviewCount = $("#review-count");
+      const reviewEndpointInput = $("#review-endpoint-input");
+      const reviewKeyInput = $("#review-key-input");
+      const reviewControls = $("#review-controls");
+      const reviewDrawerList = $("#review-drawer-list");
+      const hlToast = $("#hl-toast");
+
+      const fbState = {
+        localNotes: [],
+        reviewNotes: [],
+        reviewActive: false,
+        pendingSelection: null,
+        selectedCategory: "내용 의견",
+        lastSubmitAt: 0,
+        toastTimer: null,
+        selTimer: null,
+      };
+
+      function getFeedbackEndpoint() {
+        try {
+          const override = (sessionStorage.getItem(REVIEW_URL_SESSION) || "").trim();
+          if (override) return override;
+        } catch (_) {}
+        return FEEDBACK_ENDPOINT || "";
+      }
+
+      function escHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showToast(msg, ms = 2600) {
+        if (fbState.toastTimer) clearTimeout(fbState.toastTimer);
+        hlToast.textContent = msg;
+        hlToast.hidden = false;
+        fbState.toastTimer = setTimeout(() => { hlToast.hidden = true; }, ms);
+      }
+
+      function loadLocalNotes() {
+        try {
+          const raw = localStorage.getItem(LOCAL_NOTES_KEY);
+          fbState.localNotes = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(fbState.localNotes)) fbState.localNotes = [];
+        } catch (_) {
+          fbState.localNotes = [];
+        }
+        try {
+          hlCompName.value = localStorage.getItem(AUTHOR_NAME_KEY) || "";
+        } catch (_) {}
+        updateNotesBadge();
+      }
+
+      function saveLocalNotes() {
+        try {
+          localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(fbState.localNotes));
+        } catch (_) {}
+        updateNotesBadge();
+      }
+
+      function updateNotesBadge() {
+        const n = fbState.localNotes.length;
+        notesFabCount.textContent = String(n);
+        notesDrawerCount.textContent = String(n);
+        notesFab.hidden = n === 0;
+      }
+
+      function getCleanBlockSegments(blockEl) {
+        const segments = [];
+        let fullText = "";
+        const walker = document.createTreeWalker(blockEl, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+            const p = node.parentElement;
+            if (p && p.closest(".fn-trigger")) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          },
+        });
+        let cur;
+        while ((cur = walker.nextNode())) {
+          const start = fullText.length;
+          fullText += cur.nodeValue;
+          segments.push({ node: cur, start, end: fullText.length });
+        }
+        return { fullText, segments };
+      }
+
+      function offsetFromRangePoint(blockEl, container, offset) {
+        const range = document.createRange();
+        try {
+          range.setStart(blockEl, 0);
+          range.setEnd(container, offset);
+        } catch (_) {
+          return -1;
+        }
+        const frag = range.cloneContents();
+        frag.querySelectorAll(".fn-trigger").forEach((el) => el.remove());
+        return (frag.textContent || "").length;
+      }
+
+      function captureSelection() {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+        const range = sel.getRangeAt(0);
+        const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+        if (!startEl) return null;
+        if (startEl.closest(".fn-trigger, .chapter-footnotes, .hl-composer, .hl-viewer, .side-drawer, .fn-popover")) return null;
+        const blockEl = startEl.closest(".chapter-prose [data-pid]");
+        if (!blockEl) return null;
+        const articleEl = blockEl.closest(".chapter-article");
+        if (!articleEl) return null;
+
+        const { fullText } = getCleanBlockSegments(blockEl);
+        let startOff = offsetFromRangePoint(blockEl, range.startContainer, range.startOffset);
+        let endOff;
+        if (blockEl.contains(range.endContainer)) {
+          endOff = offsetFromRangePoint(blockEl, range.endContainer, range.endOffset);
+        } else {
+          endOff = fullText.length;
+        }
+        if (startOff < 0 || endOff <= startOff) return null;
+
+        let rawQuote = fullText.slice(startOff, endOff);
+        const leadTrim = rawQuote.length - rawQuote.trimStart().length;
+        const trailTrim = rawQuote.length - rawQuote.trimEnd().length;
+        startOff += leadTrim;
+        endOff -= trailTrim;
+        const quote = fullText.slice(startOff, endOff).replace(/\s+/g, " ").trim();
+        if (quote.length < 2 || quote.length > 600) return null;
+
+        const prefix = fullText.slice(Math.max(0, startOff - 24), startOff);
+        const suffix = fullText.slice(endOff, Math.min(fullText.length, endOff + 24));
+        const slug = articleEl.dataset.slug;
+        const ch = CHAPTERS.find((c) => c.slug === slug);
+        const rect = range.getBoundingClientRect();
+
+        return {
+          chapter_slug: slug,
+          chapter_title: ch ? ch.fullTitle : slug,
+          chapter_badge: ch ? ch.badge : slug,
+          section_title: blockEl.dataset.sec || "",
+          pid: blockEl.dataset.pid || "",
+          quote,
+          prefix,
+          suffix,
+          rect,
+        };
+      }
+
+      function hideSelBar() {
+        hlSelBar.hidden = true;
+      }
+
+      function positionSelBar(rect) {
+        hlSelBar.hidden = false;
+        if (window.innerWidth <= 680) return;
+        const barW = hlSelBar.offsetWidth || 138;
+        const barH = hlSelBar.offsetHeight || 38;
+        let top = rect.top - barH - 10;
+        if (top < 66) top = rect.bottom + 10;
+        let left = rect.left + rect.width / 2 - barW / 2;
+        left = Math.max(12, Math.min(window.innerWidth - barW - 12, left));
+        hlSelBar.style.top = top + "px";
+        hlSelBar.style.left = left + "px";
+      }
+
+      function checkSelectionAndShowBar() {
+        if (!hlCompBackdrop.hidden) return;
+        const cap = captureSelection();
+        if (!cap) {
+          hideSelBar();
+          fbState.pendingSelection = null;
+          return;
+        }
+        fbState.pendingSelection = cap;
+        positionSelBar(cap.rect);
+      }
+
+      function unwrapHighlights(rootEl, cls) {
+        const marks = $$("mark." + cls, rootEl);
+        marks.forEach((mark) => {
+          const parent = mark.parentNode;
+          if (!parent) return;
+          while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+          parent.removeChild(mark);
+          parent.normalize();
+        });
+      }
+
+      function findQuoteMatch(fullText, quote, prefix, suffix) {
+        if (!quote) return -1;
+        const idxs = [];
+        let pos = fullText.indexOf(quote);
+        while (pos !== -1) {
+          idxs.push(pos);
+          pos = fullText.indexOf(quote, pos + 1);
+        }
+        if (idxs.length === 0) return -1;
+        if (idxs.length === 1) return idxs[0];
+        let bestIdx = idxs[0];
+        let bestScore = -1;
+        for (const idx of idxs) {
+          let score = 0;
+          if (prefix && fullText.slice(Math.max(0, idx - prefix.length), idx) === prefix) score += 2;
+          if (suffix && fullText.slice(idx + quote.length, idx + quote.length + suffix.length) === suffix) score += 2;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = idx;
+          }
+        }
+        return bestIdx;
+      }
+
+      function applyHighlightToBlock(blockEl, item, cls, source) {
+        const { fullText, segments } = getCleanBlockSegments(blockEl);
+        const matchStart = findQuoteMatch(fullText, item.quote, item.prefix || "", item.suffix || "");
+        if (matchStart === -1) return false;
+        const matchEnd = matchStart + item.quote.length;
+
+        const targets = segments.filter((s) => s.end > matchStart && s.start < matchEnd);
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const seg = targets[i];
+          const localStart = Math.max(0, matchStart - seg.start);
+          const localEnd = Math.min(seg.node.nodeValue.length, matchEnd - seg.start);
+          if (localEnd <= localStart) continue;
+          let targetNode = seg.node;
+          if (localStart > 0) targetNode = targetNode.splitText(localStart);
+          if (localEnd - localStart < targetNode.nodeValue.length) {
+            targetNode.splitText(localEnd - localStart);
+          }
+          const mark = document.createElement("mark");
+          mark.className = cls;
+          mark.dataset.hlId = item.id;
+          mark.dataset.hlSource = source;
+          mark.setAttribute("tabindex", "0");
+          mark.setAttribute("title", (item.category ? "[" + item.category + "] " : "") + (item.comment || ""));
+          targetNode.parentNode.insertBefore(mark, targetNode);
+          mark.appendChild(targetNode);
+        }
+        return true;
+      }
+
+      function renderHighlightsForArticle(articleEl) {
+        if (!articleEl) return;
+        const slug = articleEl.dataset.slug;
+        unwrapHighlights(articleEl, "hl-mark");
+        unwrapHighlights(articleEl, "hl-review-mark");
+
+        const renderList = (list, cls, source) => {
+          list
+            .filter((n) => n.chapter_slug === slug)
+            .forEach((item) => {
+              let block = item.pid ? articleEl.querySelector('[data-pid="' + item.pid + '"]') : null;
+              if (block && applyHighlightToBlock(block, item, cls, source)) return;
+              const allBlocks = $$(".chapter-prose [data-pid]", articleEl);
+              for (const b of allBlocks) {
+                if (applyHighlightToBlock(b, item, cls, source)) break;
+              }
+            });
+        };
+
+        if (fbState.reviewActive && fbState.reviewNotes.length) {
+          renderList(getFilteredReviewNotes(), "hl-review-mark", "review");
+        }
+        renderList(fbState.localNotes, "hl-mark", "local");
+      }
+
+      function renderVisibleHighlights() {
+        if (state.view === "full") {
+          $$(".chapter-article").forEach(renderHighlightsForArticle);
+        } else if (state.view === "reader") {
+          const art = document.getElementById("ch-" + state.slug);
+          if (art) renderHighlightsForArticle(art);
+        }
+      }
+
+      function closeHlViewer() {
+        hlViewer.hidden = true;
+      }
+
+      function openHlViewer(markEl) {
+        closePopover();
+        const id = markEl.dataset.hlId;
+        const source = markEl.dataset.hlSource;
+        const item = source === "review"
+          ? fbState.reviewNotes.find((n) => n.id === id)
+          : fbState.localNotes.find((n) => n.id === id);
+        if (!item) return;
+
+        hlViewer.classList.toggle("is-review", source === "review");
+        const syncText = source === "review"
+          ? (item.status || "미확인")
+          : item.syncStatus === "synced"
+            ? "저자 전달됨 ✓"
+            : item.syncStatus === "sending"
+              ? "전송 중…"
+              : item.syncStatus === "failed"
+                ? "전송 실패"
+                : "이 브라우저에 저장됨";
+        const syncCls = item.syncStatus === "synced" ? " is-synced" : item.syncStatus === "failed" ? " is-failed" : "";
+
+        hlViewerMeta.innerHTML =
+          '<span class="hl-cat-badge">' + escHtml(item.category || "내용 의견") + "</span>" +
+          "<span>" + escHtml(item.author_name || "익명") + "</span>" +
+          "<span>·</span>" +
+          "<span>" + escHtml((item.created_at || "").slice(0, 16)) + "</span>" +
+          '<span class="hl-sync-badge' + syncCls + '">' + escHtml(syncText) + "</span>";
+        hlViewerQuote.textContent = "“" + item.quote + "”";
+        hlViewerBody.textContent = item.comment;
+
+        if (source === "review") {
+          const statuses = ["미확인", "반영", "보류", "제외"];
+          hlViewerActions.innerHTML =
+            '<select class="hl-select" data-review-status-id="' + escHtml(item.id) + '" style="width:auto;padding:5px 8px;font-size:12px;">' +
+            statuses.map((st) => '<option value="' + st + '"' + ((item.status || "미확인") === st ? " selected" : "") + ">" + st + "</option>").join("") +
+            "</select>" +
+            '<button type="button" class="hl-mini-btn" data-copy-single-review="' + escHtml(item.id) + '">이 항목 복사</button>';
+        } else {
+          const canRetry = Boolean(getFeedbackEndpoint()) && item.syncStatus !== "synced";
+          hlViewerActions.innerHTML =
+            '<div class="side-drawer-row">' +
+            (canRetry ? '<button type="button" class="hl-mini-btn" data-retry-local="' + escHtml(item.id) + '">재전송</button>' : "") +
+            "</div>" +
+            '<button type="button" class="hl-mini-btn is-danger" data-delete-local="' + escHtml(item.id) + '">삭제</button>';
+        }
+
+        hlViewer.hidden = false;
+        const rect = markEl.getBoundingClientRect();
+        const popRect = hlViewer.getBoundingClientRect();
+        let top = rect.bottom + 10;
+        if (top + popRect.height > window.innerHeight - 16) {
+          top = Math.max(70, rect.top - popRect.height - 10);
+        }
+        let left = rect.left + rect.width / 2 - popRect.width / 2;
+        left = Math.max(14, Math.min(window.innerWidth - popRect.width - 14, left));
+        hlViewer.style.top = top + "px";
+        hlViewer.style.left = left + "px";
+      }
+
+      function openComposer() {
+        const cap = fbState.pendingSelection;
+        if (!cap) return;
+        hideSelBar();
+        closePopover();
+        closeHlViewer();
+        hlCompLoc.textContent = cap.chapter_badge + (cap.section_title ? " · " + cap.section_title : "");
+        hlCompQuote.textContent = "“" + cap.quote + "”";
+        hlCompText.value = "";
+        hlCompHp.value = "";
+        hlCompBackdrop.hidden = false;
+        setTimeout(() => hlCompText.focus(), 30);
+      }
+
+      function closeComposer() {
+        hlCompBackdrop.hidden = true;
+      }
+
+      async function sendNoteToServer(note) {
+        const endpoint = getFeedbackEndpoint();
+        if (!endpoint) {
+          note.syncStatus = "local";
+          saveLocalNotes();
+          renderNotesDrawer();
+          return false;
+        }
+        note.syncStatus = "sending";
+        saveLocalNotes();
+        renderNotesDrawer();
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "create",
+              id: note.id,
+              chapter_slug: note.chapter_slug,
+              chapter_title: note.chapter_title,
+              section_title: note.section_title,
+              pid: note.pid,
+              quote: note.quote,
+              prefix: note.prefix,
+              suffix: note.suffix,
+              category: note.category,
+              comment: note.comment,
+              author_name: note.author_name,
+              page_url: note.page_url,
+              website: hlCompHp.value || "",
+            }),
+          });
+          const data = await res.json().catch(() => ({ ok: res.ok }));
+          if (data && data.ok) {
+            note.syncStatus = "synced";
+            saveLocalNotes();
+            renderNotesDrawer();
+            showToast("저자에게 비공개로 전달되었습니다 ✓");
+            return true;
+          }
+          throw new Error("submit_failed");
+        } catch (_) {
+          note.syncStatus = "failed";
+          saveLocalNotes();
+          renderNotesDrawer();
+          showToast("내 브라우저에 저장됨 (전송 실패 · 내 메모에서 재전송 가능)", 3400);
+          return false;
+        }
+      }
+
+      function formatNotesAsMarkdown(items) {
+        return items
+          .map((it, idx) => {
+            const lines = [
+              "### " + (idx + 1) + ". [" + (it.category || "내용 의견") + "] " + (it.chapter_title || it.chapter_slug) + (it.section_title ? " — " + it.section_title : ""),
+              "- **위치**: " + it.chapter_slug + ".md (" + (it.pid || "-") + ") · **작성자**: " + (it.author_name || "익명") + " · **상태**: " + (it.status || it.syncStatus || "미확인"),
+              "> " + it.quote,
+              "- **코멘트**: " + it.comment,
+            ];
+            return lines.join("\n");
+          })
+          .join("\n\n");
+      }
+
+      async function copyText(str, okMsg) {
+        try {
+          await navigator.clipboard.writeText(str);
+          showToast(okMsg);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(okMsg);
+        }
+      }
+
+      function jumpToNote(item) {
+        if (state.view !== "full") {
+          openChapter(item.chapter_slug);
+        }
+        setTimeout(() => {
+          const art = document.getElementById("ch-" + item.chapter_slug);
+          if (!art) return;
+          const mark = art.querySelector('mark[data-hl-id="' + item.id + '"]');
+          const target = mark || (item.pid ? art.querySelector('[data-pid="' + item.pid + '"]') : null);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.classList.remove("hl-flash");
+            void target.offsetWidth;
+            target.classList.add("hl-flash");
+          }
+        }, 60);
+      }
+
+      function renderNotesDrawer() {
+        updateNotesBadge();
+        if (!fbState.localNotes.length) {
+          notesDrawerList.innerHTML = '<div class="hl-privacy-note">아직 남긴 메모가 없습니다. 본문 문장을 드래그해 코멘트를 남겨 보세요.</div>';
+          return;
+        }
+        notesDrawerList.innerHTML = fbState.localNotes
+          .slice()
+          .reverse()
+          .map((n) => {
+            const st = n.syncStatus === "synced" ? "전달됨 ✓" : n.syncStatus === "failed" ? "전송 실패" : n.syncStatus === "sending" ? "전송 중…" : "로컬 저장";
+            const stCls = n.syncStatus === "synced" ? " is-synced" : n.syncStatus === "failed" ? " is-failed" : "";
+            const canRetry = Boolean(getFeedbackEndpoint()) && n.syncStatus !== "synced";
+            return (
+              '<article class="note-card">' +
+              '<div class="note-card-head"><span>' + escHtml(n.chapter_badge || n.chapter_slug) + (n.section_title ? " · " + escHtml(n.section_title) : "") + '</span><span class="hl-sync-badge' + stCls + '">' + st + "</span></div>" +
+              '<p class="note-card-quote" data-jump-local="' + escHtml(n.id) + '">“' + escHtml(n.quote) + "”</p>" +
+              '<p class="note-card-text">' + escHtml(n.comment) + "</p>" +
+              '<div class="note-card-foot"><span class="hl-cat-badge">' + escHtml(n.category || "내용 의견") + '</span><div class="side-drawer-row">' +
+              (canRetry ? '<button type="button" class="hl-mini-btn" data-retry-local="' + escHtml(n.id) + '">재전송</button>' : "") +
+              '<button type="button" class="hl-mini-btn is-danger" data-delete-local="' + escHtml(n.id) + '">삭제</button></div></div>' +
+              "</article>"
+            );
+          })
+          .join("");
+      }
+
+      // Author Review Mode
+      function getFilteredReviewNotes() {
+        const scope = ($("#review-filter-scope") && $("#review-filter-scope").value) || "all";
+        const status = ($("#review-filter-status") && $("#review-filter-status").value) || "all";
+        const cat = ($("#review-filter-cat") && $("#review-filter-cat").value) || "all";
+        return fbState.reviewNotes.filter((n) => {
+          if (scope === "current" && n.chapter_slug !== state.slug) return false;
+          if (status !== "all" && (n.status || "미확인") !== status) return false;
+          if (cat !== "all" && (n.category || "내용 의견") !== cat) return false;
+          return true;
+        });
+      }
+
+      function renderReviewDrawer() {
+        const filtered = getFilteredReviewNotes();
+        reviewCount.textContent = String(filtered.length);
+        if (!fbState.reviewActive) return;
+        if (!filtered.length) {
+          reviewDrawerList.innerHTML = '<div class="hl-privacy-note">조건에 맞는 피드백이 없습니다.</div>';
+          return;
+        }
+        const statuses = ["미확인", "반영", "보류", "제외"];
+        reviewDrawerList.innerHTML = filtered
+          .map((n) => {
+            return (
+              '<article class="note-card">' +
+              '<div class="note-card-head"><span>' + escHtml(n.chapter_title || n.chapter_slug) + '</span><span>' + escHtml((n.created_at || "").slice(5, 16)) + "</span></div>" +
+              '<p class="note-card-quote is-review" data-jump-review="' + escHtml(n.id) + '">“' + escHtml(n.quote) + "”</p>" +
+              '<p class="note-card-text">' + escHtml(n.comment) + "</p>" +
+              '<div class="note-card-foot"><div class="side-drawer-row"><span class="hl-cat-badge">' + escHtml(n.category || "내용 의견") + '</span><span style="font-size:12px;color:var(--ink-muted);">' + escHtml(n.author_name || "익명") + '</span></div>' +
+              '<select class="hl-select" data-review-status-id="' + escHtml(n.id) + '" style="width:auto;padding:4px 8px;font-size:12px;">' +
+              statuses.map((st) => '<option value="' + st + '"' + ((n.status || "미확인") === st ? " selected" : "") + ">" + st + "</option>").join("") +
+              "</select></div>" +
+              "</article>"
+            );
+          })
+          .join("");
+      }
+
+      function openReviewDrawer() {
+        notesDrawer.hidden = true;
+        reviewDrawer.hidden = false;
+        reviewEndpointInput.value = getFeedbackEndpoint();
+        try {
+          reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
+        } catch (_) {}
+      }
+
+      async function loadAuthorReviewNotes() {
+        const url = reviewEndpointInput.value.trim();
+        const key = reviewKeyInput.value.trim();
+        if (!url || !key) {
+          showToast("웹 앱 URL과 저자 비밀키를 모두 입력해 주세요.");
+          return;
+        }
+        try {
+          sessionStorage.setItem(REVIEW_URL_SESSION, url);
+          sessionStorage.setItem(REVIEW_KEY_SESSION, key);
+        } catch (_) {}
+        reviewDrawerList.innerHTML = '<div class="hl-privacy-note">피드백을 불러오는 중…</div>';
+        try {
+          const sep = url.includes("?") ? "&" : "?";
+          const res = await fetch(url + sep + "key=" + encodeURIComponent(key));
+          const data = await res.json();
+          if (!data || !data.ok) {
+            reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">인증 실패: 비밀키가 일치하지 않거나 Apps Script REVIEW_KEY가 설정되지 않았습니다.</div>';
+            return;
+          }
+          fbState.reviewNotes = Array.isArray(data.items) ? data.items : [];
+          fbState.reviewActive = true;
+          reviewControls.hidden = false;
+          renderReviewDrawer();
+          renderVisibleHighlights();
+          showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
+        } catch (_) {
+          reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">불러오기 실패: 웹 앱 URL과 배포 권한(모든 사용자)을 확인해 주세요.</div>';
+        }
+      }
+
+      async function updateRemoteReviewStatus(id, nextStatus) {
+        const url = getFeedbackEndpoint();
+        let key = "";
+        try { key = sessionStorage.getItem(REVIEW_KEY_SESSION) || ""; } catch (_) {}
+        if (!url || !key) return;
+        const target = fbState.reviewNotes.find((n) => n.id === id);
+        if (target) target.status = nextStatus;
+        renderReviewDrawer();
+        renderVisibleHighlights();
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "updateStatus", key, id, status: nextStatus }),
+          });
+          const data = await res.json();
+          if (data && data.ok) showToast("상태가 '" + nextStatus + "'(으)로 저장되었습니다.");
+          else showToast("상태 저장 실패 (권한 확인 필요)");
+        } catch (_) {
+          showToast("네트워크 오류로 상태를 저장하지 못했습니다.");
+        }
+      }
+
+      // Event bindings for Highlight / Feedback / Author Review
+      hlSelBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      hlSelBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openComposer();
+      });
+
+      document.addEventListener("mouseup", (e) => {
+        if (e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
+        setTimeout(checkSelectionAndShowBar, 10);
+      });
+      document.addEventListener("selectionchange", () => {
+        if (!hlCompBackdrop.hidden) return;
+        if (fbState.selTimer) clearTimeout(fbState.selTimer);
+        fbState.selTimer = setTimeout(checkSelectionAndShowBar, 180);
+      });
+
+      $$("[data-hl-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          fbState.selectedCategory = btn.dataset.hlCat;
+          $$("[data-hl-cat]").forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+        });
+      });
+
+      $("#hl-comp-close").addEventListener("click", closeComposer);
+      $("#hl-comp-cancel").addEventListener("click", closeComposer);
+      hlCompBackdrop.addEventListener("click", (e) => {
+        if (e.target === hlCompBackdrop) closeComposer();
+      });
+      hlCompText.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          hlCompForm.requestSubmit();
+        }
+      });
+
+      hlCompForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cap = fbState.pendingSelection;
+        const comment = hlCompText.value.trim();
+        if (!cap || !comment) return;
+        const now = Date.now();
+        if (now - fbState.lastSubmitAt < 2500) {
+          showToast("잠시 후 다시 남겨 주세요.");
+          return;
+        }
+        fbState.lastSubmitAt = now;
+
+        const authorName = hlCompName.value.trim() || "익명";
+        try {
+          if (hlCompName.value.trim()) localStorage.setItem(AUTHOR_NAME_KEY, hlCompName.value.trim());
+        } catch (_) {}
+
+        const note = {
+          id: "hl_" + now.toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+          created_at: new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }),
+          chapter_slug: cap.chapter_slug,
+          chapter_title: cap.chapter_title,
+          chapter_badge: cap.chapter_badge,
+          section_title: cap.section_title,
+          pid: cap.pid,
+          quote: cap.quote,
+          prefix: cap.prefix,
+          suffix: cap.suffix,
+          category: fbState.selectedCategory,
+          comment,
+          author_name: authorName,
+          page_url: location.href,
+          syncStatus: getFeedbackEndpoint() ? "sending" : "local",
+        };
+
+        fbState.localNotes.push(note);
+        saveLocalNotes();
+        closeComposer();
+        try { window.getSelection().removeAllRanges(); } catch (_) {}
+        renderVisibleHighlights();
+        renderNotesDrawer();
+
+        if (getFeedbackEndpoint()) {
+          await sendNoteToServer(note);
+        } else {
+          showToast("내 브라우저에 하이라이트 저장됨 ✓");
+        }
+      });
+
+      $("#hl-viewer-close").addEventListener("click", closeHlViewer);
+      notesFab.addEventListener("click", () => {
+        reviewDrawer.hidden = true;
+        notesDrawer.hidden = !notesDrawer.hidden;
+        if (!notesDrawer.hidden) renderNotesDrawer();
+      });
+      $("#notes-drawer-close").addEventListener("click", () => { notesDrawer.hidden = true; });
+      $("#notes-copy-md-btn").addEventListener("click", () => {
+        if (!fbState.localNotes.length) return;
+        copyText(formatNotesAsMarkdown(fbState.localNotes), "내 메모를 Markdown으로 복사했습니다.");
+      });
+
+      $("#review-drawer-close").addEventListener("click", () => { reviewDrawer.hidden = true; });
+      $("#review-load-btn").addEventListener("click", loadAuthorReviewNotes);
+      reviewKeyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
+      });
+      ["#review-filter-scope", "#review-filter-status", "#review-filter-cat"].forEach((sel) => {
+        $(sel).addEventListener("change", () => {
+          renderReviewDrawer();
+          renderVisibleHighlights();
+        });
+      });
+      $("#review-copy-ai-btn").addEventListener("click", () => {
+        const list = getFilteredReviewNotes();
+        if (!list.length) { showToast("복사할 피드백이 없습니다."); return; }
+        copyText(formatNotesAsMarkdown(list), "필터링된 피드백 " + list.length + "건을 AI 수정용 Markdown으로 복사했습니다.");
+      });
+      $("#review-logout-btn").addEventListener("click", () => {
+        try { sessionStorage.removeItem(REVIEW_KEY_SESSION); } catch (_) {}
+        fbState.reviewNotes = [];
+        fbState.reviewActive = false;
+        reviewKeyInput.value = "";
+        reviewControls.hidden = true;
+        reviewCount.textContent = "0";
+        reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 리뷰 오버레이가 해제되었습니다.</div>';
+        renderVisibleHighlights();
+        showToast("저자 리뷰 세션이 종료되었습니다.");
+      });
+
+      document.addEventListener("click", (e) => {
+        const mark = e.target.closest("mark.hl-mark, mark.hl-review-mark");
+        if (mark) {
+          e.stopPropagation();
+          openHlViewer(mark);
+          return;
+        }
+        const delBtn = e.target.closest("[data-delete-local]");
+        if (delBtn) {
+          const id = delBtn.dataset.deleteLocal;
+          fbState.localNotes = fbState.localNotes.filter((n) => n.id !== id);
+          saveLocalNotes();
+          closeHlViewer();
+          renderVisibleHighlights();
+          renderNotesDrawer();
+          showToast("내 메모에서 삭제했습니다.");
+          return;
+        }
+        const retryBtn = e.target.closest("[data-retry-local]");
+        if (retryBtn) {
+          const note = fbState.localNotes.find((n) => n.id === retryBtn.dataset.retryLocal);
+          if (note) sendNoteToServer(note);
+          return;
+        }
+        const jumpLocal = e.target.closest("[data-jump-local]");
+        if (jumpLocal) {
+          const note = fbState.localNotes.find((n) => n.id === jumpLocal.dataset.jumpLocal);
+          if (note) { notesDrawer.hidden = true; jumpToNote(note); }
+          return;
+        }
+        const jumpReview = e.target.closest("[data-jump-review]");
+        if (jumpReview) {
+          const note = fbState.reviewNotes.find((n) => n.id === jumpReview.dataset.jumpReview);
+          if (note) { jumpToNote(note); }
+          return;
+        }
+        const copySingle = e.target.closest("[data-copy-single-review]");
+        if (copySingle) {
+          const note = fbState.reviewNotes.find((n) => n.id === copySingle.dataset.copySingleReview);
+          if (note) copyText(formatNotesAsMarkdown([note]), "선택한 피드백을 복사했습니다.");
+          return;
+        }
+        if (!hlViewer.hidden && !e.target.closest("#hl-viewer")) {
+          closeHlViewer();
+        }
+      });
+
+      document.addEventListener("change", (e) => {
+        const stSel = e.target.closest("[data-review-status-id]");
+        if (stSel) {
+          updateRemoteReviewStatus(stSel.dataset.reviewStatusId, stSel.value);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.altKey && e.shiftKey && e.key.toLowerCase() === "r") {
+          e.preventDefault();
+          openReviewDrawer();
+          return;
+        }
+        if (e.key === "Escape") {
+          closeComposer();
+          closeHlViewer();
+          hideSelBar();
+          notesDrawer.hidden = true;
+          reviewDrawer.hidden = true;
+        }
+      });
+
+      loadLocalNotes();
+      if (new URLSearchParams(location.search).get("review") === "1") {
+        openReviewDrawer();
+        if (reviewEndpointInput.value && reviewKeyInput.value) {
+          loadAuthorReviewNotes();
+        }
+      }
+  `;
+
   const html = `<!DOCTYPE html>
 <html lang="ko" data-theme="light" data-font="sans" data-size="md">
 <head>
@@ -658,6 +2020,12 @@ function build() {
       --shadow-ambient: 0 12px 32px rgba(17, 24, 39, 0.08), 0 2px 6px rgba(17, 24, 39, 0.04);
       --svg-ink: #1F2937;
       --quote-bg: rgba(17, 24, 39, 0.032);
+      --hl-bg: rgba(245, 188, 66, 0.30);
+      --hl-bg-hover: rgba(245, 188, 66, 0.50);
+      --hl-border: #D99616;
+      --hl-review-bg: rgba(59, 130, 246, 0.20);
+      --hl-review-hover: rgba(59, 130, 246, 0.34);
+      --hl-review-border: #2563EB;
     }
 
     html[data-theme="sepia"] {
@@ -680,6 +2048,12 @@ function build() {
       --shadow-ambient: 0 12px 32px rgba(58, 43, 28, 0.12), 0 2px 6px rgba(58, 43, 28, 0.06);
       --svg-ink: #66523C;
       --quote-bg: rgba(126, 43, 23, 0.045);
+      --hl-bg: rgba(217, 146, 38, 0.26);
+      --hl-bg-hover: rgba(217, 146, 38, 0.44);
+      --hl-border: #B37212;
+      --hl-review-bg: rgba(37, 99, 235, 0.16);
+      --hl-review-hover: rgba(37, 99, 235, 0.28);
+      --hl-review-border: #2563EB;
     }
 
     html[data-theme="dark"] {
@@ -702,6 +2076,12 @@ function build() {
       --shadow-ambient: 0 14px 36px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
       --svg-ink: #8FA8D6;
       --quote-bg: rgba(176, 199, 241, 0.05);
+      --hl-bg: rgba(245, 188, 66, 0.24);
+      --hl-bg-hover: rgba(245, 188, 66, 0.40);
+      --hl-border: #E5B44C;
+      --hl-review-bg: rgba(96, 165, 250, 0.22);
+      --hl-review-hover: rgba(96, 165, 250, 0.36);
+      --hl-review-border: #60A5FA;
     }
 
     html[data-font="serif"] {
@@ -1883,7 +3263,15 @@ function build() {
       body { background: #FFFFFF !important; color: #111111 !important; }
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
-      .paths-strip, .fn-back-btn, .fn-toggle-hint { display: none !important; }
+      .paths-strip, .fn-back-btn, .fn-toggle-hint,
+      .hl-sel-bar, .hl-composer, .hl-viewer, .notes-fab, .side-feedback-tip,
+      .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
+      .hl-mark, .hl-review-mark {
+        background: transparent !important;
+        border-bottom: none !important;
+        color: inherit !important;
+        padding: 0 !important;
+      }
       .fn-section-head {
         background: transparent !important;
         border: none !important;
@@ -1912,6 +3300,7 @@ function build() {
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
+    ${FEEDBACK_CSS}
   </style>
 </head>
 <body>
@@ -2055,6 +3444,10 @@ function build() {
       <nav aria-label="전체 목차">
         ${sidebarPartsHtml}
       </nav>
+      <div class="side-feedback-tip">
+        <strong>드래그 코멘트</strong><br>
+        본문 문장을 드래그해 의견을 남길 수 있습니다. 메모는 이 브라우저에만 표시되며 저자에게 비공개로 전달됩니다.
+      </div>
     </aside>
 
     <main id="reader-main" class="reader-main">
@@ -2071,11 +3464,14 @@ function build() {
     <p id="fn-popover-body" class="fn-popover-body"></p>
   </aside>
 
+  ${FEEDBACK_HTML}
+
   <script>
     (function () {
       const CHAPTERS = ${JSON.stringify(navPayload)};
       const FOOTNOTES = ${JSON.stringify(footnotePayload)};
       const PATHS = ${JSON.stringify(READER_PATHS)};
+      const FEEDBACK_ENDPOINT = ${JSON.stringify(FEEDBACK_ENDPOINT)};
 
       const SIZES = ["sm", "md", "lg", "xl"];
       const STORAGE_PREFIX = "bg_launch_v6_";
@@ -2294,6 +3690,7 @@ function build() {
           document.title = "전권 연속 읽기 — " + BASE_TITLE;
           if (!skipHash) history.replaceState(null, "", "#full");
           window.scrollTo({ top: 0, behavior: "instant" });
+          if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         } else if (viewName === "reader") {
           readerMain.classList.remove("full-book-mode");
           openChapter(state.slug, null, skipHash);
@@ -2354,6 +3751,8 @@ function build() {
 
         renderPathRibbon();
         rewireChapterFooterNav();
+        if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
+        if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
 
         if (secId) {
           const target = document.getElementById(secId);
@@ -2460,6 +3859,8 @@ function build() {
         state.activePathId = null;
         renderPathRibbon();
         rewireChapterFooterNav();
+        if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
+        if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
       });
 
       $("#toggle-sidebar-btn").addEventListener("click", () => {
@@ -2565,7 +3966,8 @@ function build() {
           closeMobileDrawer();
           return;
         }
-        if (document.activeElement === searchInput) return;
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
         if (e.key === "/" && (state.view === "reader" || state.view === "full")) {
           e.preventDefault();
           viewReader.classList.remove("sidebar-collapsed");
@@ -2586,7 +3988,10 @@ function build() {
       window.addEventListener("scroll", () => {
         updateProgress();
         if (!fnPopover.hidden) closePopover();
+        if (typeof closeHlViewer === "function") closeHlViewer();
       }, { passive: true });
+
+      ${FEEDBACK_SCRIPT}
 
       // Deep-link routing (#cover, #toc, #full, #prologue, #ch01~#ch14, #epilogue, #faq)
       function routeFromHash() {

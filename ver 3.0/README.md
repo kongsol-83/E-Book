@@ -16,6 +16,7 @@
 | [ebook/index.html](ebook/index.html) | **완성형 단일 오프라인 전자책 (797.3 KB)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), v8 확정 4부 16편 + 권말 FAQ 부록(14문 14답), 67소절, 4종 읽는 경로, 좌측 목차·전권 검색, **136개 인라인 각주 팝오버** + 하단 접이식 각주 패널, 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
 | [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll`과 함께 자동 동기화(완성본 HTML만 격리 서빙) |
 | [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`과 `docs/index.html`을 0.1초 만에 동시 재생성하는 자동 빌더 |
+| [ebook/feedback-apps-script.gs](ebook/feedback-apps-script.gs) | 베타리더 드래그 코멘트 수집 및 저자 전용 리뷰 API(`REVIEW_KEY` 인증)용 Google Apps Script 정본 |
 | [editorial/author-voice-calibration-v8.md](editorial/author-voice-calibration-v8.md) | **v8 제작기·에세이 호흡 복원 최종 정본** — 편안한 구어·성찰 리듬 6원칙, 확정 4부·17 H1·67 H2, 절대 보존선 및 2단계 검증 루브릭 |
 | [editorial/author-voice-calibration-v7.md](editorial/author-voice-calibration-v7.md) | v7 양극단 밤티 차단 기준 아카이브 |
 | [editorial/author-voice-calibration-v6.md](editorial/author-voice-calibration-v6.md) | v6 공식 한국어 룰북 20p 용어집 및 1차 원천 실사 아카이브 |
