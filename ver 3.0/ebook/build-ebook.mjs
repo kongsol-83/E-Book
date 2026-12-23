@@ -384,6 +384,46 @@ function parseChapter(fileName, globalIndex) {
       continue;
     }
 
+    if (line.startsWith(":::coldopen")) {
+      const label = line.slice(":::coldopen".length).trim();
+      i++;
+      const coldParas = [];
+      let buf = [];
+      while (i < bodyLines.length && bodyLines[i].trim() !== ":::") {
+        const sub = bodyLines[i].trim();
+        if (!sub) {
+          if (buf.length) {
+            coldParas.push(buf.join(" "));
+            buf = [];
+          }
+        } else {
+          buf.push(sub);
+        }
+        i++;
+      }
+      if (buf.length) coldParas.push(buf.join(" "));
+      if (i < bodyLines.length && bodyLines[i].trim() === ":::") i++;
+      if (coldParas.length) {
+        const prevSec = currentSecTitle;
+        currentSecTitle = label ? `콜드오픈 · ${label}` : "콜드오픈";
+        const innerHtml = coldParas
+          .map((p) => {
+            plainChunks.push(p);
+            return `<p class="coldopen-p" ${nextPidAttr()}>${renderInline(p, fnDefs, slug)}</p>`;
+          })
+          .join("");
+        currentSecTitle = prevSec;
+        const headHtml = label
+          ? `<div class="coldopen-head"><span class="coldopen-stamp mono-label">${escapeHtml(label)}</span><span class="coldopen-rule" aria-hidden="true"></span></div>`
+          : "";
+        htmlBlocks.push(
+          `<aside class="coldopen-stage" aria-label="도입 장면">${headHtml}<div class="coldopen-body">${innerHtml}</div></aside>` +
+          `<div class="coldopen-cut" aria-hidden="true"><span></span><span></span><span></span></div>`
+        );
+      }
+      continue;
+    }
+
     if (line.startsWith(":::compare")) {
       const compareTitle = line.slice(":::compare".length).trim();
       i++;
@@ -5371,6 +5411,67 @@ function build() {
     .editorial-quote p { margin: 0 0 0.65em; }
     .editorial-quote p:last-child { margin-bottom: 0; }
 
+    /* Separated Cold-Open Scene Stage */
+    .coldopen-stage {
+      margin: 4px 0 0;
+      padding: 26px 30px 28px;
+      border-radius: 8px;
+      background: var(--bg-low);
+      border: 1px solid var(--border-soft);
+      border-left: 3px solid var(--accent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    html[data-theme="dark"] .coldopen-stage {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .coldopen-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .coldopen-stamp {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent-ink);
+      font-weight: 700;
+    }
+    .coldopen-rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+    .coldopen-body {
+      font-family: "Hahmlet", "Batang", "AppleMyungjo", Georgia, serif;
+      font-size: 0.99em;
+      line-height: 1.92;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+    .coldopen-p {
+      margin: 0 0 1em;
+      text-wrap: pretty;
+    }
+    .coldopen-p:last-child { margin-bottom: 0; }
+    .coldopen-cut {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 34px 0 32px;
+    }
+    .coldopen-cut span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--border);
+    }
+    .coldopen-cut span:nth-child(2) {
+      background: var(--accent);
+      opacity: 0.72;
+    }
+    .coldopen-cut + .chapter-h2 { margin-top: 0; }
+
     /* Inline Footnote Trigger & Floating Popover */
     .fn-trigger {
       display: inline-flex;
@@ -5813,6 +5914,8 @@ function build() {
       .nav-tab { padding: 5px 7px; font-size: 12px; }
       .pill-btn { padding: 4px 6px; font-size: 11px; }
       .reader-main { padding: 28px 18px 72px; }
+      .coldopen-stage { padding: 20px 18px 22px; }
+      .coldopen-cut { margin: 26px 0 24px; }
       .chapter-footer-nav { grid-template-columns: 1fr; }
       .nav-card-primary { text-align: left; }
       .part-divider { padding: 26px 22px 22px; }
@@ -5866,7 +5969,8 @@ function build() {
       }
       .chapter-prose { font-size: 10.5pt; line-height: 1.75; }
       .part-divider { break-inside: avoid; }
-      .editorial-quote, .fn-item, .editorial-figure, .editorial-diagram, .editorial-compare { break-inside: avoid; }
+      .editorial-quote, .coldopen-stage, .fn-item, .editorial-figure, .editorial-diagram, .editorial-compare { break-inside: avoid; }
+      .coldopen-stage { background: #F8F7F4 !important; border: 1px solid #DCD9D2 !important; border-left: 3px solid #D94E34 !important; box-shadow: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
