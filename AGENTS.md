@@ -60,6 +60,7 @@ node .agents/scripts/sync-ledger.mjs --dir "ver 2.0/manuscript/도그파이트_2
 
 ## 작업 위생
 
+- **작업 완료 시 자동 커밋·푸시**: 요청된 수정과 검증(빌드·린트·동작 확인)을 마치면 사용자에게 재확인하지 않고 바로 관련 변경 파일만 스테이징해 커밋·`git push`까지 완료한다. (`ver 3.0/ebook/`·`ver 3.0/manuscript/`·`ver 3.0/PATCH-NOTES.md` 변경 시에는 푸시 전 `node "ver 3.0/ebook/build-ebook.mjs"`로 `ver 3.0/ebook/index.html`과 `docs/index.html` 동기화 포함.) 단, 검증 실패·작업 중단 상태이거나 사용자가 푸시 보류를 명시한 경우에는 푸시하지 않는다.
 - **Windows 셸**: 여러 줄 `git commit`은 단일 `-m` 또는 `-m "제목" -m "본문"`을 써서 재시도를 줄인다.
 - **푸시 후 작업 기록**: `git push`가 성공한 직후에만 [ver 2.0/docs/work-log.md](ver%202.0/docs/work-log.md) 상단(`<!-- 아래에 최신 항목부터 추가 -->` 바로 아래)에 날짜·브랜치·커밋 해시·한 줄 요약·변경 요약을 남긴다.
 - **레거시 격리**: `ver 2.0/loop/`, `ver 2.0/tests/`, `ver 2.0/studio/`는 보관용·후순위 자산이다. 사용자가 명시적으로 요청하지 않는 한 본문 작업 중 건드리지 않는다.
