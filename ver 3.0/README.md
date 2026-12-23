@@ -19,7 +19,7 @@
 | 경로 | 설명 |
 |---|---|
 | [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (1,830+ KB · 표지 5개국 박스 이미지 내장 + `assets/` 22컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 전자책 판면형 표지(앞표지·띠지·속표지 책 소개 및 주요 기록·언어별 박스 앞면·지은이 소개·상황에 맞는 읽는 순서·하단 페이지 넘김), **모든 화면 상·하단 2단계(1차 멈춤 → 추가 입력 시 이전·다음 전환) 자동 페이지 넘김**, 4부 16편 + 권말 FAQ 부록(14문 14답), 68소절, 좌측 목차·전체 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 그림 5종 · 전/후 비교 카드 5종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
-| [PATCH-NOTES.md](PATCH-NOTES.md) | **공개 패치노트 정본** — 베타 피드백 반영 내역을 게임 패치노트(`[NEW]`/`[IMPROVE]`/`[FIX]`/`[KEEP]`) 형식으로 관리하며, `build-ebook.mjs` 실행 시 전자책 좌측 하단 `피드백 반영` 드로어에 자동 컴파일 |
+| [PATCH-NOTES.md](PATCH-NOTES.md) | **공개 패치노트 정본** — 베타 피드백 반영 내역을 SemVer(`vX.Y.Z`)와 게임 패치노트(`[FEATURE]`/`[NEW]`/`[IMPROVE]`/`[FIX]`/`[KEEP]`) 형식으로 관리하며, `build-ebook.mjs` 실행 시 전자책 좌측 하단 `피드백 반영` 드로어에 자동 컴파일 |
 | [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll` 및 `docs/assets/`(22컷)과 함께 자동 동기화 |
 | [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`, `docs/index.html`, `docs/assets/`를 동시 재생성하는 자동 빌더 (`EBOOK_HIDE_RETAIL=1` 지원) |
 | [ebook/diagrams.mjs](ebook/diagrams.mjs) | Light/Sepia/Dark/Print 테마 자동 대응 인라인 에디토리얼 SVG 모식도 5종 (`hex-vs-square`, `kainosaur-alpha-cards`, `attack-loop-deadsix`, `planes-270-slipturn`, `print-bleed-3mm`) |

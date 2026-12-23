@@ -673,6 +673,8 @@ function buildPatchNotesHtml(patchData, chapterMap) {
   if (!patchData || !patchData.releases.length) return { fabHtml: "", drawerHtml: "" };
   const latest = patchData.releases[0];
   const tagMeta = {
+    FEATURE: { text: "FEATURE", cls: "is-feature" },
+    FEAT: { text: "FEATURE", cls: "is-feature" },
     NEW: { text: "NEW", cls: "is-new" },
     IMPROVE: { text: "IMPROVE", cls: "is-improve" },
     FIX: { text: "FIX", cls: "is-fix" },
@@ -1739,10 +1741,12 @@ function build() {
       font-weight: 700;
       letter-spacing: 0.03em;
     }
+    .patch-mini-stat.is-feature { background: rgba(124, 58, 237, 0.13); color: #6D28D9; }
     .patch-mini-stat.is-new { background: rgba(22, 163, 74, 0.14); color: #15803D; }
     .patch-mini-stat.is-improve { background: rgba(37, 99, 235, 0.14); color: #1D4ED8; }
     .patch-mini-stat.is-fix { background: var(--accent-soft); color: var(--accent-ink); }
     .patch-mini-stat.is-keep { background: var(--bg-container); color: var(--ink-muted); }
+    html[data-theme="dark"] .patch-mini-stat.is-feature { background: rgba(167, 139, 250, 0.18); color: #C4B5FD; }
     html[data-theme="dark"] .patch-mini-stat.is-new { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
     html[data-theme="dark"] .patch-mini-stat.is-improve { background: rgba(96, 165, 250, 0.18); color: #93C5FD; }
     .patch-toggle-hint {
@@ -1799,10 +1803,12 @@ function build() {
       letter-spacing: 0.04em;
       flex-shrink: 0;
     }
+    .patch-tag.is-feature { background: rgba(124, 58, 237, 0.13); color: #6D28D9; }
     .patch-tag.is-new { background: rgba(22, 163, 74, 0.14); color: #15803D; }
     .patch-tag.is-improve { background: rgba(37, 99, 235, 0.14); color: #1D4ED8; }
     .patch-tag.is-fix { background: var(--accent-soft); color: var(--accent-ink); }
     .patch-tag.is-keep { background: var(--bg-container); color: var(--ink-muted); }
+    html[data-theme="dark"] .patch-tag.is-feature { background: rgba(167, 139, 250, 0.18); color: #C4B5FD; }
     html[data-theme="dark"] .patch-tag.is-new { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
     html[data-theme="dark"] .patch-tag.is-improve { background: rgba(96, 165, 250, 0.18); color: #93C5FD; }
     .patch-item-list {
