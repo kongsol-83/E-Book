@@ -71,7 +71,7 @@ const PARTS = [
     code: "PART 04",
     short: "4부",
     title: "4부. 다섯 나라의 테이블, 그리고 다시 선 무대",
-    lead: "슈필 에센 출품과 해외 5개 언어권 진출, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 실전 문답.",
+    lead: "슈필 에센 출품과 5개 언어권 글로벌 출판, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 실전 문답.",
     rangeLabel: "기록 12 — 기록 14 + 에필로그 · 부록 · 5편",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
     dividerBefore: "12-ch12.md",
@@ -814,6 +814,71 @@ function build() {
     sections: ch.sections,
     searchText: ch.searchText,
   }));
+
+  // Render Cover Global 5-Edition Visual Showcase (auto-hidden when EBOOK_HIDE_RETAIL=1)
+  const COVER_EDITIONS = [
+    {
+      code: "KR · 한국어판",
+      title: "도그파이트: 1917",
+      pub: "Korea Boardgames",
+      rel: "assets/retail-box-front.jpg",
+      cap: "한국어 정식판 〈도그파이트: 1917〉 — 코리아보드게임즈 (출처: Korea Boardgames)",
+    },
+    {
+      code: "EN · 미국 영문판",
+      title: "DOGFIGHT: 1917",
+      pub: "Arcane Wonders",
+      rel: "assets/retail-en-box-front.jpg",
+      cap: "미국 영문판 〈Dogfight: 1917〉 — Arcane Wonders (출처: Arcane Wonders 공식 제품 페이지)",
+    },
+    {
+      code: "RU · 러시아어판",
+      title: "ДОГФАЙТ 1917",
+      pub: "Board Zeppelin",
+      rel: "assets/retail-ru-box-front.jpg",
+      cap: "러시아어판 〈Догфайт 1917〉 — Board Zeppelin (출처: Board Zeppelin 공식 제품 페이지)",
+    },
+    {
+      code: "CZ · 체코어판",
+      title: "RYTÍŘI NEBES: 1917",
+      pub: "Old Dawg",
+      rel: "assets/retail-cz-box-front.jpg",
+      cap: "체코어판 〈Rytíři nebes: 1917〉 — Old Dawg (출처: Old Dawg 공식 제품 페이지)",
+    },
+    {
+      code: "HU · 헝가리어판",
+      title: "LÉGICSATA 1917",
+      pub: "REGIO Játék",
+      rel: "assets/retail-hu-box-front.jpg",
+      cap: "헝가리어판 〈Légicsata 1917〉 — REGIO Játék 유통 (출처: REGIO Játék 공식 상품 페이지)",
+    },
+  ];
+  let coverShowcaseHtml = "";
+  if (!HIDE_RETAIL) {
+    for (const ed of COVER_EDITIONS) verifyAssetExists(ed.rel, "cover");
+    verifyAssetExists("assets/retail-global-5editions.jpg", "cover");
+    const edCards = COVER_EDITIONS.map(
+      (ed) => `
+        <figure class="cover-ed-card">
+          <div class="cover-ed-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(ed.rel)}" data-zoom-cap="${escapeHtml(ed.cap)}" aria-label="${escapeHtml(ed.cap)} 확대 보기">
+            <img src="${escapeHtml(ed.rel)}" alt="${escapeHtml(ed.cap)}" loading="eager" decoding="async">
+          </div>
+          <figcaption class="cover-ed-cap">
+            <span class="cover-ed-code mono-label">${escapeHtml(ed.code)}</span>
+            <span class="cover-ed-pub">${escapeHtml(ed.pub)}</span>
+          </figcaption>
+        </figure>`
+    ).join("");
+    coverShowcaseHtml = `
+      <div class="cover-showcase" aria-label="전 세계 5개 언어권 정식 출판판">
+        <div class="cover-showcase-head">
+          <span class="mono-label accent-text" data-pid="cover-p13" data-sec="표지 글로벌 판본">GLOBAL EDITIONS · 5 LANGUAGES</span>
+          <span class="cover-showcase-hint">각 표지를 클릭하면 크게 볼 수 있습니다</span>
+        </div>
+        <div class="cover-ed-grid">${edCards}</div>
+        <p class="cover-showcase-credit">이미지 출처: Korea Boardgames · Arcane Wonders · Board Zeppelin · Old Dawg · REGIO Játék 공식 제품 페이지</p>
+      </div>`;
+  }
 
   // Render Cover Reading Path Cards
   const pathCardsHtml = READER_PATHS.map((p) => {
@@ -3596,7 +3661,7 @@ function build() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>게임 기획자, 보드게임을 출시하다 — 공솔</title>
-  <meta name="description" content="14년 차 디지털 게임 기획자 공솔의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기. A4 헥스 격자에서 파주슈필 출시, 해외 5개 언어권 진출까지 4부 16편과 BGG 실전 규칙 FAQ.">
+  <meta name="description" content="A4 용지와 파워포인트로 만든 첫 보드게임이 코리아보드게임즈 공모전 우수작·월간 판매율 3위·독일 슈필 에센 출품·5개 언어권 글로벌 출판까지 간 15년 차 게임 기획자 공솔의 제작기 (4부 16편 + BGG 실전 규칙 FAQ).">
   <meta name="author" content="공솔">
   <meta name="theme-color" content="#FAF9F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
@@ -3604,11 +3669,13 @@ function build() {
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="게임 기획자, 보드게임을 출시하다">
   <meta property="og:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta property="og:description" content="14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기 · 4부 16편 + 권말 BGG 실전 FAQ">
+  <meta property="og:description" content="공모전 우수작 · 월간 판매율 3위 · 독일 슈필 에센 출품 · 5개 언어권 글로벌 출판. 15년 차 디지털 게임 기획자의 〈도그파이트: 1917〉 진짜 제작기.">
   <meta property="og:url" content="https://kongsol-83.github.io/E-Book/">
-  <meta name="twitter:card" content="summary">
+  ${HIDE_RETAIL ? "" : '<meta property="og:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
+  <meta name="twitter:card" content="${HIDE_RETAIL ? "summary" : "summary_large_image"}">
   <meta name="twitter:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta name="twitter:description" content="14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기 · 4부 16편 + 권말 BGG 실전 FAQ">
+  <meta name="twitter:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어권 글로벌 출판. 15년 차 게임 기획자의 〈도그파이트: 1917〉 진짜 제작기.">
+  ${HIDE_RETAIL ? "" : '<meta name="twitter:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <link rel="canonical" href="https://kongsol-83.github.io/E-Book/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpolygon points='32,9 51,20 51,44 32,55 13,44 13,20' fill='none' stroke='%23D94E34' stroke-width='3'/%3E%3Cpath d='M32 18 L45 36 L35 34 L32 45 L29 34 L19 36 Z' fill='%23FAF9F7'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -3998,19 +4065,23 @@ function build() {
     .cover-hero {
       position: relative;
       z-index: 1;
-      max-width: 780px;
+      width: 100%;
+      max-width: 960px;
       margin: auto;
-      padding: 64px 24px 52px;
+      padding: 52px 24px 44px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
     }
     .cover-badge {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      max-width: 100%;
+      gap: 6px 8px;
       padding: 6px 14px;
       border-radius: 999px;
       background: var(--bg-container);
@@ -4049,11 +4120,11 @@ function build() {
       width: 48px;
       height: 2px;
       background: var(--accent);
-      margin: 4px 0;
+      margin: 2px 0;
     }
     .cover-lead {
       margin: 0;
-      max-width: 660px;
+      max-width: 780px;
       font-family: var(--font-ui);
       font-size: 16px;
       line-height: 1.75;
@@ -4061,12 +4132,150 @@ function build() {
       word-break: keep-all;
       text-wrap: balance;
     }
+    .cover-proof-strip {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .cover-proof-card {
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 13px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .cover-proof-kicker {
+      font-size: 10.5px;
+      color: var(--accent-ink);
+      letter-spacing: 0.04em;
+    }
+    .cover-proof-val {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--primary);
+      word-break: keep-all;
+    }
+    .cover-proof-sub {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      word-break: keep-all;
+    }
+    .cover-hero > * {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .cover-showcase {
+      width: 100%;
+      max-width: 900px;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cover-showcase-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .cover-showcase-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .cover-ed-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cover-ed-card {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cover-ed-frame {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: zoom-in;
+      transition: transform 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .cover-ed-frame:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    }
+    .cover-ed-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cover-ed-cap {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      text-align: center;
+    }
+    .cover-ed-code {
+      font-size: 10.5px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .cover-ed-pub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+    .cover-showcase-credit {
+      margin: 0;
+      font-size: 11px;
+      color: var(--ink-muted);
+      text-align: right;
+      line-height: 1.45;
+    }
+    .cover-author-block {
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
     .cover-author {
       margin: 0;
-      font-size: 14px;
+      font-size: 14.5px;
       color: var(--ink-muted);
     }
     .cover-author strong { color: var(--ink); font-weight: 600; }
+    .cover-author-bio {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      word-break: keep-all;
+      text-wrap: balance;
+    }
     .cover-actions {
       display: flex;
       flex-wrap: wrap;
@@ -4887,6 +5096,8 @@ function build() {
 
     @media (max-width: 860px) {
       .brand-context, .brand-sep { display: none; }
+      .cover-proof-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cover-ed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     /* =========================================================================
@@ -5067,18 +5278,47 @@ function build() {
     }
 
     @media (max-width: 680px) {
+      .cover-hero { padding: 32px 14px 28px; gap: 14px; }
+      .cover-badge { border-radius: 12px; padding: 6px 12px; font-size: 10.5px; }
+      .cover-lead { font-size: 14.5px; }
+      .cover-proof-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .cover-proof-card { padding: 10px 10px; }
+      .cover-proof-val { font-size: 13.5px; }
+      .cover-proof-sub { font-size: 11.5px; }
+      .cover-showcase { padding: 12px; }
+      .cover-ed-grid {
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        gap: 10px;
+        padding-bottom: 6px;
+      }
+      .cover-ed-card {
+        flex: 0 0 124px;
+        scroll-snap-align: start;
+      }
+      .cover-showcase-credit { text-align: left; }
+      .cover-author-bio { font-size: 12.5px; }
       .paths-grid { grid-template-columns: 1fr; }
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
       .brand-context, .brand-sep, .hide-xs { display: none; }
-      .topbar-inner { padding: 0 12px; gap: 8px; }
-      .brand-title { font-size: 13.5px; max-width: 132px; }
-      .nav-tab { padding: 5px 8px; font-size: 12px; }
-      .pill-btn { padding: 4px 7px; font-size: 11px; }
+      .topbar-inner { padding: 0 10px; gap: 6px; }
+      .brand-title { font-size: 13px; max-width: 112px; }
+      .nav-tab { padding: 5px 7px; font-size: 12px; }
+      .pill-btn { padding: 4px 6px; font-size: 11px; }
       .reader-main { padding: 28px 18px 72px; }
       .chapter-footer-nav { grid-template-columns: 1fr; }
       .nav-card-primary { text-align: left; }
       .part-divider { padding: 26px 22px 22px; }
+    }
+
+    @media (max-width: 560px) {
+      .brand-title { display: none; }
     }
 
     /* Print / Save-as-PDF Stylesheet (All 17 Chapters Sequentially) */
@@ -5105,7 +5345,9 @@ function build() {
         display: block !important;
         min-height: auto !important;
       }
-      .cover-view { page-break-after: always; padding-top: 80px; }
+      .cover-view { page-break-after: always; padding-top: 24px; }
+      .cover-showcase-hint { display: none !important; }
+      .cover-proof-strip, .cover-showcase { break-inside: avoid; }
       .toc-view { page-break-after: always; padding: 0; }
       .toc-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
       .reader-main { padding: 0; display: block; }
@@ -5202,13 +5444,41 @@ function build() {
       </div>
 
       <h1 class="cover-h1" data-pid="cover-p02" data-sec="표지 제목">게임 기획자, 보드게임을 출시하다</h1>
-      <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션</p>
+      <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">15년 차 게임 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션</p>
 
       <div class="cover-divider" aria-hidden="true"></div>
 
-      <p class="cover-lead" data-pid="cover-p04" data-sec="표지 소개">파워포인트와 A4 용지로 시작해 해외 5개국 정식 출시까지. <br>14년 차 디지털 게임 기획자가 엔진과 패치 없는 테이블 위에서 보드게임 프로덕션을 완주한 기록.</p>
+      <p class="cover-lead" data-pid="cover-p04" data-sec="표지 소개">파워포인트와 A4 용지로 시작해 공모전 우수작, 월간 판매율 3위, 슈필 에센 출품, 5개 언어권 글로벌 출시까지.<br>15년 차 디지털 게임 기획자가 엔진과 패치 없는 테이블 위에서 보드게임 프로덕션을 완주한 진짜 현장 기록.</p>
 
-      <p class="cover-author" data-pid="cover-p05" data-sec="지은이">지은이 · <strong>공솔 (孔솔)</strong></p>
+      <div class="cover-proof-strip" aria-label="주요 성과 요약">
+        <div class="cover-proof-card" data-pid="cover-p09" data-sec="표지 성과 요약">
+          <span class="cover-proof-kicker mono-label">CONTEST &amp; CONTRACT</span>
+          <strong class="cover-proof-val">공모전 우수작 · 10분 계약</strong>
+          <span class="cover-proof-sub">국내 최대 코리아보드게임즈 정식 출시</span>
+        </div>
+        <div class="cover-proof-card" data-pid="cover-p10" data-sec="표지 성과 요약">
+          <span class="cover-proof-kicker mono-label">LAUNCH TRACTION</span>
+          <strong class="cover-proof-val">월간 판매율 3위</strong>
+          <span class="cover-proof-sub">출시 보름 만 · 파주슈필 긴 대기 줄</span>
+        </div>
+        <div class="cover-proof-card" data-pid="cover-p11" data-sec="표지 성과 요약">
+          <span class="cover-proof-kicker mono-label">GLOBAL RELEASE</span>
+          <strong class="cover-proof-val">5개 언어권 글로벌 출판</strong>
+          <span class="cover-proof-sub">슈필 에센 공식 출품 · 한·미·러·체·헝</span>
+        </div>
+        <div class="cover-proof-card" data-pid="cover-p12" data-sec="표지 성과 요약">
+          <span class="cover-proof-kicker mono-label">COMMUNITY &amp; TALKS</span>
+          <strong class="cover-proof-val">BGG 38스레드 · 강연 5회</strong>
+          <span class="cover-proof-sub">해외 팬 솔로 규칙 · KTDA 페어 운영진</span>
+        </div>
+      </div>
+
+      ${coverShowcaseHtml}
+
+      <div class="cover-author-block">
+        <p class="cover-author" data-pid="cover-p05" data-sec="지은이">지은이 · <strong>공솔 (孔솔)</strong></p>
+        <p class="cover-author-bio" data-pid="cover-p14" data-sec="지은이 약력">15년 차 게임 기획자 · 보드게임 작가(KTDA). 소송을 피하기 위한 이니셜 약력 — 대구 액션 명가 K모사 기획 팀장 → 3N 중 N모사 두 곳 전투·코어 기획 → 배틀로얄 P모사 콘솔 기획 파트장 → 현 K모사 AI 게임디자인 팀장 거쳐 크리에이티브 디렉터.</p>
+      </div>
 
       <div class="cover-actions">
         <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
@@ -5241,7 +5511,7 @@ function build() {
         <h1 class="toc-h1">차례</h1>
         <p class="toc-intro">
           2023년 9월 A4 용지에서 시작해 SETEC 작가존 시연, 해외 공장 견적, 공모전 수상, 파주슈필 출시,
-          해외 5개국 진출과 강연장, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
+          5개 언어권 글로벌 출판과 강연장, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
         </p>
       </div>
       <div class="mono-label muted-text">

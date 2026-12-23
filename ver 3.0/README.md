@@ -1,7 +1,7 @@
 # 〈게임 기획자, 보드게임을 출시하다〉
 
-> **14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션**
-> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 67소절(FAQ 14문) · **99개 각주** · **인라인 SVG 모식도 5종 + 6단계 실물 컷 15종(비교 카드 4종)** · **총 117,319자 (공백 제외 88,837자)**
+> **15년 차 게임 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션**
+> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 68소절(FAQ 14문) · **99개 각주** · **인라인 SVG 모식도 5종 + 실물·글로벌 에셋 22종(비교 카드 5종)** · **총 119,691자 (공백 제외 90,679자)**
 
 `ver 3.0/`은 네이버 블로그 제작기 53+4편, LinkedIn 2026년 11월 최신 게시물까지 포함한 1차 원문, BGG 포럼 디자이너 댓글 44건, 로컬 1차 제작 자료(Ver 1.0~4.0 PPTX · NFG 공장 출력판 · 코리아보드게임즈 출시판), **〈도그파이트: 1917〉 공식 한국어 룰북(20p)**, 그리고 **베타리더 5개 채널 피드백**(GD_류종성 · 박민현 · 재경 · 어머님 · 2026-12-22 구글 시트 11건)을 통합 반영한 **v9 최종 정본**입니다.
 
@@ -18,9 +18,9 @@
 
 | 경로 | 설명 |
 |---|---|
-| [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (948+ KB + `assets/` 15컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 4부 16편 + 권말 FAQ 부록(14문 14답), 67소절, 4종 읽는 경로, 좌측 목차·전권 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 5종 · Before/After 비교 카드 4종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
+| [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (1,008+ KB + `assets/` 22컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 표지 성과 영수증·5개 언어권 공식 쇼케이스·지은이 약력, 4부 16편 + 권말 FAQ 부록(14문 14답), 68소절, 4종 읽는 경로, 좌측 목차·전권 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 5종 · Before/After 비교 카드 5종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
 | [PATCH-NOTES.md](PATCH-NOTES.md) | **공개 패치노트 정본** — 베타 피드백 반영 내역을 게임 패치노트(`[NEW]`/`[IMPROVE]`/`[FIX]`/`[KEEP]`) 형식으로 관리하며, `build-ebook.mjs` 실행 시 전자책 좌측 하단 `피드백 반영` 드로어에 자동 컴파일 |
-| [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll` 및 `docs/assets/`(15컷)과 함께 자동 동기화 |
+| [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll` 및 `docs/assets/`(22컷)과 함께 자동 동기화 |
 | [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`, `docs/index.html`, `docs/assets/`를 동시 재생성하는 자동 빌더 (`EBOOK_HIDE_RETAIL=1` 지원) |
 | [ebook/diagrams.mjs](ebook/diagrams.mjs) | Light/Sepia/Dark/Print 테마 자동 대응 인라인 에디토리얼 SVG 모식도 5종 (`hex-vs-square`, `kainosaur-alpha-cards`, `attack-loop-deadsix`, `planes-270-slipturn`, `print-bleed-3mm`) |
 | [ebook/scripts/extract-assets.ps1](ebook/scripts/extract-assets.ps1) | Ver 1.0~3.0 PPTX · 자가출판 · NFG · 코보게판 원본(읽기 전용)에서 웹 최적화 15컷 JPEG을 재현 가능하게 추출하는 스크립트 |
@@ -34,7 +34,7 @@
 
 | 부 | 편 | 파일 | v9 분량 | 각주 | 에세이 어미 | 시각 자료 |
 |---|---|---|---:|---:|:---:|---|
-| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 5,695자 | 7 | 7% | — |
+| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 7,617자 | 7 | 8% | A4 헥스 맵 ↔ 미국 정식판 실물 비교 카드(출처: Arcane Wonders) |
 | | 기록 01. 사각 격자 대신 헥스를 그리다 | [01-ch01.md](manuscript/01-ch01.md) | 6,745자 | 7 | 7% | SVG 2종(`hex-vs-square`, `kainosaur-alpha-cards`) |
 | | 기록 02. 공격 카드를 덜어 내기까지 | [02-ch02.md](manuscript/02-ch02.md) | 8,106자 | 12 | 9% | Ver 1.0 맵·메모 + SVG 1종 + Ver 1.0↔2.0 비교 카드 |
 | | 기록 03. 시연은 가능, 구매는 불가 | [03-ch03.md](manuscript/03-ch03.md) | 6,726자 | 5 | 6% | Ver 3.0 A4 4분할 고지도·ASL 맵 + 4기체·요약서 |
@@ -46,7 +46,7 @@
 | | 기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 | [09-ch09.md](manuscript/09-ch09.md) | 7,003자 | 5 | 7% | 자가출판 상자 뒷면(`PLACEHOLDER IMG`) |
 | | 기록 10. 정식 이름을 얻고 출시를 기다리며 | [10-ch10.md](manuscript/10-ch10.md) | 6,509자 | 7 | 10% | 표지·개인판 Before/After 비교 2종 + 리테일 3D 미니어처 세팅 |
 | | 기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 | [11-ch11.md](manuscript/11-ch11.md) | 5,799자 | 4 | 6% | — |
-| **4부. 다섯 나라의 테이블, 그리고 다시 선 무대** | 기록 12. 내 손을 떠나 다섯 언어로 | [12-ch12.md](manuscript/12-ch12.md) | 5,782자 | 5 | 10% | — |
+| **4부. 다섯 나라의 테이블, 그리고 다시 선 무대** | 기록 12. 내 손을 떠나 다섯 언어로 | [12-ch12.md](manuscript/12-ch12.md) | 6,200자 | 5 | 10% | 체코어판 실물 세팅(Old Dawg) + 5개 언어권 공식 표지 합본 |
 | | 기록 13. 플랫폼이 달라도 질문은 같다 | [13-ch13.md](manuscript/13-ch13.md) | 6,982자 | 7 | 9% | — |
 | | 기록 14. 부스 안에서는 보이지 않던 것들 | [14-ch14.md](manuscript/14-ch14.md) | 3,993자 | 2 | 7% | — |
 | | 에필로그. 주사위의 변덕과 다음 판 | [99-epilogue.md](manuscript/99-epilogue.md) | 7,826자 | 6 | 7% | — |
