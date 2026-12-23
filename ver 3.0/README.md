@@ -1,7 +1,7 @@
 # 〈게임 기획자, 보드게임을 출시하다〉
 
-> **15년 차 게임 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션**
-> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 68소절(FAQ 14문) · **99개 각주** · **인라인 SVG 모식도 5종 + 실물·글로벌 에셋 22종(비교 카드 5종)** · **총 119,691자 (공백 제외 90,679자)**
+> **15년 차 게임 기획자의 〈도그파이트: 1917〉 현장 제작기**
+> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 68소절(FAQ 14문) · **99개 각주** · **인라인 SVG 모식도 5종 + 실물·글로벌 에셋 22종(비교 카드 5종)** · **총 119,527자 (공백 제외 90,544자)**
 
 `ver 3.0/`은 네이버 블로그 제작기 53+4편, LinkedIn 2026년 11월 최신 게시물까지 포함한 1차 원문, BGG 포럼 디자이너 댓글 44건, 로컬 1차 제작 자료(Ver 1.0~4.0 PPTX · NFG 공장 출력판 · 코리아보드게임즈 출시판), **〈도그파이트: 1917〉 공식 한국어 룰북(20p)**, 그리고 **베타리더 5개 채널 피드백**(GD_류종성 · 박민현 · 재경 · 어머님 · 2026-12-22 구글 시트 11건)을 통합 반영한 **v9 최종 정본**입니다.
 
@@ -18,7 +18,7 @@
 
 | 경로 | 설명 |
 |---|---|
-| [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (1,008+ KB + `assets/` 22컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 표지 성과 영수증·5개 언어권 공식 쇼케이스·지은이 약력, 4부 16편 + 권말 FAQ 부록(14문 14답), 68소절, 4종 읽는 경로, 좌측 목차·전권 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 5종 · Before/After 비교 카드 5종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
+| [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (1,024+ KB + `assets/` 22컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 상용 단행본 5단 표지(앞표지 북재킷·띠지·뒷표지 책 소개 및 궤적·5개 언어권 도판·책날개 지은이 소개·읽는 경로), 4부 16편 + 권말 FAQ 부록(14문 14답), 68소절, 좌측 목차·전권 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 5종 · Before/After 비교 카드 5종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
 | [PATCH-NOTES.md](PATCH-NOTES.md) | **공개 패치노트 정본** — 베타 피드백 반영 내역을 게임 패치노트(`[NEW]`/`[IMPROVE]`/`[FIX]`/`[KEEP]`) 형식으로 관리하며, `build-ebook.mjs` 실행 시 전자책 좌측 하단 `피드백 반영` 드로어에 자동 컴파일 |
 | [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll` 및 `docs/assets/`(22컷)과 함께 자동 동기화 |
 | [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`, `docs/index.html`, `docs/assets/`를 동시 재생성하는 자동 빌더 (`EBOOK_HIDE_RETAIL=1` 지원) |
@@ -34,7 +34,7 @@
 
 | 부 | 편 | 파일 | v9 분량 | 각주 | 에세이 어미 | 시각 자료 |
 |---|---|---|---:|---:|:---:|---|
-| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 7,617자 | 7 | 8% | A4 헥스 맵 ↔ 미국 정식판 실물 비교 카드(출처: Arcane Wonders) |
+| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 7,453자 | 7 | 7% | A4 헥스 맵 ↔ 미국 정식판 실물 비교 카드(출처: Arcane Wonders) |
 | | 기록 01. 사각 격자 대신 헥스를 그리다 | [01-ch01.md](manuscript/01-ch01.md) | 6,745자 | 7 | 7% | SVG 2종(`hex-vs-square`, `kainosaur-alpha-cards`) |
 | | 기록 02. 공격 카드를 덜어 내기까지 | [02-ch02.md](manuscript/02-ch02.md) | 8,106자 | 12 | 9% | Ver 1.0 맵·메모 + SVG 1종 + Ver 1.0↔2.0 비교 카드 |
 | | 기록 03. 시연은 가능, 구매는 불가 | [03-ch03.md](manuscript/03-ch03.md) | 6,726자 | 5 | 6% | Ver 3.0 A4 4분할 고지도·ASL 맵 + 4기체·요약서 |
