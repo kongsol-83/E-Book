@@ -4510,12 +4510,16 @@ function build() {
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 9px;
     }
     .cover-bio-list li {
       position: relative;
       padding-left: 14px;
-      font-size: 14px;
+      display: grid;
+      grid-template-columns: 138px minmax(0, 1fr);
+      gap: 4px 12px;
+      align-items: baseline;
+      font-size: 13.5px;
       line-height: 1.62;
       color: var(--ink-body);
       word-break: keep-all;
@@ -4533,11 +4537,21 @@ function build() {
     .cover-bio-org {
       font-weight: 600;
       color: var(--primary);
+      white-space: nowrap;
     }
-    .cover-bio-sep {
-      margin: 0 7px;
+    .cover-bio-roles {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .cover-bio-proj {
+      font-weight: 500;
+      color: var(--ink);
+      margin-right: 6px;
+    }
+    .cover-bio-role {
       color: var(--ink-muted);
-      opacity: 0.65;
     }
     .cover-flap-bio p {
       margin: 0;
@@ -5716,6 +5730,7 @@ function build() {
         margin: 0 auto;
       }
       .cover-plate-credit { text-align: left; }
+      .cover-bio-list li { grid-template-columns: 1fr; gap: 2px; }
       .paths-grid { grid-template-columns: 1fr; }
       .page-turn-cue { padding: 11px 13px 10px; }
       .compare-grid { grid-template-columns: 1fr; }
@@ -5941,12 +5956,34 @@ function build() {
             </div>
             <div class="cover-flap-bio">
               <ul class="cover-bio-list" data-pid="cover-p14" data-sec="지은이 소개">
-                <li><span class="cover-bio-org">코그</span><span class="cover-bio-sep" aria-hidden="true">·</span>기획 팀장</li>
-                <li><span class="cover-bio-org">엔씨</span><span class="cover-bio-sep" aria-hidden="true">·</span>전투 기획자</li>
-                <li><span class="cover-bio-org">넷마블엔투</span><span class="cover-bio-sep" aria-hidden="true">·</span>코어 기획자</li>
-                <li><span class="cover-bio-org">펍지 스튜디오</span><span class="cover-bio-sep" aria-hidden="true">·</span>콘솔 게임디자인 파트장</li>
-                <li><span class="cover-bio-org">크래프톤</span><span class="cover-bio-sep" aria-hidden="true">·</span>코어 게임디자인 팀장, AI 게임디자인 어드바이저</li>
-                <li><span class="cover-bio-org">한국보드게임작가협회</span><span class="cover-bio-sep" aria-hidden="true">·</span>이사</li>
+                <li>
+                  <span class="cover-bio-org">코그</span>
+                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈엘소드〉</span><span class="cover-bio-role">기획 팀장</span></span></span>
+                </li>
+                <li>
+                  <span class="cover-bio-org">엔씨</span>
+                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">ORCA</span><span class="cover-bio-role">전투 기획자</span></span></span>
+                </li>
+                <li>
+                  <span class="cover-bio-org">넷마블엔투</span>
+                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈모두의마블〉</span><span class="cover-bio-role">코어 기획자</span></span></span>
+                </li>
+                <li>
+                  <span class="cover-bio-org">펍지 스튜디오</span>
+                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈PUBG: 배틀그라운드〉</span><span class="cover-bio-role">콘솔 게임디자인 파트장</span></span></span>
+                </li>
+                <li>
+                  <span class="cover-bio-org">크래프톤</span>
+                  <span class="cover-bio-roles">
+                    <span><span class="cover-bio-proj">Project BIRINGAM</span><span class="cover-bio-role">코어 게임디자인 팀장</span></span>
+                    <span><span class="cover-bio-proj">Project Big</span><span class="cover-bio-role">시니어 게임 디자이너</span></span>
+                    <span><span class="cover-bio-role">AI 게임디자인 어드바이저</span></span>
+                  </span>
+                </li>
+                <li>
+                  <span class="cover-bio-org">한국보드게임작가협회</span>
+                  <span class="cover-bio-roles"><span><span class="cover-bio-role">이사</span></span></span>
+                </li>
               </ul>
               <p class="cover-bio-note" data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 참여하고 있으며, 지금은 블루홀스튜디오에서 크리에이티브 디렉터로 신작 프로젝트를 리딩하고 있다.</p>
             </div>
