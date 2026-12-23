@@ -4476,12 +4476,12 @@ function build() {
     /* Section 3: Author Flap */
     .cover-flap-grid {
       display: grid;
-      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-      gap: 32px;
+      grid-template-columns: minmax(226px, 0.48fr) minmax(0, 1fr);
+      gap: 28px;
       align-items: start;
     }
     .cover-flap-name {
-      margin: 0 0 6px;
+      margin: 0 0 8px;
       font-family: var(--font-display);
       font-size: 21px;
       font-weight: 700;
@@ -4491,9 +4491,13 @@ function build() {
     .cover-flap-role {
       margin: 0;
       font-size: 13px;
-      line-height: 1.62;
+      line-height: 1.72;
       color: var(--ink-muted);
       word-break: keep-all;
+    }
+    .cover-role-org {
+      font-weight: 600;
+      color: var(--primary);
     }
     .cover-flap-bio {
       display: flex;
@@ -5933,18 +5937,18 @@ function build() {
             <div>
               <span class="cover-kicker-label">지은이</span>
               <h2 class="cover-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 (孔솔)</h2>
-              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개">블루홀 크리에이티브 디렉터<br>한국보드게임작가협회 이사<br>15년 차 게임 기획자</p>
+              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개"><span class="cover-role-org">블루홀스튜디오</span> 크리에이티브 디렉터<br><span class="cover-role-org">한국보드게임작가협회</span> 이사<br>15년 차 게임 기획자</p>
             </div>
             <div class="cover-flap-bio">
               <ul class="cover-bio-list" data-pid="cover-p14" data-sec="지은이 소개">
-                <li><span class="cover-bio-org">KOG</span><span class="cover-bio-sep" aria-hidden="true">·</span>기획 팀장</li>
-                <li><span class="cover-bio-org">엔씨소프트</span><span class="cover-bio-sep" aria-hidden="true">·</span>전투 기획자</li>
-                <li><span class="cover-bio-org">넷마블N2</span><span class="cover-bio-sep" aria-hidden="true">·</span>코어 기획자</li>
-                <li><span class="cover-bio-org">펍지주식회사</span><span class="cover-bio-sep" aria-hidden="true">·</span>콘솔 게임디자인 파트장</li>
+                <li><span class="cover-bio-org">코그</span><span class="cover-bio-sep" aria-hidden="true">·</span>기획 팀장</li>
+                <li><span class="cover-bio-org">엔씨</span><span class="cover-bio-sep" aria-hidden="true">·</span>전투 기획자</li>
+                <li><span class="cover-bio-org">넷마블엔투</span><span class="cover-bio-sep" aria-hidden="true">·</span>코어 기획자</li>
+                <li><span class="cover-bio-org">펍지 스튜디오</span><span class="cover-bio-sep" aria-hidden="true">·</span>콘솔 게임디자인 파트장</li>
                 <li><span class="cover-bio-org">크래프톤</span><span class="cover-bio-sep" aria-hidden="true">·</span>코어 게임디자인 팀장, AI 게임디자인 어드바이저</li>
                 <li><span class="cover-bio-org">한국보드게임작가협회</span><span class="cover-bio-sep" aria-hidden="true">·</span>이사</li>
               </ul>
-              <p class="cover-bio-note" data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 참여하고 있으며, 지금은 블루홀에서 크리에이티브 디렉터로 신작 프로젝트를 리딩하고 있다.</p>
+              <p class="cover-bio-note" data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 참여하고 있으며, 지금은 블루홀스튜디오에서 크리에이티브 디렉터로 신작 프로젝트를 리딩하고 있다.</p>
             </div>
           </div>
         </section>
