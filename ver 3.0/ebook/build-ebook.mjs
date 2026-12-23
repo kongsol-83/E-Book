@@ -29,6 +29,7 @@ const DOCS_ASSETS_DIR = path.join(DOCS_DIR, "assets");
 const DOCS_HTML = path.join(DOCS_DIR, "index.html");
 const DOCS_NOJEKYLL = path.join(DOCS_DIR, ".nojekyll");
 const HIDE_RETAIL = process.env.EBOOK_HIDE_RETAIL === "1";
+const PUBLIC_ASSET_BASE = "https://kongsol-83.github.io/E-Book/";
 
 // Google Apps Script 웹 앱 배포 URL (ver 3.0/ebook/feedback-apps-script.gs 배포 후 입력)
 const FEEDBACK_ENDPOINT =
@@ -71,7 +72,7 @@ const PARTS = [
     code: "PART 04",
     short: "4부",
     title: "4부. 다섯 나라의 테이블, 그리고 다시 선 무대",
-    lead: "슈필 에센 출품과 5개 언어권 글로벌 출판, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 실전 문답.",
+    lead: "슈필 에센 출품과 5개 언어 글로벌 출시, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 실전 문답.",
     rangeLabel: "기록 12 — 기록 14 + 에필로그 · 부록 · 5편",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
     dividerBefore: "12-ch12.md",
@@ -81,28 +82,28 @@ const PARTS = [
 const READER_PATHS = [
   {
     id: "quick",
-    code: "PATH 01 · 5편",
+    code: "코스 01 · 5편",
     title: "바쁘면 이 다섯 편부터",
     desc: "바닥의 첫 격자부터 시연, 계약, 파주슈필 출시까지 핵심 전환점 훑기",
     slugs: ["00-prologue", "01-ch01", "03-ch03", "09-ch09", "11-ch11"],
   },
   {
     id: "creator",
-    code: "PATH 02 · 6편",
+    code: "코스 02 · 6편",
     title: "보드게임 창작 지망생이라면",
-    desc: "종이 프로토타입, 작가존 시연, 해외 공장 견적·공모전·계약·해외 판본까지",
+    desc: "종이 프로토타입, 작가존 시연, 해외 공장 견적·공모전·계약·해외 출시까지",
     slugs: ["02-ch02", "03-ch03", "07-ch07", "08-ch08", "09-ch09", "12-ch12"],
   },
   {
     id: "dev",
-    code: "PATH 03 · 5편",
+    code: "코스 03 · 5편",
     title: "디지털 게임 개발자라면",
     desc: "로그와 엔진이 사라진 자리, 피드백 선별, 고증과 AI 시대 핵심경험",
     slugs: ["00-prologue", "04-ch04", "05-ch05", "13-ch13", "99-epilogue"],
   },
   {
     id: "indie",
-    code: "PATH 04 · 5편",
+    code: "코스 04 · 5편",
     title: "1인 독립 제작자라면",
     desc: "협업의 벽, CMYK 출력 가이드, 출시 현장의 거리, 작가 페어 운영까지",
     slugs: ["06-ch06", "07-ch07", "10-ch10", "11-ch11", "14-ch14"],
@@ -149,16 +150,24 @@ function verifyAssetExists(relPath, slug) {
   }
 }
 
+function inlineAssetDataUri(relPath) {
+  const absPath = path.join(__dirname, relPath);
+  const ext = path.extname(absPath).toLowerCase();
+  const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+  return `data:${mime};base64,${fs.readFileSync(absPath).toString("base64")}`;
+}
+
 function renderFigureBlock(caption, rawPath, fnDefs, slug) {
   const rel = normalizeAssetPath(rawPath);
   if (HIDE_RETAIL && isRetailAsset(rel)) return "";
   verifyAssetExists(rel, slug);
   const altText = caption.replace(/\[\^[a-zA-Z0-9_-]+\]/g, "").replace(/\*\*|\*|`/g, "").trim();
   const capHtml = caption ? `<figcaption class="figure-caption">${renderInline(caption, fnDefs, slug)}</figcaption>` : "";
+  const fallbackUrl = PUBLIC_ASSET_BASE + rel;
   return (
     `<figure class="editorial-figure">` +
-    `<div class="figure-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(rel)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="이미지 확대 보기: ${escapeHtml(altText)}">` +
-    `<img src="${escapeHtml(rel)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
+    `<div class="figure-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(rel)}" data-zoom-fallback="${escapeHtml(fallbackUrl)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="이미지 확대 보기: ${escapeHtml(altText)}">` +
+    `<img src="${escapeHtml(rel)}" data-fallback-src="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
     `<span class="figure-zoom-badge mono-label" aria-hidden="true">확대</span>` +
     `</div>` +
     `${capHtml}` +
@@ -206,17 +215,18 @@ function renderCompareBlock(title, items, caption, fnDefs, slug) {
   }
 
   const headHtml = title
-    ? `<div class="compare-head"><span class="mono-label accent-text">BEFORE / AFTER</span><span class="compare-title">${escapeHtml(title)}</span></div>`
-    : `<div class="compare-head"><span class="mono-label accent-text">BEFORE / AFTER</span><span class="compare-title">단계별 실물 비교</span></div>`;
+    ? `<div class="compare-head"><span class="mono-label accent-text">전 · 후 비교</span><span class="compare-title">${escapeHtml(title)}</span></div>`
+    : `<div class="compare-head"><span class="mono-label accent-text">전 · 후 비교</span><span class="compare-title">단계별 실물 비교</span></div>`;
 
   const cardsHtml = visibleItems
     .map((item) => {
       const altText = item.label.replace(/\[\^[a-zA-Z0-9_-]+\]/g, "").replace(/\*\*|\*|`/g, "").trim();
+      const fallbackUrl = PUBLIC_ASSET_BASE + item.rel;
       return (
         `<div class="compare-card">` +
         `<div class="compare-badge mono-label">${escapeHtml(item.label)}</div>` +
-        `<div class="compare-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(item.rel)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="비교 이미지 확대 보기: ${escapeHtml(altText)}">` +
-        `<img src="${escapeHtml(item.rel)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
+        `<div class="compare-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(item.rel)}" data-zoom-fallback="${escapeHtml(fallbackUrl)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="비교 이미지 확대 보기: ${escapeHtml(altText)}">` +
+        `<img src="${escapeHtml(item.rel)}" data-fallback-src="${escapeHtml(fallbackUrl)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
         `<span class="figure-zoom-badge mono-label" aria-hidden="true">확대</span>` +
         `</div>` +
         `</div>`
@@ -756,7 +766,7 @@ function buildPatchNotesHtml(patchData, chapterMap) {
     `<aside id="patch-drawer" class="side-drawer side-drawer-left patch-drawer" role="dialog" aria-modal="true" aria-label="피드백 반영 패치노트" hidden>` +
     `<div class="side-drawer-head">` +
     `<div>` +
-    `<span class="mono-label accent-text">PATCH NOTES · PUBLIC</span>` +
+    `<span class="mono-label accent-text">업데이트 기록</span>` +
     `<h3 class="side-drawer-title">피드백 반영 내역</h3>` +
     `</div>` +
     `<button type="button" id="patch-drawer-close" class="fn-popover-close" aria-label="패치노트 닫기">✕</button>` +
@@ -815,38 +825,38 @@ function build() {
     searchText: ch.searchText,
   }));
 
-  // Render Zone 3: Editorial Global 5-Edition Plate Section (auto-hidden when EBOOK_HIDE_RETAIL=1)
+  // Render Zone 3: 5-Language Box Front Gallery (Base64 inlined so cover never breaks in any viewer; hidden when EBOOK_HIDE_RETAIL=1)
   const COVER_EDITIONS = [
     {
-      lang: "한국어판",
+      lang: "한국어",
       title: "〈도그파이트: 1917〉",
       pub: "Korea Boardgames",
       rel: "assets/retail-box-front.jpg",
       cap: "한국어 정식판 〈도그파이트: 1917〉 — Korea Boardgames (출처: Korea Boardgames)",
     },
     {
-      lang: "미국 영문판",
+      lang: "영어 (미국)",
       title: "〈Dogfight: 1917〉",
       pub: "Arcane Wonders",
       rel: "assets/retail-en-box-front.jpg",
       cap: "미국 영문판 〈Dogfight: 1917〉 — Arcane Wonders (출처: Arcane Wonders 공식 제품 페이지)",
     },
     {
-      lang: "러시아어판",
+      lang: "러시아어",
       title: "〈Догфайт 1917〉",
       pub: "Board Zeppelin",
       rel: "assets/retail-ru-box-front.jpg",
       cap: "러시아어판 〈Догфайт 1917〉 — Board Zeppelin (출처: Board Zeppelin 공식 제품 페이지)",
     },
     {
-      lang: "체코어판",
+      lang: "체코어",
       title: "〈Rytíři nebes: 1917〉",
       pub: "Old Dawg",
       rel: "assets/retail-cz-box-front.jpg",
       cap: "체코어판 〈Rytíři nebes: 1917〉 — Old Dawg (출처: Old Dawg 공식 제품 페이지)",
     },
     {
-      lang: "헝가리어판",
+      lang: "헝가리어",
       title: "〈Légicsata 1917〉",
       pub: "REGIO Játék",
       rel: "assets/retail-hu-box-front.jpg",
@@ -858,11 +868,12 @@ function build() {
     for (const ed of COVER_EDITIONS) verifyAssetExists(ed.rel, "cover");
     verifyAssetExists("assets/retail-global-5editions.jpg", "cover");
     const zoomSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`;
-    const edCards = COVER_EDITIONS.map(
-      (ed) => `
+    const edCards = COVER_EDITIONS.map((ed) => {
+      const dataUri = inlineAssetDataUri(ed.rel);
+      return `
         <figure class="cover-ed-card">
-          <div class="cover-ed-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(ed.rel)}" data-zoom-cap="${escapeHtml(ed.cap)}" aria-label="${escapeHtml(ed.cap)} 확대 보기">
-            <img src="${escapeHtml(ed.rel)}" alt="${escapeHtml(ed.cap)}" loading="eager" decoding="async">
+          <div class="cover-ed-frame" role="button" tabindex="0" data-zoom-self="1" data-zoom-cap="${escapeHtml(ed.cap)}" aria-label="${escapeHtml(ed.cap)} 확대 보기">
+            <img src="${dataUri}" alt="${escapeHtml(ed.cap)}" loading="eager" decoding="sync">
             <span class="cover-ed-zoom-icon" aria-hidden="true">${zoomSvg}</span>
           </div>
           <figcaption class="cover-ed-cap">
@@ -870,19 +881,17 @@ function build() {
             <span class="cover-ed-title">${escapeHtml(ed.title)}</span>
             <span class="cover-ed-pub">${escapeHtml(ed.pub)}</span>
           </figcaption>
-        </figure>`
-    ).join("");
+        </figure>`;
+    }).join("");
     coverEditionsHtml = `
-      <section class="cover-band cover-editions" aria-label="전 세계 5개 언어권 정식 출판판 도판">
-        <div class="cover-band-inner">
-          <div class="cover-section-head">
-            <span class="cover-kicker-label" data-pid="cover-p13" data-sec="글로벌 판본 도판">글로벌 판본 도판</span>
-            <h2 class="cover-section-title" data-pid="cover-p17" data-sec="글로벌 판본 도판">다섯 나라의 테이블에 오른 상자</h2>
-            <p class="cover-section-sub" data-pid="cover-p18" data-sec="글로벌 판본 도판">한국어판을 시작으로 미국·러시아·체코·헝가리까지, 언어권별 한정 파일럿 카드 2종과 함께 출간된 정식 판본.</p>
-          </div>
-          <div class="cover-ed-grid">${edCards}</div>
-          <p class="cover-plate-credit">도판 출처: Korea Boardgames · Arcane Wonders · Board Zeppelin · Old Dawg · REGIO Játék 공식 제품 페이지</p>
+      <section class="book-section cover-editions" aria-label="언어별 박스 앞면">
+        <div class="cover-section-head">
+          <span class="cover-kicker-label" data-pid="cover-p13" data-sec="언어별 박스 앞면">언어별 박스 앞면</span>
+          <h2 class="cover-section-title" data-pid="cover-p17" data-sec="언어별 박스 앞면">다섯 나라의 테이블에 오른 상자</h2>
+          <p class="cover-section-sub" data-pid="cover-p18" data-sec="언어별 박스 앞면">한국어판을 시작으로 미국·러시아·체코·헝가리까지, 언어마다 한정 파일럿 카드 2종씩을 담아 출시한 정식판입니다.</p>
         </div>
+        <div class="cover-ed-grid">${edCards}</div>
+        <p class="cover-plate-credit">이미지 출처: Korea Boardgames · Arcane Wonders · Board Zeppelin · Old Dawg · REGIO Játék 공식 제품 페이지</p>
       </section>`;
   }
 
@@ -929,7 +938,7 @@ function build() {
     return `
       <section class="toc-part-card">
         <header class="toc-part-head">
-          <span class="mono-label accent-text">${escapeHtml(part.code)} · ${escapeHtml(part.rangeLabel)}</span>
+          <span class="mono-label accent-text">${escapeHtml(part.rangeLabel)}</span>
           <h2 class="toc-part-title">${escapeHtml(part.title)}</h2>
           <p class="toc-part-lead">${escapeHtml(part.lead)}</p>
         </header>
@@ -977,7 +986,7 @@ function build() {
           ${partDividerSvg(partIdx)}
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">${escapeHtml(partObj.code)} · OPENING SPREAD</span>
+              <span class="mono-label accent-text">${escapeHtml(partObj.short)} 시작</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
             <h2 class="part-divider-title">${escapeHtml(partObj.title)}</h2>
@@ -998,7 +1007,7 @@ function build() {
         ? `
         <details class="chapter-footnotes" aria-label="이 편의 각주">
           <summary class="fn-section-head">
-            <span class="mono-label accent-text">NOTES · 각주 ${ch.footnotes.length}개</span>
+            <span class="mono-label accent-text">이 편의 각주 ${ch.footnotes.length}개</span>
             <span class="fn-toggle-hint mono-label">
               <span class="fn-label-closed">펼쳐 보기</span>
               <span class="fn-label-open">접기</span>
@@ -1030,7 +1039,7 @@ function build() {
         ${dividerHtml}
         <header class="chapter-header">
           <div class="chapter-kicker">
-            <span class="mono-label accent-text">${escapeHtml(ch.partCode)} · ${escapeHtml(ch.badge)}</span>
+            <span class="mono-label accent-text">${escapeHtml(ch.partShort)} · ${escapeHtml(ch.badge)}</span>
             <span class="mono-label muted-text">${ch.index + 1} / ${chapters.length}편</span>
           </div>
           <h1 class="chapter-h1">${escapeHtml(ch.fullTitle)}</h1>
@@ -3667,7 +3676,7 @@ function build() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>게임 기획자, 보드게임을 출시하다 — 공솔</title>
-  <meta name="description" content="A4 용지와 파워포인트로 시작한 첫 보드게임이 코리아보드게임즈 공모전 우수작, 월간 판매율 3위, 슈필 에센 출품, 5개 언어권 출판까지. 15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 제작기.">
+  <meta name="description" content="A4 용지와 파워포인트로 시작한 첫 보드게임이 코리아보드게임즈 공모전 우수작, 월간 판매율 3위, 슈필 에센 출품, 5개 언어 출시까지. 15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 제작기.">
   <meta name="author" content="공솔">
   <meta name="theme-color" content="#FAF9F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
@@ -3675,12 +3684,12 @@ function build() {
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="게임 기획자, 보드게임을 출시하다">
   <meta property="og:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta property="og:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어권 글로벌 출판. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
+  <meta property="og:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 글로벌 출시. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
   <meta property="og:url" content="https://kongsol-83.github.io/E-Book/">
   ${HIDE_RETAIL ? "" : '<meta property="og:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <meta name="twitter:card" content="${HIDE_RETAIL ? "summary" : "summary_large_image"}">
   <meta name="twitter:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta name="twitter:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어권 글로벌 출판. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
+  <meta name="twitter:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 글로벌 출시. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
   ${HIDE_RETAIL ? "" : '<meta name="twitter:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <link rel="canonical" href="https://kongsol-83.github.io/E-Book/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpolygon points='32,9 51,20 51,44 32,55 13,44 13,20' fill='none' stroke='%23D94E34' stroke-width='3'/%3E%3Cpath d='M32 18 L45 36 L35 34 L32 45 L29 34 L19 36 Z' fill='%23FAF9F7'/%3E%3C/svg%3E">
@@ -4045,26 +4054,76 @@ function build() {
     .path-clear-btn:hover { background: var(--accent-soft); }
 
     /* =========================================================================
-       VIEW 1: COMMERCIAL BOOK JACKET, OBI, BACKMATTER, PLATE, AUTHOR FLAP & PATHS
+       VIEW 1: E-BOOK SHEET COVER, INNER FLAPS, 5-LANGUAGE BOXES & TURN FOOTER
        ========================================================================= */
     .cover-view {
       position: relative;
       display: flex;
       flex-direction: column;
+      align-items: center;
       overflow-x: hidden;
+      background: var(--bg-low);
+      padding: 28px 20px 64px;
+      min-height: calc(100vh - var(--topbar-h) - 3px);
     }
 
-    /* Zone 1: Front Cover Jacket (Above-the-fold single screen) */
+    /* Framed E-Book Page Sheet resting on quiet viewer desk */
+    .book-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      box-shadow: 0 18px 44px rgba(17, 24, 39, 0.09), 0 2px 8px rgba(17, 24, 39, 0.05);
+      overflow: hidden;
+    }
+    .book-sheet::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 18px;
+      pointer-events: none;
+      z-index: 3;
+      background: linear-gradient(90deg, rgba(17, 24, 39, 0.055) 0%, rgba(17, 24, 39, 0.015) 45%, transparent 100%);
+    }
+    html[data-theme="sepia"] .book-sheet {
+      box-shadow: 0 18px 44px rgba(58, 43, 28, 0.14), 0 2px 8px rgba(58, 43, 28, 0.07);
+    }
+    html[data-theme="dark"] .book-sheet {
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    html[data-theme="dark"] .book-sheet::before {
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.08) 45%, transparent 100%);
+    }
+
+    /* Page 1: Front Cover Jacket inside Book Sheet */
     .cover-jacket {
       position: relative;
-      min-height: clamp(620px, calc(100vh - var(--topbar-h) - 3px), 880px);
-      min-height: clamp(620px, calc(100dvh - var(--topbar-h) - 3px), 880px);
+      min-height: clamp(580px, calc(100vh - var(--topbar-h) - 68px), 800px);
+      min-height: clamp(580px, calc(100dvh - var(--topbar-h) - 68px), 800px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 48px 24px 36px;
+      padding: 52px 52px 32px;
+    }
+    .cover-jacket::after {
+      content: "";
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      bottom: 16px;
+      left: 16px;
+      inset: 16px;
+      border: 1px solid var(--border-soft);
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 1;
     }
     .cover-watermark {
       position: absolute;
@@ -4077,19 +4136,19 @@ function build() {
       height: 100%;
       pointer-events: none;
       color: var(--svg-ink);
-      opacity: 0.13;
+      opacity: 0.11;
     }
     .cover-hero {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       width: 100%;
-      max-width: 780px;
+      max-width: 660px;
       margin: auto;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
     }
     .cover-hero > * {
       max-width: 100%;
@@ -4097,7 +4156,7 @@ function build() {
     }
     .cover-genre-stamp {
       margin: 0;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       letter-spacing: 0.18em;
       color: var(--ink-muted);
@@ -4105,7 +4164,7 @@ function build() {
     .cover-h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: clamp(34px, 5vw, 56px);
+      font-size: clamp(32px, 4.4vw, 50px);
       font-weight: 700;
       line-height: 1.2;
       letter-spacing: -0.032em;
@@ -4113,16 +4172,16 @@ function build() {
       word-break: keep-all;
     }
     .cover-divider {
-      width: 40px;
+      width: 38px;
       height: 2px;
       background: var(--accent);
       margin: 2px 0;
     }
     .cover-sub {
       margin: 0;
-      max-width: 620px;
+      max-width: 560px;
       font-family: var(--font-display);
-      font-size: clamp(16px, 1.9vw, 19.5px);
+      font-size: clamp(15.5px, 1.8vw, 18.5px);
       font-weight: 400;
       line-height: 1.58;
       letter-spacing: -0.015em;
@@ -4132,18 +4191,18 @@ function build() {
     }
     .cover-byline {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 500;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--ink);
     }
 
     /* Commercial Book Obi (Belly Band) */
     .cover-obi {
       width: 100%;
-      max-width: 680px;
-      margin-top: 8px;
-      padding: 16px 22px;
+      max-width: 620px;
+      margin-top: 6px;
+      padding: 15px 20px;
       text-align: left;
       background: var(--bg-low);
       border-top: 1px solid var(--border);
@@ -4156,14 +4215,14 @@ function build() {
     .cover-obi-head {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--accent-ink);
     }
     .cover-obi-facts {
       margin: 0;
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.72;
       color: var(--ink);
       word-break: keep-all;
@@ -4176,15 +4235,15 @@ function build() {
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-top: 8px;
+      gap: 10px;
+      margin-top: 6px;
     }
     .cover-scroll-cue {
       position: relative;
-      z-index: 1;
-      margin-top: 28px;
-      padding: 8px 14px;
-      font-size: 12.5px;
+      z-index: 2;
+      margin-top: 24px;
+      padding: 6px 14px;
+      font-size: 12px;
       letter-spacing: 0.03em;
       color: var(--ink-muted);
       transition: color 150ms ease-out;
@@ -4193,35 +4252,51 @@ function build() {
       color: var(--primary);
     }
 
-    /* Shared Inner Book Bands (Zones 2~4) */
+    /* Page Break Rule between Front Cover and Inner Book Pages */
+    .book-page-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 52px;
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+    }
+    .book-page-divider::before,
+    .book-page-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Shared Inner Book Sections inside Book Sheet */
     .cover-inside {
       position: relative;
       z-index: 1;
       background: var(--bg);
+      scroll-margin-top: calc(var(--topbar-h) + 14px);
     }
-    .cover-band {
-      border-top: 1px solid var(--border);
-      padding: 68px 24px;
+    .book-section {
+      padding: 44px 52px;
+      border-top: 1px solid var(--border-soft);
     }
-    .cover-band-muted {
-      background: var(--bg-low);
-    }
-    .cover-band-inner {
-      max-width: 1040px;
-      margin: 0 auto;
+    .cover-inside > .book-section:first-child {
+      border-top: none;
+      padding-top: 34px;
     }
     .cover-kicker-label {
       display: inline-block;
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       color: var(--accent-ink);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .cover-section-title {
-      margin: 0 0 16px;
+      margin: 0 0 14px;
       font-family: var(--font-display);
-      font-size: clamp(21px, 2.5vw, 27px);
+      font-size: clamp(20px, 2.2vw, 24px);
       font-weight: 700;
       line-height: 1.38;
       letter-spacing: -0.024em;
@@ -4229,24 +4304,24 @@ function build() {
       word-break: keep-all;
     }
     .cover-section-sub {
-      margin: -6px 0 0;
-      font-size: 14.5px;
-      line-height: 1.68;
+      margin: -4px 0 0;
+      font-size: 14px;
+      line-height: 1.66;
       color: var(--ink-muted);
       word-break: keep-all;
     }
 
-    /* Zone 2: Back Cover — Book Intro + Editorial Ledger */
+    /* Section 1: Book Intro + Major Records */
     .cover-back-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-      gap: 48px;
+      gap: 36px;
       align-items: start;
     }
     .cover-intro-p {
-      margin: 0 0 16px;
-      font-size: 15.5px;
-      line-height: 1.85;
+      margin: 0 0 14px;
+      font-size: 14.5px;
+      line-height: 1.84;
       color: var(--ink-body);
       word-break: keep-all;
     }
@@ -4258,17 +4333,17 @@ function build() {
       border-top: 1px solid var(--border);
     }
     .cover-ledger-item {
-      padding: 13px 0;
+      padding: 11px 0;
       border-bottom: 1px solid var(--border-soft);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .cover-ledger-top {
       display: flex;
       align-items: baseline;
       gap: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ink-muted);
     }
     .cover-ledger-num {
@@ -4277,46 +4352,46 @@ function build() {
     }
     .cover-ledger-val {
       font-family: var(--font-display);
-      font-size: 15.5px;
+      font-size: 14.5px;
       font-weight: 700;
       line-height: 1.4;
       color: var(--primary);
       word-break: keep-all;
     }
     .cover-ledger-sub {
-      font-size: 13px;
-      line-height: 1.55;
+      font-size: 12.5px;
+      line-height: 1.52;
       color: var(--ink-muted);
       word-break: keep-all;
     }
     .cover-colophon {
-      margin: 16px 0 0;
-      font-size: 12px;
+      margin: 14px 0 0;
+      font-size: 11.5px;
       line-height: 1.6;
       color: var(--ink-muted);
       font-variant-numeric: tabular-nums;
     }
 
-    /* Zone 3: Color Plate — 5 Global Editions in Uniform Museum Mats */
+    /* Section 2: 5-Language Box Front Gallery */
     .cover-section-head {
-      margin-bottom: 28px;
+      margin-bottom: 22px;
     }
     .cover-ed-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 16px;
+      gap: 12px;
     }
     .cover-ed-card {
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
     }
     .cover-ed-frame {
       position: relative;
       aspect-ratio: 4 / 5;
-      padding: 10px;
+      padding: 7px;
       border-radius: 4px;
       border: 1px solid var(--border);
       background: #FFFFFF;
@@ -4333,7 +4408,7 @@ function build() {
     .cover-ed-frame:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.09);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
     }
     .cover-ed-frame img {
       display: block;
@@ -4343,10 +4418,10 @@ function build() {
     }
     .cover-ed-zoom-icon {
       position: absolute;
-      right: 8px;
-      bottom: 8px;
-      width: 26px;
-      height: 26px;
+      right: 6px;
+      bottom: 6px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
       background: rgba(17, 24, 39, 0.76);
       color: #FFFFFF;
@@ -4368,61 +4443,61 @@ function build() {
       text-align: center;
     }
     .cover-ed-lang {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--ink);
     }
     .cover-ed-title {
       font-family: "Segoe UI", "Noto Sans", var(--font-ui);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ink-body);
-      line-height: 1.38;
+      line-height: 1.36;
       word-break: keep-all;
     }
     .cover-ed-pub {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--ink-muted);
-      line-height: 1.35;
+      line-height: 1.32;
     }
     .cover-plate-credit {
-      margin: 18px 0 0;
+      margin: 14px 0 0;
       font-size: 11px;
       color: var(--ink-muted);
       text-align: right;
       line-height: 1.5;
     }
 
-    /* Zone 4: Book Flap — Author Introduction */
+    /* Section 3: Author Flap */
     .cover-flap-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-      gap: 44px;
+      gap: 32px;
       align-items: start;
     }
     .cover-flap-name {
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: 21px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--primary);
     }
     .cover-flap-role {
       margin: 0;
-      font-size: 13.5px;
-      line-height: 1.65;
+      font-size: 13px;
+      line-height: 1.62;
       color: var(--ink-muted);
       word-break: keep-all;
     }
     .cover-flap-bio {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .cover-flap-bio p {
       margin: 0;
-      font-size: 15px;
-      line-height: 1.82;
+      font-size: 14.5px;
+      line-height: 1.8;
       color: var(--ink-body);
       word-break: keep-all;
     }
@@ -4430,7 +4505,7 @@ function build() {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 13px 26px;
+      padding: 12px 24px;
       border-radius: 6px;
       background: var(--primary);
       color: var(--on-primary);
@@ -4443,7 +4518,7 @@ function build() {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 13px 22px;
+      padding: 12px 20px;
       border-radius: 6px;
       background: var(--bg-low);
       color: var(--ink);
@@ -4454,26 +4529,14 @@ function build() {
     }
     .btn-secondary:hover { background: var(--bg-container); }
 
-    .paths-strip {
-      position: relative;
-      z-index: 1;
-      border-top: 1px solid var(--border);
-      background: var(--bg-low);
-      padding: 28px 24px 36px;
-    }
-    .paths-strip-inner {
-      max-width: 1152px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    /* Section 4: Reading Order inside Book Sheet (2x2 calm grid) */
     .paths-strip-head {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px 12px;
+      margin-bottom: 18px;
     }
     .paths-strip-title {
       display: flex;
@@ -4482,24 +4545,25 @@ function build() {
     }
     .paths-strip-title h2 {
       margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
     }
     .paths-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
     .path-card {
       text-align: left;
-      background: var(--bg-card);
+      background: var(--bg-low);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px 18px;
+      border-radius: 6px;
+      padding: 15px 17px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       cursor: pointer;
       -webkit-user-select: text;
       user-select: text;
@@ -4508,7 +4572,7 @@ function build() {
     }
     .path-card:hover {
       border-color: var(--accent);
-      background: var(--bg-container);
+      background: var(--bg-card);
     }
     .path-card-head {
       display: flex;
@@ -4523,15 +4587,145 @@ function build() {
     }
     .path-card-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
       color: var(--primary);
     }
     .path-card-desc {
       margin: 0;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.55;
       color: var(--ink-muted);
+      word-break: keep-all;
+    }
+
+    /* Bottom Page-Turn Footer inside Book Sheet & TOC */
+    .book-turn-footer {
+      padding: 28px 52px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .book-turn-footer .chapter-footer-nav {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .book-turn-cue-wrap {
+      padding: 0 52px 34px;
+      background: var(--bg);
+    }
+    .toc-turn-footer {
+      margin-top: 8px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+    .toc-turn-footer .chapter-footer-nav {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    /* Two-Stage Bottom Stop -> Auto Page-Turn Cue */
+    .page-turn-cue {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px 16px 11px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--bg-low);
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      transition: border-color 180ms ease-out, background-color 180ms ease-out, color 180ms ease-out, transform 160ms ease-out;
+    }
+    .reader-main > .page-turn-cue {
+      max-width: 68ch;
+      margin-top: 18px;
+    }
+    .page-turn-cue:hover {
+      border-color: var(--primary);
+      color: var(--ink);
+    }
+    .page-turn-cue.is-stopping {
+      border-style: solid;
+      border-color: var(--border);
+      color: var(--ink);
+    }
+    .page-turn-cue.is-armed {
+      border-style: solid;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+    .page-turn-cue.is-charging {
+      border-style: solid;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      transform: translateY(-1px);
+    }
+    .page-turn-cue-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      width: 100%;
+    }
+    .page-turn-cue-status {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .page-turn-cue.is-armed .page-turn-cue-status,
+    .page-turn-cue.is-charging .page-turn-cue-status {
+      font-weight: 600;
+    }
+    .page-turn-cue-target {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .page-turn-cue.is-armed .page-turn-cue-target,
+    .page-turn-cue.is-charging .page-turn-cue-target {
+      color: var(--accent-ink);
+    }
+    .page-turn-bar {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--border-soft);
+      overflow: hidden;
+      display: block;
+    }
+    .page-turn-bar-fill {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 85ms linear;
+    }
+    .page-turn-cue.is-armed .page-turn-bar-fill {
+      min-width: 12%;
+      opacity: 0.48;
+    }
+    .page-turn-cue.is-charging .page-turn-bar-fill {
+      opacity: 1;
+    }
+
+    @keyframes pageTurnIn {
+      from { opacity: 0.72; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .reader-main.is-turning-in .chapter-article:not([hidden]) {
+      animation: pageTurnIn 220ms cubic-bezier(0.2, 0, 0, 1);
     }
 
     /* =========================================================================
@@ -5238,8 +5432,14 @@ function build() {
 
     @media (max-width: 860px) {
       .brand-context, .brand-sep { display: none; }
-      .cover-back-grid { grid-template-columns: 1fr; gap: 36px; }
-      .cover-flap-grid { grid-template-columns: 1fr; gap: 20px; }
+      .cover-view { padding: 18px 14px 48px; }
+      .cover-jacket { padding: 42px 32px 26px; }
+      .book-page-divider { padding: 0 32px; }
+      .book-section { padding: 36px 32px; }
+      .book-turn-footer { padding: 24px 32px 16px; }
+      .book-turn-cue-wrap { padding: 0 32px 28px; }
+      .cover-back-grid { grid-template-columns: 1fr; gap: 30px; }
+      .cover-flap-grid { grid-template-columns: 1fr; gap: 18px; }
       .cover-ed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
@@ -5421,21 +5621,29 @@ function build() {
     }
 
     @media (max-width: 680px) {
-      .cover-jacket { min-height: auto; padding: 44px 18px 28px; }
-      .cover-hero { gap: 16px; }
-      .cover-genre-stamp { font-size: 11.5px; letter-spacing: 0.14em; }
-      .cover-obi { padding: 14px 16px; }
-      .cover-obi-facts { font-size: 13.5px; }
-      .cover-band { padding: 44px 18px; }
-      .cover-ed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .cover-view { padding: 10px 10px 44px; }
+      .book-sheet { border-radius: 4px; }
+      .book-sheet::before { width: 10px; }
+      .cover-jacket { min-height: auto; padding: 36px 20px 24px; }
+      .cover-jacket::after { top: 10px; right: 10px; bottom: 10px; left: 10px; inset: 10px; }
+      .cover-hero { gap: 15px; }
+      .cover-genre-stamp { font-size: 11px; letter-spacing: 0.14em; }
+      .cover-obi { padding: 13px 15px; }
+      .cover-obi-facts { font-size: 13px; }
+      .book-page-divider { padding: 0 20px; }
+      .book-section { padding: 30px 20px; }
+      .book-turn-footer { padding: 22px 20px 14px; }
+      .book-turn-cue-wrap { padding: 0 20px 24px; }
+      .cover-ed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .cover-ed-card:last-child:nth-child(odd) {
         grid-column: 1 / -1;
-        max-width: calc(50% - 6px);
+        max-width: calc(50% - 5px);
         width: 100%;
         margin: 0 auto;
       }
       .cover-plate-credit { text-align: left; }
       .paths-grid { grid-template-columns: 1fr; }
+      .page-turn-cue { padding: 11px 13px 10px; }
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
       .brand-context, .brand-sep, .hide-xs { display: none; }
@@ -5459,7 +5667,8 @@ function build() {
       body { background: #FFFFFF !important; color: #111111 !important; }
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
-      .paths-strip, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
+      .book-turn-footer, .book-turn-cue-wrap, .toc-turn-footer, .page-turn-cue,
+      .book-paths-section, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
       .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .fab-stack-left, .patch-fab, .patch-backdrop, .patch-drawer, .notes-fab, .review-fab, .side-feedback-tip,
       .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
       .hl-mark, .hl-review-mark {
@@ -5477,10 +5686,12 @@ function build() {
         display: block !important;
         min-height: auto !important;
       }
-      .cover-view { page-break-after: always; padding-top: 0; }
+      .cover-view { page-break-after: always; padding: 0; background: #FFFFFF !important; }
+      .book-sheet { max-width: 100%; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      .book-sheet::before, .cover-jacket::after, .book-page-divider { display: none !important; }
       .cover-jacket { min-height: 220mm; page-break-after: always; padding: 32mm 10mm 16mm; }
       .cover-scroll-cue, .cover-ed-zoom-icon { display: none !important; }
-      .cover-band { padding: 14mm 0; break-inside: avoid; }
+      .book-section { padding: 12mm 0; break-inside: avoid; }
       .cover-ed-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
       .toc-view { page-break-after: always; padding: 0; }
       .toc-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -5518,7 +5729,7 @@ function build() {
         <button type="button" class="brand-btn" data-open-view="cover">
           <span class="brand-title">게임 기획자, 보드게임을 출시하다</span>
           <span class="brand-sep" aria-hidden="true">/</span>
-          <span id="topbar-context" class="brand-context">디지털 단행본</span>
+          <span id="topbar-context" class="brand-context">전자책</span>
         </button>
       </div>
 
@@ -5526,7 +5737,7 @@ function build() {
         <button type="button" class="nav-tab" data-open-view="cover" id="nav-cover">표지</button>
         <button type="button" class="nav-tab" data-open-view="toc" id="nav-toc">차례</button>
         <button type="button" class="nav-tab" data-open-view="reader" id="nav-reader">본문</button>
-        <button type="button" class="nav-tab hide-xs" data-open-view="full" id="nav-full">전권 펼치기</button>
+        <button type="button" class="nav-tab hide-xs" data-open-view="full" id="nav-full">전체 펼치기</button>
       </nav>
 
       <div class="topbar-controls">
@@ -5540,7 +5751,7 @@ function build() {
           <button type="button" class="pill-btn" data-set-theme="sepia" aria-pressed="false">Sepia</button>
           <button type="button" class="pill-btn" data-set-theme="dark" aria-pressed="false">Dark</button>
         </div>
-        <button type="button" id="print-btn" class="ctrl-mini hide-xs" title="전권 PDF 인쇄">PDF</button>
+        <button type="button" id="print-btn" class="ctrl-mini hide-xs" title="전체 PDF 인쇄">PDF</button>
       </div>
     </div>
   </header>
@@ -5553,125 +5764,155 @@ function build() {
     </div>
   </div>
 
-  <!-- VIEW 1: COMMERCIAL BOOK JACKET, BACKMATTER, PLATES, AUTHOR FLAP & READING PATHS -->
+  <!-- VIEW 1: E-BOOK COVER SHEET, BOOK INTRO, 5-LANGUAGE BOXES, AUTHOR & READING ORDER -->
   <section id="view-cover" class="cover-view" data-slug="cover">
-    <!-- Zone 1: Front Cover Jacket & Obi -->
-    <div class="cover-jacket">
-      <svg aria-hidden="true" class="cover-watermark" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <g stroke="currentColor" stroke-width="0.75">
-          <polygon points="720,110 795,153 795,239 720,282 645,239 645,153"/>
-          <polygon points="795,153 870,196 870,282 795,325 720,282 720,196"/>
-          <polygon points="645,153 720,196 720,282 645,325 570,282 570,196"/>
-          <polygon points="720,282 795,325 795,411 720,454 645,411 645,325"/>
-          <circle cx="720" cy="282" r="220" stroke-dasharray="4 6"/>
-          <circle cx="720" cy="282" r="335" stroke-dasharray="2 8"/>
-          <line x1="120" y1="282" x2="1320" y2="282" stroke-dasharray="3 6"/>
-          <line x1="720" y1="30" x2="720" y2="660" stroke-dasharray="3 6"/>
-        </g>
-        <g stroke="#D94E34" stroke-width="1.2">
-          <path d="M694 278 L720 264 L746 278 M720 256 L720 298 M708 294 L732 294"/>
-        </g>
-      </svg>
+    <div class="book-sheet">
+      <!-- Page 1: Front Cover Jacket & Obi -->
+      <div class="cover-jacket">
+        <svg aria-hidden="true" class="cover-watermark" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="currentColor" stroke-width="0.75">
+            <polygon points="720,110 795,153 795,239 720,282 645,239 645,153"/>
+            <polygon points="795,153 870,196 870,282 795,325 720,282 720,196"/>
+            <polygon points="645,153 720,196 720,282 645,325 570,282 570,196"/>
+            <polygon points="720,282 795,325 795,411 720,454 645,411 645,325"/>
+            <circle cx="720" cy="282" r="220" stroke-dasharray="4 6"/>
+            <circle cx="720" cy="282" r="335" stroke-dasharray="2 8"/>
+            <line x1="120" y1="282" x2="1320" y2="282" stroke-dasharray="3 6"/>
+            <line x1="720" y1="30" x2="720" y2="660" stroke-dasharray="3 6"/>
+          </g>
+          <g stroke="#D94E34" stroke-width="1.2">
+            <path d="M694 278 L720 264 L746 278 M720 256 L720 298 M708 294 L732 294"/>
+          </g>
+        </svg>
 
-      <div class="cover-hero">
-        <p class="cover-genre-stamp" data-pid="cover-p01" data-sec="표지 각인">디지털 단행본 · 게임 제작기 논픽션</p>
+        <div class="cover-hero">
+          <p class="cover-genre-stamp" data-pid="cover-p01" data-sec="표지 각인">전자책 · 보드게임 제작기</p>
 
-        <h1 class="cover-h1" data-pid="cover-p02" data-sec="표지 제목">게임 기획자,<br>보드게임을 출시하다</h1>
+          <h1 class="cover-h1" data-pid="cover-p02" data-sec="표지 제목">게임 기획자,<br>보드게임을 출시하다</h1>
 
-        <div class="cover-divider" aria-hidden="true"></div>
+          <div class="cover-divider" aria-hidden="true"></div>
 
-        <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">엔진도 패치도 없는 테이블 위에서 완주한 〈도그파이트: 1917〉 제작기</p>
+          <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">엔진도 패치도 없는 테이블 위에서 완주한 〈도그파이트: 1917〉 제작기</p>
 
-        <p class="cover-byline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
+          <p class="cover-byline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
 
-        <aside class="cover-obi" aria-label="책 띠지">
-          <p class="cover-obi-head" data-pid="cover-p04-head" data-sec="표지 띠지">A4 용지와 파워포인트로 만든 첫 보드게임의 성적표</p>
-          <p class="cover-obi-facts" data-pid="cover-p04" data-sec="표지 띠지"><span class="cover-obi-line">코리아보드게임즈 공모전 우수작 · 미팅 10분 계약 · 출시 보름 만에 월간 판매율&nbsp;3위</span><span class="cover-obi-line">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리 5개 언어권 글로벌 출판</span></p>
-        </aside>
+          <aside class="cover-obi" aria-label="책 띠지">
+            <p class="cover-obi-head" data-pid="cover-p04-head" data-sec="표지 띠지">A4 용지와 파워포인트로 만든 첫 보드게임의 성적표</p>
+            <p class="cover-obi-facts" data-pid="cover-p04" data-sec="표지 띠지"><span class="cover-obi-line">코리아보드게임즈 공모전 우수작 · 미팅 10분 계약 · 출시 보름 만에 월간 판매율&nbsp;3위</span><span class="cover-obi-line">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리 5개 언어 출시</span></p>
+          </aside>
 
-        <div class="cover-actions">
-          <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
-          <button type="button" id="resume-btn" class="btn-secondary" hidden>이어 읽기</button>
-          <button type="button" class="btn-secondary" data-open-view="toc">차례 살펴보기</button>
+          <div class="cover-actions">
+            <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
+            <button type="button" id="resume-btn" class="btn-secondary" hidden>이어 읽기</button>
+            <button type="button" class="btn-secondary" data-open-view="toc">차례 살펴보기</button>
+          </div>
         </div>
+
+        <button type="button" class="cover-scroll-cue" data-scroll-target="cover-inside">${HIDE_RETAIL ? "책 소개 · 지은이 ↓" : "책 소개 · 언어별 박스 · 지은이 ↓"}</button>
       </div>
 
-      <button type="button" class="cover-scroll-cue" data-scroll-target="cover-inside">${HIDE_RETAIL ? "책 소개 · 지은이 ↓" : "책 소개 · 5개국 판본 · 지은이 ↓"}</button>
-    </div>
+      <div class="book-page-divider" aria-hidden="true"><span>속표지 · 책 소개</span></div>
 
-    <!-- Zones 2~4: Back Cover, Color Plates & Author Flap -->
-    <div id="cover-inside" class="cover-inside">
-      <!-- Zone 2: Back Cover — Book Intro & Editorial Ledger -->
-      <section class="cover-band cover-band-muted" aria-label="책 소개 및 제작 궤적">
-        <div class="cover-band-inner cover-back-grid">
-          <div>
-            <span class="cover-kicker-label">책 소개</span>
-            <h2 class="cover-section-title" data-pid="cover-p15-head" data-sec="책 소개">깔끔한 성공담에 늘 빠져 있던 중간 과정의 기록</h2>
-            <p class="cover-intro-p" data-pid="cover-p15" data-sec="책 소개">파워포인트와 A4 용지로 시작한 첫 보드게임이 국내 최대 출판사 공모전 우수작, 월간 판매율 3위, 독일 슈필 에센 출품, 5개 언어권 글로벌 출시로 이어지기까지의 2년 반. 결과만 모아 놓으면 그럴듯해 보이지만, 정작 창작자에게 절실한 건 그사이의 막막한 판단들이다.</p>
-            <p class="cover-intro-p" data-pid="cover-p16" data-sec="책 소개">보드게임 창작을 꿈꾸는 사람에게도, 큰 팀 안에서 자기 게임을 끝까지 만들어 보고 싶은 디지털 개발자에게도 이 책은 원론서가 아닌 현장 기록이다. A4 용지 위에서 규칙이 무너지는 순간부터 해외 공장 견적과 3mm 재단선, 10분 계약과 5개국 출판까지, 엔진과 패치가 사라진 자리에서 ‘재미의 본질’을 검산한 전 과정을 담았다.</p>
-          </div>
+      <!-- Inner Book Pages inside Book Sheet -->
+      <div id="cover-inside" class="cover-inside">
+        <!-- Section 1: Book Intro & Major Records -->
+        <section class="book-section" aria-label="책 소개 및 주요 기록">
+          <div class="cover-back-grid">
+            <div>
+              <span class="cover-kicker-label">책 소개</span>
+              <h2 class="cover-section-title" data-pid="cover-p15-head" data-sec="책 소개">깔끔한 성공담에 늘 빠져 있던 중간 과정의 기록</h2>
+              <p class="cover-intro-p" data-pid="cover-p15" data-sec="책 소개">파워포인트와 A4 용지로 시작한 첫 보드게임이 국내 최대 출판사 공모전 우수작, 월간 판매율 3위, 독일 슈필 에센 출품, 5개 언어 글로벌 출시로 이어지기까지의 2년 반. 결과만 모아 놓으면 그럴듯해 보이지만, 정작 창작자에게 절실한 건 그사이의 막막한 판단들이다.</p>
+              <p class="cover-intro-p" data-pid="cover-p16" data-sec="책 소개">보드게임 창작을 꿈꾸는 사람에게도, 큰 팀 안에서 자기 게임을 끝까지 만들어 보고 싶은 디지털 개발자에게도 이 책은 원론서가 아닌 현장 기록이다. A4 용지 위에서 규칙이 무너지는 순간부터 해외 공장 견적과 3mm 재단선, 10분 계약과 5개국 출시까지, 엔진과 패치가 사라진 자리에서 ‘재미의 본질’을 검산한 전 과정을 담았다.</p>
+            </div>
 
-          <div>
-            <span class="cover-kicker-label">〈도그파이트: 1917〉의 궤적</span>
-            <ol class="cover-ledger-list">
-              <li class="cover-ledger-item" data-pid="cover-p09" data-sec="제작 궤적">
-                <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">01</span><span>수상 및 계약</span></div>
-                <strong class="cover-ledger-val">2024 코리아보드게임즈 공모전 우수작</strong>
-                <span class="cover-ledger-sub">미팅 10분 만에 정식 제품화 계약 체결</span>
-              </li>
-              <li class="cover-ledger-item" data-pid="cover-p10" data-sec="제작 궤적">
-                <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">02</span><span>국내 반응</span></div>
-                <strong class="cover-ledger-val">출시 보름 만에 월간 판매율 3위</strong>
-                <span class="cover-ledger-sub">파주슈필 체험 부스 긴 대기 행렬 · 스토어 창고개방전 제외</span>
-              </li>
-              <li class="cover-ledger-item" data-pid="cover-p11" data-sec="제작 궤적">
-                <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">03</span><span>글로벌 출판</span></div>
-                <strong class="cover-ledger-val">5개 언어권 정식 출판</strong>
-                <span class="cover-ledger-sub">독일 슈필 에센 공식 출품 · 한국·미국·러시아·체코·헝가리</span>
-              </li>
-              <li class="cover-ledger-item" data-pid="cover-p12" data-sec="제작 궤적">
-                <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">04</span><span>커뮤니티 · 강연</span></div>
-                <strong class="cover-ledger-val">BGG 포럼 38스레드 · 직접 답변 44회</strong>
-                <span class="cover-ledger-sub">해외 팬 솔로 규칙 자발 제작 · 전국 강연 5회</span>
-              </li>
-            </ol>
-            <p class="cover-colophon">구성 4부 16편 + 권말 부록(BGG 실전 규칙 FAQ) ｜ 분량 ${totalChars.toLocaleString("ko-KR")}자 (완독 약 ${hours}시간 ${mins}분)</p>
+            <div>
+              <span class="cover-kicker-label">〈도그파이트: 1917〉 주요 기록</span>
+              <ol class="cover-ledger-list">
+                <li class="cover-ledger-item" data-pid="cover-p09" data-sec="주요 기록">
+                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">01</span><span>수상 및 계약</span></div>
+                  <strong class="cover-ledger-val">2024 코리아보드게임즈 공모전 우수작</strong>
+                  <span class="cover-ledger-sub">미팅 10분 만에 정식 제품화 계약 체결</span>
+                </li>
+                <li class="cover-ledger-item" data-pid="cover-p10" data-sec="주요 기록">
+                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">02</span><span>국내 반응</span></div>
+                  <strong class="cover-ledger-val">출시 보름 만에 월간 판매율 3위</strong>
+                  <span class="cover-ledger-sub">파주슈필 체험 부스 긴 대기 행렬 · 스토어 창고개방전 제외</span>
+                </li>
+                <li class="cover-ledger-item" data-pid="cover-p11" data-sec="주요 기록">
+                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">03</span><span>해외 출시</span></div>
+                  <strong class="cover-ledger-val">5개 언어로 정식 출시</strong>
+                  <span class="cover-ledger-sub">독일 슈필 에센 공식 출품 · 한국·미국·러시아·체코·헝가리</span>
+                </li>
+                <li class="cover-ledger-item" data-pid="cover-p12" data-sec="주요 기록">
+                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">04</span><span>커뮤니티 · 강연</span></div>
+                  <strong class="cover-ledger-val">BGG 포럼 38스레드 · 직접 답변 44회</strong>
+                  <span class="cover-ledger-sub">해외 팬 솔로 규칙 자발 제작 · 전국 강연 5회</span>
+                </li>
+              </ol>
+              <p class="cover-colophon">총 17편 (본편 16편 + BGG 규칙 FAQ) · ${totalChars.toLocaleString("ko-KR")}자 · 읽는 시간 약 ${hours}시간 ${mins}분</p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Zone 3: Color Plate — 5 Global Editions -->
-      ${coverEditionsHtml}
+        <!-- Section 2: 5-Language Box Front Gallery -->
+        ${coverEditionsHtml}
 
-      <!-- Zone 4: Book Flap — Author Introduction -->
-      <section class="cover-band cover-band-muted" aria-label="지은이 소개">
-        <div class="cover-band-inner cover-flap-grid">
-          <div>
-            <span class="cover-kicker-label">지은이</span>
-            <h2 class="cover-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 (孔솔)</h2>
-            <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개">15년 차 게임 기획자 · 크리에이티브 디렉터<br>한국보드게임작가협회(KTDA) 정회원</p>
+        <!-- Section 3: Author Flap -->
+        <section class="book-section" aria-label="지은이 소개">
+          <div class="cover-flap-grid">
+            <div>
+              <span class="cover-kicker-label">지은이</span>
+              <h2 class="cover-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 (孔솔)</h2>
+              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개">15년 차 게임 기획자 · 크리에이티브 디렉터<br>한국보드게임작가협회(KTDA) 정회원</p>
+            </div>
+            <div class="cover-flap-bio">
+              <p data-pid="cover-p14" data-sec="지은이 소개">디지털 게임 업계에서 15년째 밥을 먹고 있는 게임 기획자이자 한국보드게임작가협회(KTDA) 정회원 보드게임 작가. 대구의 액션 게임 명가 K사에서 기획 팀장을 맡았고, 이른바 3N 가운데 두 N사를 거치며 전투와 코어 시스템을 다듬었다. 전 세계에 치킨을 돌린 배틀로얄 P사에서 콘솔 기획 파트장을 지냈으며, 이후 또 다른 K사에서 AI 게임디자인 팀장을 거쳐 현재 크리에이티브 디렉터로 일하고 있다.</p>
+              <p data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 한국을 포함한 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 활동하며, 플랫폼이 달라져도 변하지 않는 ‘핵심 경험’의 설계를 탐구하고 있다.</p>
+            </div>
           </div>
-          <div class="cover-flap-bio">
-            <p data-pid="cover-p14" data-sec="지은이 소개">디지털 게임 업계에서 15년째 밥을 먹고 있는 게임 기획자이자 한국보드게임작가협회(KTDA) 정회원 보드게임 작가. 대구의 액션 게임 명가 K사에서 기획 팀장을 맡았고, 이른바 3N 가운데 두 N사를 거치며 전투와 코어 시스템을 다듬었다. 전 세계에 치킨을 돌린 배틀로얄 P사에서 콘솔 기획 파트장을 지냈으며, 이후 또 다른 K사에서 AI 게임디자인 팀장을 거쳐 현재 크리에이티브 디렉터로 일하고 있다.</p>
-            <p data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 한국을 포함한 5개 언어권에 정식 출판했다. 서울보드게임페어 운영진으로도 활동하며, 플랫폼이 달라져도 변하지 않는 ‘핵심 경험’의 설계를 탐구하고 있다.</p>
-          </div>
-        </div>
-      </section>
-    </div>
+        </section>
 
-    <!-- Zone 5: Reading Paths -->
-    <div class="paths-strip">
-      <div class="paths-strip-inner">
-        <div class="paths-strip-head">
-          <div class="paths-strip-title">
-            <span class="cover-kicker-label" style="margin-bottom:0;" data-pid="cover-p06" data-sec="읽는 경로">독서 안내</span>
-            <h2 data-pid="cover-p07" data-sec="읽는 경로">상황에 맞는 읽는 경로</h2>
+        <!-- Section 4: Reading Order -->
+        <section class="book-section book-paths-section" aria-label="상황에 맞는 읽는 순서">
+          <div class="paths-strip-head">
+            <div class="paths-strip-title">
+              <span class="cover-kicker-label" style="margin-bottom:0;" data-pid="cover-p06" data-sec="읽는 순서">어디부터 읽을까</span>
+              <h2 data-pid="cover-p07" data-sec="읽는 순서">상황에 맞는 읽는 순서</h2>
+            </div>
+            <span class="muted-text" style="font-size:12.5px;" data-pid="cover-p08" data-sec="읽는 순서">관심 있는 주제를 고르면 추천 편 순서대로 상단에 안내 바가 켜집니다</span>
           </div>
-          <span class="muted-text" style="font-size:13px;" data-pid="cover-p08" data-sec="읽는 경로">관심 있는 경로를 고르면 추천 편 순서대로 상단에 안내 리본이 켜집니다</span>
-        </div>
-        <div class="paths-grid">
-          ${pathCardsHtml}
-        </div>
+          <div class="paths-grid">
+            ${pathCardsHtml}
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Page-Turn Footer (no need to scroll back up to start reading) -->
+      <div class="book-turn-footer">
+        <nav class="chapter-footer-nav" aria-label="표지 하단 페이지 이동">
+          <div class="nav-slot nav-prev">
+            <button type="button" class="nav-card-btn" data-open-view="toc">
+              <span class="mono-label muted-text">← 차례 살펴보기</span>
+              <span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span>
+            </button>
+          </div>
+          <div class="nav-slot nav-next">
+            <button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="00-prologue">
+              <span class="mono-label">다음 페이지 →</span>
+              <span class="nav-card-title">${escapeHtml(chapters[0].fullTitle)}</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="book-turn-cue-wrap">
+        <button type="button" class="page-turn-cue" data-page-turn-cue="cover" aria-live="polite">
+          <span class="page-turn-cue-row">
+            <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
+            <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
+          </span>
+          <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+        </button>
       </div>
     </div>
   </section>
@@ -5680,11 +5921,11 @@ function build() {
   <section id="view-toc" class="toc-view" hidden>
     <div class="toc-head">
       <div>
-        <span class="mono-label accent-text">TABLE OF CONTENTS · 4부 16편 + 부록 1편 · ${totalSections}소절</span>
+        <span class="mono-label accent-text">차례 · 총 17편 · ${totalSections}개 소절</span>
         <h1 class="toc-h1">차례</h1>
         <p class="toc-intro">
           2023년 9월 A4 용지에서 시작해 SETEC 작가존 시연, 해외 공장 견적, 공모전 수상, 파주슈필 출시,
-          5개 언어권 글로벌 출판과 강연장, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
+          5개 언어 글로벌 출시와 강연장, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
         </p>
       </div>
       <div class="mono-label muted-text">
@@ -5694,15 +5935,38 @@ function build() {
     <div class="toc-grid">
       ${tocPartsHtml}
     </div>
+    <div class="toc-turn-footer">
+      <nav class="chapter-footer-nav" aria-label="차례 하단 페이지 이동">
+        <div class="nav-slot nav-prev">
+          <button type="button" class="nav-card-btn" data-open-view="cover">
+            <span class="mono-label muted-text">← 표지로 돌아가기</span>
+            <span class="nav-card-title">게임 기획자, 보드게임을 출시하다</span>
+          </button>
+        </div>
+        <div class="nav-slot nav-next">
+          <button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="00-prologue">
+            <span class="mono-label">다음 페이지 →</span>
+            <span class="nav-card-title">${escapeHtml(chapters[0].fullTitle)}</span>
+          </button>
+        </div>
+      </nav>
+      <button type="button" class="page-turn-cue" data-page-turn-cue="toc" aria-live="polite">
+        <span class="page-turn-cue-row">
+          <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
+          <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
+        </span>
+        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+      </button>
+    </div>
   </section>
 
   <!-- VIEW 3: CHAPTER READER / FULL BOOK -->
   <div id="view-reader" class="reader-shell" hidden>
     <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
 
-    <aside id="sidebar" class="sidebar" aria-label="전권 목차 및 검색">
+    <aside id="sidebar" class="sidebar" aria-label="책 전체 목차 및 검색">
       <div class="side-search-wrap">
-        <input type="search" id="book-search" class="side-search" placeholder="전권 본문·소제목 검색 (/)" aria-label="전권 본문 검색">
+        <input type="search" id="book-search" class="side-search" placeholder="책 전체 본문·소제목 검색 (/)" aria-label="책 전체 본문 검색">
       </div>
       <div id="search-results" class="search-results" hidden></div>
       <nav aria-label="전체 목차">
@@ -5716,6 +5980,13 @@ function build() {
 
     <main id="reader-main" class="reader-main">
       ${chaptersHtml}
+      <button type="button" class="page-turn-cue" data-page-turn-cue="reader" aria-live="polite" hidden>
+        <span class="page-turn-cue-row">
+          <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
+          <span class="page-turn-cue-target" data-pt-target>다음 편 →</span>
+        </span>
+        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+      </button>
     </main>
   </div>
 
@@ -5953,14 +6224,27 @@ function build() {
 
       const BASE_TITLE = "게임 기획자, 보드게임을 출시하다 — 공솔";
 
-      function openLightbox(src, cap) {
+      function openLightbox(src, cap, fallback) {
         if (!imgLightbox || !imgLightboxImg || !src) return;
+        imgLightboxImg.dataset.fallbackApplied = "";
+        imgLightboxImg.dataset.fallbackSrc = fallback || "";
         imgLightboxImg.src = src;
         imgLightboxImg.alt = cap || "";
         imgLightboxCap.textContent = cap || "";
         imgLightboxCap.hidden = !cap;
         imgLightbox.hidden = false;
       }
+
+      // Global image fallback: if relative assets/ fails in a standalone preview, fall back to published URL
+      document.addEventListener("error", (e) => {
+        const img = e.target;
+        if (!img || img.tagName !== "IMG") return;
+        const fb = img.dataset.fallbackSrc;
+        if (fb && img.dataset.fallbackApplied !== "1" && img.src !== fb) {
+          img.dataset.fallbackApplied = "1";
+          img.src = fb;
+        }
+      }, true);
 
       function closeLightbox() {
         if (!imgLightbox || imgLightbox.hidden) return;
@@ -6026,8 +6310,8 @@ function build() {
         if (viewName === "full") {
           readerMain.classList.add("full-book-mode");
           $$(".chapter-article").forEach((a) => (a.hidden = false));
-          topbarContext.textContent = "전권 연속 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
-          document.title = "전권 연속 읽기 — " + BASE_TITLE;
+          topbarContext.textContent = "전체 펼쳐 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
+          document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
           if (!skipHash) safeReplaceHash("#full");
           scrollTopInstant();
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
@@ -6037,14 +6321,14 @@ function build() {
           openChapter(state.slug, null, skipHash);
           return;
         } else if (viewName === "toc") {
-          topbarContext.textContent = "차례 · 4부 16편 + 부록";
+          topbarContext.textContent = "차례 · 총 17편";
           document.title = "차례 — " + BASE_TITLE;
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
           if (!skipHash) safeReplaceHash("#toc");
           scrollTopInstant();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else {
-          topbarContext.textContent = "디지털 단행본";
+          topbarContext.textContent = "전자책";
           document.title = BASE_TITLE;
           if (!skipHash) safeReplaceHash("#cover");
           scrollTopInstant();
@@ -6052,6 +6336,7 @@ function build() {
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
         renderPathRibbon();
+        resetPageTurnState(true);
         updateProgress();
       }
 
@@ -6108,6 +6393,7 @@ function build() {
         } else {
           scrollTopInstant();
         }
+        resetPageTurnState(true);
         updateProgress();
       }
 
@@ -6179,13 +6465,22 @@ function build() {
           return;
         }
 
-        const zoomTarget = e.target.closest("[data-zoom-src]");
+        const zoomTarget = e.target.closest("[data-zoom-src], [data-zoom-self]");
         if (zoomTarget) {
-          openLightbox(zoomTarget.dataset.zoomSrc, zoomTarget.dataset.zoomCap || "");
+          const zSrc = zoomTarget.hasAttribute("data-zoom-self")
+            ? (zoomTarget.querySelector("img") && zoomTarget.querySelector("img").src) || ""
+            : zoomTarget.dataset.zoomSrc;
+          openLightbox(zSrc, zoomTarget.dataset.zoomCap || "", zoomTarget.dataset.zoomFallback || "");
           return;
         }
         if (imgLightbox && !imgLightbox.hidden && (e.target === imgLightbox || e.target.closest("#img-lightbox-close"))) {
           closeLightbox();
+          return;
+        }
+
+        const ptCueBtn = e.target.closest("[data-page-turn-cue]");
+        if (ptCueBtn) {
+          commitPageTurn(true);
           return;
         }
 
@@ -6267,6 +6562,7 @@ function build() {
         state.activePathId = null;
         renderPathRibbon();
         rewireChapterFooterNav();
+        resetPageTurnState(false);
         if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
       });
@@ -6379,9 +6675,20 @@ function build() {
           closeMobileDrawer();
           return;
         }
-        if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.hasAttribute("data-zoom-src")) {
+        if (
+          (e.key === "Enter" || e.key === " ") &&
+          document.activeElement &&
+          (document.activeElement.hasAttribute("data-zoom-src") || document.activeElement.hasAttribute("data-zoom-self"))
+        ) {
           e.preventDefault();
-          openLightbox(document.activeElement.dataset.zoomSrc, document.activeElement.dataset.zoomCap || "");
+          const zSrc = document.activeElement.hasAttribute("data-zoom-self")
+            ? (document.activeElement.querySelector("img") && document.activeElement.querySelector("img").src) || ""
+            : document.activeElement.dataset.zoomSrc;
+          openLightbox(
+            zSrc,
+            document.activeElement.dataset.zoomCap || "",
+            document.activeElement.dataset.zoomFallback || ""
+          );
           return;
         }
         if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.hasAttribute("data-path-id")) {
@@ -6401,6 +6708,16 @@ function build() {
           searchInput.focus();
           return;
         }
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+          const isDownKey =
+            e.key === "ArrowDown" ||
+            e.key === "PageDown" ||
+            (e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role")));
+          if (isDownKey && handleBottomKeyDown()) {
+            e.preventDefault();
+            return;
+          }
+        }
         if (state.view === "reader" && !e.metaKey && !e.ctrlKey && !e.altKey) {
           if (e.key === "ArrowRight") {
             const nextBtn = $('[data-chapter-nav="' + state.slug + '"] .nav-next [data-open-chapter]');
@@ -6411,6 +6728,342 @@ function build() {
           }
         }
       });
+
+      // =========================================================================
+      // Two-Stage Bottom Stop -> Auto Page Turn (All Screens: Cover, TOC, Reader)
+      // =========================================================================
+      const PT_STOP_MIN_MS = 340;
+      const PT_QUIET_GAP_MS = 180;
+      const PT_CHARGE_THRESHOLD = 95;
+      const PT_TOUCH_PULL_PX = 72;
+      const PT_COOLDOWN_MS = 950;
+
+      const pt = {
+        stage: "idle", // idle | stopping | armed | charging
+        bottomEnteredAt: 0,
+        charge: 0,
+        armTimer: null,
+        decayTimer: null,
+        turnTimer: null,
+        cooldownUntil: 0,
+        touchStartY: null,
+        touchArmedAtStart: false,
+        touchPullPx: 0,
+      };
+
+      function getNextTurnTarget() {
+        if (state.view === "full") return null;
+        if (state.view === "cover" || state.view === "toc") {
+          const first = CHAPTERS[0];
+          return first ? { slug: first.slug, badge: first.badge, fullTitle: first.fullTitle } : null;
+        }
+        if (state.view === "reader") {
+          const ch = CHAPTERS.find((c) => c.slug === state.slug);
+          if (!ch) return null;
+          let nextSlug = ch.index < CHAPTERS.length - 1 ? CHAPTERS[ch.index + 1].slug : null;
+          if (state.activePathId) {
+            const pathObj = PATHS.find((p) => p.id === state.activePathId);
+            const pos = pathObj ? pathObj.slugs.indexOf(ch.slug) : -1;
+            if (pos !== -1) {
+              nextSlug = pos < pathObj.slugs.length - 1 ? pathObj.slugs[pos + 1] : null;
+            }
+          }
+          if (!nextSlug) return null;
+          const nextCh = CHAPTERS.find((c) => c.slug === nextSlug);
+          return nextCh ? { slug: nextCh.slug, badge: nextCh.badge, fullTitle: nextCh.fullTitle } : null;
+        }
+        return null;
+      }
+
+      function getActiveTurnCue() {
+        if (state.view === "cover") return $('[data-page-turn-cue="cover"]');
+        if (state.view === "toc") return $('[data-page-turn-cue="toc"]');
+        if (state.view === "reader") return $('[data-page-turn-cue="reader"]');
+        return null;
+      }
+
+      function isAtPageBottom(tolerance = 10) {
+        const docEl = document.documentElement;
+        const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+        if (maxScroll <= 4) return true;
+        return window.scrollY >= maxScroll - tolerance;
+      }
+
+      function isPageTurnBlocked(eventTarget) {
+        if (Date.now() < pt.cooldownUntil) return true;
+        if (viewReader.classList.contains("drawer-open")) return true;
+        if (
+          document.querySelector(
+            "#hl-comp-backdrop:not([hidden]), #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
+          )
+        ) {
+          return true;
+        }
+        if (
+          eventTarget &&
+          eventTarget.closest &&
+          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .img-lightbox, .patch-drawer")
+        ) {
+          return true;
+        }
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return true;
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return true;
+        return false;
+      }
+
+      function clearPageTurnTimers() {
+        if (pt.armTimer) { clearTimeout(pt.armTimer); pt.armTimer = null; }
+        if (pt.decayTimer) { clearTimeout(pt.decayTimer); pt.decayTimer = null; }
+        if (pt.turnTimer) { clearTimeout(pt.turnTimer); pt.turnTimer = null; }
+      }
+
+      function syncPageTurnCueUI(customStatus) {
+        const target = getNextTurnTarget();
+        const readerCue = $('[data-page-turn-cue="reader"]');
+        if (readerCue) readerCue.hidden = !(state.view === "reader" && Boolean(target));
+
+        const cue = getActiveTurnCue();
+        if (!cue) return;
+        if (!target) {
+          cue.hidden = true;
+          return;
+        }
+        cue.hidden = false;
+        cue.classList.toggle("is-stopping", pt.stage === "stopping");
+        cue.classList.toggle("is-armed", pt.stage === "armed");
+        cue.classList.toggle("is-charging", pt.stage === "charging");
+
+        const statusEl = cue.querySelector("[data-pt-status]");
+        const targetEl = cue.querySelector("[data-pt-target]");
+        const fillEl = cue.querySelector("[data-pt-fill]");
+
+        if (targetEl) targetEl.textContent = "다음 · " + target.badge + " →";
+
+        if (statusEl) {
+          if (customStatus) {
+            statusEl.textContent = customStatus;
+          } else if (pt.stage === "stopping") {
+            statusEl.textContent = "화면 끝에 닿았습니다 · 잠깐 멈춘 뒤 한 번 더 내리면 넘어갑니다";
+          } else if (pt.stage === "armed") {
+            statusEl.textContent = "준비 완료 · 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
+          } else if (pt.stage === "charging") {
+            statusEl.textContent = "조금만 더 내리면 다음 페이지로 넘어갑니다";
+          } else {
+            statusEl.textContent = "화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
+          }
+        }
+
+        if (fillEl) {
+          const pct = pt.stage === "charging"
+            ? Math.min(100, Math.max(12, Math.round((pt.charge / PT_CHARGE_THRESHOLD) * 100)))
+            : pt.stage === "armed"
+            ? 12
+            : 0;
+          fillEl.style.width = pct + "%";
+        }
+      }
+
+      function resetPageTurnState(withCooldown = false) {
+        clearPageTurnTimers();
+        pt.stage = "idle";
+        pt.charge = 0;
+        pt.bottomEnteredAt = 0;
+        pt.touchStartY = null;
+        pt.touchArmedAtStart = false;
+        pt.touchPullPx = 0;
+        if (withCooldown) {
+          pt.cooldownUntil = Date.now() + PT_COOLDOWN_MS;
+        }
+        syncPageTurnCueUI();
+      }
+
+      function scheduleArmFromStop() {
+        if (pt.armTimer) clearTimeout(pt.armTimer);
+        const elapsed = Date.now() - pt.bottomEnteredAt;
+        const waitMs = Math.max(PT_QUIET_GAP_MS, PT_STOP_MIN_MS - elapsed);
+        pt.armTimer = setTimeout(() => {
+          pt.armTimer = null;
+          if (pt.stage !== "stopping") return;
+          if (!isAtPageBottom() || !getNextTurnTarget()) {
+            resetPageTurnState(false);
+            return;
+          }
+          pt.stage = "armed";
+          pt.charge = 0;
+          syncPageTurnCueUI();
+        }, waitMs);
+      }
+
+      function enterBottomStop() {
+        if (!getNextTurnTarget()) return;
+        pt.stage = "stopping";
+        pt.charge = 0;
+        pt.bottomEnteredAt = Date.now();
+        syncPageTurnCueUI();
+        scheduleArmFromStop();
+      }
+
+      function commitPageTurn(immediate = false) {
+        const target = getNextTurnTarget();
+        if (!target) return;
+        clearPageTurnTimers();
+        pt.cooldownUntil = Date.now() + PT_COOLDOWN_MS;
+        pt.stage = "charging";
+        pt.charge = PT_CHARGE_THRESHOLD;
+        syncPageTurnCueUI(target.badge + "(으)로 넘어갑니다…");
+
+        const go = () => {
+          pt.turnTimer = null;
+          pt.stage = "idle";
+          pt.charge = 0;
+          openChapter(target.slug);
+          if (readerMain) {
+            readerMain.classList.remove("is-turning-in");
+            void readerMain.offsetWidth;
+            readerMain.classList.add("is-turning-in");
+            setTimeout(() => readerMain.classList.remove("is-turning-in"), 260);
+          }
+        };
+
+        if (immediate) {
+          go();
+        } else {
+          pt.turnTimer = setTimeout(go, 110);
+        }
+      }
+
+      function handleBottomKeyDown() {
+        const target = getNextTurnTarget();
+        if (!target || isPageTurnBlocked(document.activeElement)) return false;
+        if (!isAtPageBottom()) return false;
+        if (pt.stage === "idle") {
+          enterBottomStop();
+          return true;
+        }
+        if (pt.stage === "stopping") {
+          scheduleArmFromStop();
+          return true;
+        }
+        if (pt.stage === "armed" || pt.stage === "charging") {
+          commitPageTurn(false);
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        const target = getNextTurnTarget();
+        if (!target) return;
+
+        // Normalize mouse-line / page wheel units into pixel-equivalent deltaY
+        const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+
+        if (rawDy < -2) {
+          if (pt.stage !== "idle") resetPageTurnState(false);
+          return;
+        }
+        if (rawDy <= 0) return;
+        if (isPageTurnBlocked(e.target)) return;
+        if (!isAtPageBottom()) {
+          if (pt.stage !== "idle") resetPageTurnState(false);
+          return;
+        }
+
+        // Stage 1: First arrival at bottom -> STOP once and absorb all inertia
+        if (pt.stage === "idle") {
+          enterBottomStop();
+          return;
+        }
+        if (pt.stage === "stopping") {
+          // Keep extending quiet-gap timer while inertia/rapid wheel continues
+          scheduleArmFromStop();
+          return;
+        }
+
+        // Stage 2: Armed -> accumulate deliberate downward input to turn page
+        if (pt.stage === "armed" || pt.stage === "charging") {
+          pt.stage = "charging";
+          pt.charge += Math.min(rawDy, PT_CHARGE_THRESHOLD);
+          syncPageTurnCueUI();
+          if (pt.decayTimer) clearTimeout(pt.decayTimer);
+
+          if (pt.charge >= PT_CHARGE_THRESHOLD) {
+            commitPageTurn(false);
+            return;
+          }
+
+          pt.decayTimer = setTimeout(() => {
+            pt.decayTimer = null;
+            if (pt.stage === "charging" && isAtPageBottom()) {
+              pt.stage = "armed";
+              pt.charge = 0;
+              syncPageTurnCueUI();
+            }
+          }, 900);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const target = getNextTurnTarget();
+        if (!target || isPageTurnBlocked(e.target)) {
+          pt.touchStartY = null;
+          return;
+        }
+        pt.touchStartY = e.touches[0].clientY;
+        pt.touchPullPx = 0;
+        pt.touchArmedAtStart = pt.stage === "armed" && isAtPageBottom(14);
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (pt.touchStartY === null || !e.touches || e.touches.length !== 1) return;
+        const dy = pt.touchStartY - e.touches[0].clientY; // positive = pulling up (scrolling down)
+        if (dy < -8) {
+          pt.touchPullPx = 0;
+          if (pt.stage === "charging") {
+            pt.stage = isAtPageBottom(14) ? "armed" : "idle";
+            pt.charge = 0;
+            syncPageTurnCueUI();
+          }
+          return;
+        }
+        if (!pt.touchArmedAtStart || !isAtPageBottom(14) || isPageTurnBlocked(e.target)) return;
+        if (dy > 8) {
+          pt.touchPullPx = dy;
+          pt.stage = "charging";
+          pt.charge = Math.min(PT_CHARGE_THRESHOLD, Math.round((dy / PT_TOUCH_PULL_PX) * PT_CHARGE_THRESHOLD));
+          syncPageTurnCueUI(
+            dy >= PT_TOUCH_PULL_PX
+              ? "손을 떼면 다음 페이지로 넘어갑니다"
+              : "위로 더 당기면 다음 페이지로 넘어갑니다"
+          );
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchend", () => {
+        const pulled = pt.touchPullPx;
+        const wasArmed = pt.touchArmedAtStart;
+        pt.touchStartY = null;
+        pt.touchPullPx = 0;
+        pt.touchArmedAtStart = false;
+
+        if (wasArmed && pulled >= PT_TOUCH_PULL_PX && isAtPageBottom(14) && !isPageTurnBlocked(null)) {
+          commitPageTurn(true);
+          return;
+        }
+        if (pt.stage === "charging") {
+          pt.stage = isAtPageBottom(14) ? "armed" : "idle";
+          pt.charge = 0;
+          syncPageTurnCueUI();
+          return;
+        }
+        if (isAtPageBottom(14) && pt.stage === "idle" && getNextTurnTarget() && Date.now() >= pt.cooldownUntil) {
+          enterBottomStop();
+        }
+      }, { passive: true });
 
       window.addEventListener("scroll", () => {
         updateProgress();
@@ -6426,6 +7079,19 @@ function build() {
         if (typeof fbState !== "undefined" && typeof checkSelectionAndShowBar === "function") {
           if (fbState.scrollSelTimer) clearTimeout(fbState.scrollSelTimer);
           fbState.scrollSelTimer = setTimeout(checkSelectionAndShowBar, 180);
+        }
+
+        // Track bottom arrival / departure for two-stage page turn
+        if (Date.now() >= pt.cooldownUntil && getNextTurnTarget()) {
+          const docEl = document.documentElement;
+          const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+          if (maxScroll > 4) {
+            if (window.scrollY >= maxScroll - 8) {
+              if (pt.stage === "idle") enterBottomStop();
+            } else if (window.scrollY < maxScroll - 24 && pt.stage !== "idle") {
+              resetPageTurnState(false);
+            }
+          }
         }
       }, { passive: true });
 
