@@ -142,7 +142,6 @@
       scroll-behavior: smooth;
       background: var(--bg);
       color: var(--ink);
-      overscroll-behavior-y: contain;
     }
 
     body {
@@ -150,11 +149,16 @@
       font-family: var(--font-ui);
       background: var(--bg);
       color: var(--ink);
-      overscroll-behavior-y: contain;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
       transition: background-color 160ms ease-out, color 160ms ease-out;
       min-height: 100vh;
+    }
+
+    @media (pointer: coarse) {
+      html, body {
+        overscroll-behavior-y: contain;
+      }
     }
 
     [hidden] { display: none !important; }
@@ -391,7 +395,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      overflow-x: hidden;
+      overflow-x: clip;
       background: var(--bg-low);
       padding: 28px 20px 64px;
       min-height: calc(100vh - var(--topbar-h) - 3px);
@@ -407,7 +411,7 @@
       border: 1px solid var(--border);
       border-radius: 5px;
       box-shadow: 0 18px 44px rgba(17, 24, 39, 0.09), 0 2px 8px rgba(17, 24, 39, 0.05);
-      overflow: hidden;
+      overflow: clip;
     }
     .book-sheet::before {
       content: "";
@@ -439,7 +443,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      overflow: clip;
       padding: 52px 52px 32px;
     }
     .cover-jacket::after {
@@ -7536,16 +7540,18 @@
       // =========================================================================
       // Two-Stage Top & Bottom Stop -> Auto Page Turn (All Screens: Cover, TOC, Reader)
       // =========================================================================
-      const PT_STOP_MIN_MS = 340;
-      const PT_QUIET_GAP_MS = 180;
+      const PT_STOP_MIN_MS = 280;
+      const PT_INERTIA_GAP_MS = 120;
+      const PT_STOP_MAX_MS = 520;
       const PT_CHARGE_THRESHOLD = 95;
       const PT_TOUCH_PULL_PX = 72;
-      const PT_COOLDOWN_MS = 950;
+      const PT_COOLDOWN_MS = 560;
 
       const pt = {
         dir: null, // "next" | "prev" | null
         stage: "idle", // idle | stopping | armed | charging
         enteredAt: 0,
+        lastWheelAt: 0,
         charge: 0,
         armTimer: null,
         decayTimer: null,
@@ -7755,11 +7761,31 @@
         syncPageTurnCueUI();
       }
 
-      function scheduleArmFromStop() {
-        if (pt.armTimer) clearTimeout(pt.armTimer);
+      function scheduleArmFromStop(extendForInertia = false) {
         const dir = pt.dir;
-        const elapsed = Date.now() - pt.enteredAt;
-        const waitMs = Math.max(PT_QUIET_GAP_MS, PT_STOP_MIN_MS - elapsed);
+        const now = Date.now();
+        const elapsed = now - pt.enteredAt;
+        const remainingCap = Math.max(0, PT_STOP_MAX_MS - elapsed);
+
+        // If we are not extending for rapid trackpad inertia and a timer is already ticking,
+        // never starve the existing stop timer on discrete mouse-wheel clicks.
+        if (!extendForInertia && pt.armTimer) return;
+        if (extendForInertia && remainingCap <= 0) {
+          if (pt.armTimer) { clearTimeout(pt.armTimer); pt.armTimer = null; }
+          if (pt.stage === "stopping" && isAtEdge(dir) && getTurnTarget(dir)) {
+            pt.stage = "armed";
+            pt.charge = 0;
+            syncPageTurnCueUI();
+          }
+          return;
+        }
+
+        if (pt.armTimer) clearTimeout(pt.armTimer);
+        const minWait = Math.max(0, PT_STOP_MIN_MS - elapsed);
+        const waitMs = extendForInertia
+          ? Math.min(remainingCap, Math.max(PT_INERTIA_GAP_MS, minWait))
+          : minWait;
+
         pt.armTimer = setTimeout(() => {
           pt.armTimer = null;
           if (pt.stage !== "stopping" || pt.dir !== dir) return;
@@ -7781,7 +7807,7 @@
         pt.charge = 0;
         pt.enteredAt = Date.now();
         syncPageTurnCueUI();
-        scheduleArmFromStop();
+        scheduleArmFromStop(false);
       }
 
       function commitPageTurn(dir, immediate = false) {
@@ -7813,6 +7839,13 @@
             scrollBottomInstant();
             pt.lastScrollY = window.scrollY;
             updateProgress();
+            requestAnimationFrame(() => {
+              if (Date.now() < pt.cooldownUntil) {
+                scrollBottomInstant();
+                pt.lastScrollY = window.scrollY;
+                updateProgress();
+              }
+            });
           }
 
           const animEl = target.type === "view" && target.view === "cover" ? viewCover : readerMain;
@@ -7858,6 +7891,10 @@
         const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
         if (Math.abs(rawDy) < 1) return;
 
+        const now = Date.now();
+        const wheelGap = now - pt.lastWheelAt;
+        pt.lastWheelAt = now;
+
         const dir = rawDy > 0 ? "next" : "prev";
         const mag = Math.abs(rawDy);
 
@@ -7873,13 +7910,15 @@
           return;
         }
 
-        // Stage 1: First arrival / input at edge -> STOP once and absorb all inertia
+        // Stage 1: First arrival / input at edge -> STOP once and absorb inertia
         if (pt.stage === "idle" || pt.dir !== dir) {
           enterEdgeStop(dir);
           return;
         }
         if (pt.stage === "stopping") {
-          scheduleArmFromStop();
+          // Only extend timer for continuous rapid trackpad inertia (<65ms between events),
+          // capped at PT_STOP_MAX_MS so discrete mouse wheel clicks can never starve.
+          scheduleArmFromStop(wheelGap < 65);
           return;
         }
 
