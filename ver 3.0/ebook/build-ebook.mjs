@@ -2269,9 +2269,12 @@ function build() {
       <!-- Zone 2 & 3: Filters (3-col Grid) + Primary/Secondary Review Actions -->
       <div id="review-controls" class="review-controls" hidden>
         <div class="review-filter-grid">
-          <select id="review-filter-scope" class="hl-select" aria-label="편 범위 필터">
-            <option value="all">전체 편</option>
-            <option value="current">현재 편만</option>
+          <select id="review-sort" class="hl-select" aria-label="정렬 기준" title="정렬 기준">
+            <option value="date-desc">최신순</option>
+            <option value="date-asc">오래된순</option>
+            <option value="author-asc">닉네임순</option>
+            <option value="chapter-asc">본문순</option>
+            <option value="status-asc">상태순</option>
           </select>
           <select id="review-filter-status" class="hl-select" aria-label="처리 상태 필터">
             <option value="all">전체 상태</option>
@@ -3062,16 +3065,76 @@ function build() {
       }
 
       // Author Review Mode
+      const REVIEW_STATUS_ORDER = { "미확인": 0, "반영": 1, "보류": 2, "제외": 3 };
+      const REVIEW_CHAPTER_ORDER = new Map([["cover", -1], ...CHAPTERS.map((c, idx) => [c.slug, idx])]);
+
+      function parseReviewTime(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return 0;
+        const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? s.replace(" ", "T") : s;
+        const ts = Date.parse(normalized);
+        return Number.isNaN(ts) ? 0 : ts;
+      }
+
+      function parseReviewPidNum(pid) {
+        const m = String(pid || "").match(/-p(\d+)$/i);
+        return m ? parseInt(m[1], 10) : 999999;
+      }
+
       function getFilteredReviewNotes() {
-        const scope = ($("#review-filter-scope") && $("#review-filter-scope").value) || "all";
+        const sortBy = ($("#review-sort") && $("#review-sort").value) || "date-desc";
         const status = ($("#review-filter-status") && $("#review-filter-status").value) || "all";
         const cat = ($("#review-filter-cat") && $("#review-filter-cat").value) || "all";
-        const currentSlug = state.view === "cover" ? "cover" : state.slug;
-        return fbState.reviewNotes.filter((n) => {
-          if (scope === "current" && n.chapter_slug !== currentSlug) return false;
+        const filtered = fbState.reviewNotes.filter((n) => {
           if (status !== "all" && (n.status || "미확인") !== status) return false;
           if (cat !== "all" && (n.category || "내용 의견") !== cat) return false;
           return true;
+        });
+
+        const compareTimeDesc = (a, b) => {
+          const diff = parseReviewTime(b.created_at) - parseReviewTime(a.created_at);
+          if (diff !== 0) return diff;
+          return String(b.id || "").localeCompare(String(a.id || ""));
+        };
+
+        return filtered.slice().sort((a, b) => {
+          if (sortBy === "date-asc") {
+            const diff = parseReviewTime(a.created_at) - parseReviewTime(b.created_at);
+            if (diff !== 0) return diff;
+            return String(a.id || "").localeCompare(String(b.id || ""));
+          }
+          if (sortBy === "author-asc") {
+            const nameA = String(a.author_name || "").trim();
+            const nameB = String(b.author_name || "").trim();
+            const anonA = !nameA || nameA === "익명";
+            const anonB = !nameB || nameB === "익명";
+            if (anonA !== anonB) return anonA ? 1 : -1;
+            const nameDiff = (anonA ? "익명" : nameA).localeCompare(anonB ? "익명" : nameB, "ko", {
+              sensitivity: "base",
+              numeric: true,
+            });
+            if (nameDiff !== 0) return nameDiff;
+            return compareTimeDesc(a, b);
+          }
+          if (sortBy === "chapter-asc") {
+            const chA = REVIEW_CHAPTER_ORDER.has(a.chapter_slug) ? REVIEW_CHAPTER_ORDER.get(a.chapter_slug) : 999;
+            const chB = REVIEW_CHAPTER_ORDER.has(b.chapter_slug) ? REVIEW_CHAPTER_ORDER.get(b.chapter_slug) : 999;
+            if (chA !== chB) return chA - chB;
+            const pidDiff = parseReviewPidNum(a.pid) - parseReviewPidNum(b.pid);
+            if (pidDiff !== 0) return pidDiff;
+            return compareTimeDesc(a, b);
+          }
+          if (sortBy === "status-asc") {
+            const stA = Object.prototype.hasOwnProperty.call(REVIEW_STATUS_ORDER, a.status || "미확인")
+              ? REVIEW_STATUS_ORDER[a.status || "미확인"]
+              : 99;
+            const stB = Object.prototype.hasOwnProperty.call(REVIEW_STATUS_ORDER, b.status || "미확인")
+              ? REVIEW_STATUS_ORDER[b.status || "미확인"]
+              : 99;
+            if (stA !== stB) return stA - stB;
+            return compareTimeDesc(a, b);
+          }
+          return compareTimeDesc(a, b);
         });
       }
 
@@ -3522,7 +3585,10 @@ function build() {
       reviewKeyInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
       });
-      ["#review-filter-scope", "#review-filter-status", "#review-filter-cat"].forEach((sel) => {
+      $("#review-sort").addEventListener("change", () => {
+        renderReviewDrawer();
+      });
+      ["#review-filter-status", "#review-filter-cat"].forEach((sel) => {
         $(sel).addEventListener("change", () => {
           renderReviewDrawer();
           renderVisibleHighlights();
