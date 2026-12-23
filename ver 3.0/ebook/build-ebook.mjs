@@ -5863,10 +5863,10 @@ function build() {
             <div>
               <span class="cover-kicker-label">지은이</span>
               <h2 class="cover-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 (孔솔)</h2>
-              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개">15년 차 게임 기획자 · 크리에이티브 디렉터<br>한국보드게임작가협회(KTDA) 정회원</p>
+              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개">크래프톤 크리에이티브 디렉터 · 15년 차 게임 기획자<br>한국보드게임작가협회(KTDA) 정회원</p>
             </div>
             <div class="cover-flap-bio">
-              <p data-pid="cover-p14" data-sec="지은이 소개">디지털 게임 업계에서 15년째 밥을 먹고 있는 게임 기획자이자 한국보드게임작가협회(KTDA) 정회원 보드게임 작가. 대구의 액션 게임 명가 K사에서 기획 팀장을 맡았고, 이른바 3N 가운데 두 N사를 거치며 전투와 코어 시스템을 다듬었다. 전 세계에 치킨을 돌린 배틀로얄 P사에서 콘솔 기획 파트장을 지냈으며, 이후 또 다른 K사에서 AI 게임디자인 팀장을 거쳐 현재 크리에이티브 디렉터로 일하고 있다.</p>
+              <p data-pid="cover-p14" data-sec="지은이 소개">15년 차 디지털 게임 기획자이자 한국보드게임작가협회(KTDA) 정회원 보드게임 작가. KOG 〈엘소드〉 기획 팀장, 엔씨소프트 전투디자인팀, 넷마블N2 〈모두의 마블〉 팀을 거쳐 펍지주식회사 콘솔 개발 게임디자인 파트장을 지냈다. 이후 크래프톤 코어 게임디자인 팀장과 AI 게임디자인 어드바이저(팀장)를 거쳐 현재 크래프톤 크리에이티브 디렉터로 일하고 있다.</p>
               <p data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 한국을 포함한 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 참여하며 보드게임과 디지털 게임을 오가고 있다.</p>
             </div>
           </div>
