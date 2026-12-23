@@ -3814,6 +3814,7 @@ function build() {
       scroll-behavior: smooth;
       background: var(--bg);
       color: var(--ink);
+      overscroll-behavior-y: contain;
     }
 
     body {
@@ -3821,6 +3822,7 @@ function build() {
       font-family: var(--font-ui);
       background: var(--bg);
       color: var(--ink);
+      overscroll-behavior-y: contain;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
       transition: background-color 160ms ease-out, color 160ms ease-out;
@@ -4665,7 +4667,7 @@ function build() {
       border-top: none;
     }
 
-    /* Two-Stage Bottom Stop -> Auto Page-Turn Cue */
+    /* Two-Stage Top/Bottom Stop -> Auto Page-Turn Cue */
     .page-turn-cue {
       width: 100%;
       margin-top: 16px;
@@ -4680,9 +4682,18 @@ function build() {
       text-align: left;
       transition: border-color 180ms ease-out, background-color 180ms ease-out, color 180ms ease-out, transform 160ms ease-out;
     }
+    .page-turn-cue-top {
+      margin-top: 0;
+      margin-bottom: 22px;
+      padding: 10px 15px 9px;
+    }
     .reader-main > .page-turn-cue {
       max-width: 68ch;
       margin-top: 18px;
+    }
+    .reader-main > .page-turn-cue-top {
+      margin-top: 0;
+      margin-bottom: 24px;
     }
     .page-turn-cue:hover {
       border-color: var(--primary);
@@ -4705,6 +4716,9 @@ function build() {
       background: var(--accent-soft);
       color: var(--accent-ink);
       transform: translateY(-1px);
+    }
+    .page-turn-cue-top.is-charging {
+      transform: translateY(1px);
     }
     .page-turn-cue-row {
       display: flex;
@@ -4731,6 +4745,10 @@ function build() {
       color: var(--primary);
       white-space: nowrap;
       margin-left: auto;
+    }
+    .page-turn-cue-top .page-turn-cue-target {
+      margin-left: 0;
+      margin-right: auto;
     }
     .page-turn-cue.is-armed .page-turn-cue-target,
     .page-turn-cue.is-charging .page-turn-cue-target {
@@ -4764,8 +4782,16 @@ function build() {
       from { opacity: 0.72; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes pageTurnBack {
+      from { opacity: 0.72; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .reader-main.is-turning-in .chapter-article:not([hidden]) {
       animation: pageTurnIn 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .reader-main.is-turning-back .chapter-article:not([hidden]),
+    .cover-view.is-turning-back .book-sheet {
+      animation: pageTurnBack 220ms cubic-bezier(0.2, 0, 0, 1);
     }
 
     /* =========================================================================
@@ -5953,7 +5979,7 @@ function build() {
       </div>
 
       <div class="book-turn-cue-wrap">
-        <button type="button" class="page-turn-cue" data-page-turn-cue="cover" aria-live="polite">
+        <button type="button" class="page-turn-cue" data-page-turn-cue="cover" data-pt-dir="next" aria-live="polite">
           <span class="page-turn-cue-row">
             <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
             <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
@@ -5966,6 +5992,13 @@ function build() {
 
   <!-- VIEW 2: TABLE OF CONTENTS -->
   <section id="view-toc" class="toc-view" hidden>
+    <button type="button" class="page-turn-cue page-turn-cue-top" data-page-turn-cue="toc-prev" data-pt-dir="prev" aria-live="polite">
+      <span class="page-turn-cue-row">
+        <span class="page-turn-cue-target" data-pt-target>← 이전 · 표지</span>
+        <span class="page-turn-cue-status" data-pt-status>화면 맨 위에서 위로 한 번 더 올리면 이전 페이지로 돌아갑니다</span>
+      </span>
+      <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+    </button>
     <div class="toc-head">
       <div>
         <span class="mono-label accent-text">차례 · 총 17편 · ${totalSections}개 소절</span>
@@ -5997,7 +6030,7 @@ function build() {
           </button>
         </div>
       </nav>
-      <button type="button" class="page-turn-cue" data-page-turn-cue="toc" aria-live="polite">
+      <button type="button" class="page-turn-cue" data-page-turn-cue="toc" data-pt-dir="next" aria-live="polite">
         <span class="page-turn-cue-row">
           <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
           <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
@@ -6026,8 +6059,15 @@ function build() {
     </aside>
 
     <main id="reader-main" class="reader-main">
+      <button type="button" class="page-turn-cue page-turn-cue-top" data-page-turn-cue="reader-prev" data-pt-dir="prev" aria-live="polite" hidden>
+        <span class="page-turn-cue-row">
+          <span class="page-turn-cue-target" data-pt-target>← 이전</span>
+          <span class="page-turn-cue-status" data-pt-status>화면 맨 위에서 위로 한 번 더 올리면 이전 페이지로 돌아갑니다</span>
+        </span>
+        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+      </button>
       ${chaptersHtml}
-      <button type="button" class="page-turn-cue" data-page-turn-cue="reader" aria-live="polite" hidden>
+      <button type="button" class="page-turn-cue" data-page-turn-cue="reader" data-pt-dir="next" aria-live="polite" hidden>
         <span class="page-turn-cue-row">
           <span class="page-turn-cue-status" data-pt-status>화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다</span>
           <span class="page-turn-cue-target" data-pt-target>다음 편 →</span>
@@ -6096,6 +6136,23 @@ function build() {
             docEl.style.scrollBehavior = prev;
           } catch (_) {
             window.scrollTo(0, 0);
+          }
+        }
+      }
+
+      function scrollBottomInstant() {
+        const docEl = document.documentElement;
+        const maxY = Math.max(0, docEl.scrollHeight - window.innerHeight);
+        try {
+          window.scrollTo({ top: maxY, left: 0, behavior: "instant" });
+        } catch (_) {
+          try {
+            const prev = docEl.style.scrollBehavior;
+            docEl.style.scrollBehavior = "auto";
+            window.scrollTo(0, maxY);
+            docEl.style.scrollBehavior = prev;
+          } catch (_) {
+            window.scrollTo(0, maxY);
           }
         }
       }
@@ -6383,7 +6440,7 @@ function build() {
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
         renderPathRibbon();
-        resetPageTurnState(true);
+        resetPageTurnState(280);
         updateProgress();
       }
 
@@ -6440,7 +6497,7 @@ function build() {
         } else {
           scrollTopInstant();
         }
-        resetPageTurnState(true);
+        resetPageTurnState(280);
         updateProgress();
       }
 
@@ -6527,7 +6584,7 @@ function build() {
 
         const ptCueBtn = e.target.closest("[data-page-turn-cue]");
         if (ptCueBtn) {
-          commitPageTurn(true);
+          commitPageTurn(ptCueBtn.dataset.ptDir || "next", true);
           return;
         }
 
@@ -6755,12 +6812,21 @@ function build() {
           searchInput.focus();
           return;
         }
-        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-          const isDownKey =
-            e.key === "ArrowDown" ||
-            e.key === "PageDown" ||
-            (e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role")));
-          if (isDownKey && handleBottomKeyDown()) {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+          const isNeutralSpace =
+            e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role"));
+          if (!e.shiftKey) {
+            const isDownKey = e.key === "ArrowDown" || e.key === "PageDown" || isNeutralSpace;
+            if (isDownKey && handleEdgeKey("next")) {
+              e.preventDefault();
+              return;
+            }
+            const isUpKey = e.key === "ArrowUp" || e.key === "PageUp";
+            if (isUpKey && handleEdgeKey("prev")) {
+              e.preventDefault();
+              return;
+            }
+          } else if (isNeutralSpace && handleEdgeKey("prev")) {
             e.preventDefault();
             return;
           }
@@ -6777,7 +6843,7 @@ function build() {
       });
 
       // =========================================================================
-      // Two-Stage Bottom Stop -> Auto Page Turn (All Screens: Cover, TOC, Reader)
+      // Two-Stage Top & Bottom Stop -> Auto Page Turn (All Screens: Cover, TOC, Reader)
       // =========================================================================
       const PT_STOP_MIN_MS = 340;
       const PT_QUIET_GAP_MS = 180;
@@ -6786,46 +6852,83 @@ function build() {
       const PT_COOLDOWN_MS = 950;
 
       const pt = {
+        dir: null, // "next" | "prev" | null
         stage: "idle", // idle | stopping | armed | charging
-        bottomEnteredAt: 0,
+        enteredAt: 0,
         charge: 0,
         armTimer: null,
         decayTimer: null,
         turnTimer: null,
         cooldownUntil: 0,
         touchStartY: null,
-        touchArmedAtStart: false,
+        touchArmedDir: null,
         touchPullPx: 0,
+        lastScrollY: 0,
       };
 
-      function getNextTurnTarget() {
+      function getTurnTarget(dir) {
         if (state.view === "full") return null;
-        if (state.view === "cover" || state.view === "toc") {
-          const first = CHAPTERS[0];
-          return first ? { slug: first.slug, badge: first.badge, fullTitle: first.fullTitle } : null;
-        }
-        if (state.view === "reader") {
-          const ch = CHAPTERS.find((c) => c.slug === state.slug);
-          if (!ch) return null;
-          let nextSlug = ch.index < CHAPTERS.length - 1 ? CHAPTERS[ch.index + 1].slug : null;
-          if (state.activePathId) {
-            const pathObj = PATHS.find((p) => p.id === state.activePathId);
-            const pos = pathObj ? pathObj.slugs.indexOf(ch.slug) : -1;
-            if (pos !== -1) {
-              nextSlug = pos < pathObj.slugs.length - 1 ? pathObj.slugs[pos + 1] : null;
-            }
+        if (dir === "next") {
+          if (state.view === "cover" || state.view === "toc") {
+            const first = CHAPTERS[0];
+            return first ? { type: "chapter", slug: first.slug, badge: first.badge, fullTitle: first.fullTitle } : null;
           }
-          if (!nextSlug) return null;
-          const nextCh = CHAPTERS.find((c) => c.slug === nextSlug);
-          return nextCh ? { slug: nextCh.slug, badge: nextCh.badge, fullTitle: nextCh.fullTitle } : null;
+          if (state.view === "reader") {
+            const ch = CHAPTERS.find((c) => c.slug === state.slug);
+            if (!ch) return null;
+            let nextSlug = ch.index < CHAPTERS.length - 1 ? CHAPTERS[ch.index + 1].slug : null;
+            if (state.activePathId) {
+              const pathObj = PATHS.find((p) => p.id === state.activePathId);
+              const pos = pathObj ? pathObj.slugs.indexOf(ch.slug) : -1;
+              if (pos !== -1) {
+                nextSlug = pos < pathObj.slugs.length - 1 ? pathObj.slugs[pos + 1] : null;
+              }
+            }
+            if (!nextSlug) return null;
+            const nextCh = CHAPTERS.find((c) => c.slug === nextSlug);
+            return nextCh ? { type: "chapter", slug: nextCh.slug, badge: nextCh.badge, fullTitle: nextCh.fullTitle } : null;
+          }
+          return null;
+        }
+        if (dir === "prev") {
+          if (state.view === "cover") return null;
+          if (state.view === "toc") {
+            return { type: "view", view: "cover", badge: "표지", fullTitle: "표지" };
+          }
+          if (state.view === "reader") {
+            const ch = CHAPTERS.find((c) => c.slug === state.slug);
+            if (!ch) return null;
+            let prevSlug = ch.index > 0 ? CHAPTERS[ch.index - 1].slug : null;
+            if (state.activePathId) {
+              const pathObj = PATHS.find((p) => p.id === state.activePathId);
+              const pos = pathObj ? pathObj.slugs.indexOf(ch.slug) : -1;
+              if (pos !== -1) {
+                prevSlug = pos > 0 ? pathObj.slugs[pos - 1] : null;
+              }
+            }
+            if (!prevSlug) {
+              return { type: "view", view: "cover", badge: "표지", fullTitle: "표지" };
+            }
+            const prevCh = CHAPTERS.find((c) => c.slug === prevSlug);
+            return prevCh ? { type: "chapter", slug: prevCh.slug, badge: prevCh.badge, fullTitle: prevCh.fullTitle } : null;
+          }
+          return null;
         }
         return null;
       }
 
-      function getActiveTurnCue() {
-        if (state.view === "cover") return $('[data-page-turn-cue="cover"]');
-        if (state.view === "toc") return $('[data-page-turn-cue="toc"]');
-        if (state.view === "reader") return $('[data-page-turn-cue="reader"]');
+      function getTurnCue(dir) {
+        if (dir === "next") {
+          if (state.view === "cover") return $('[data-page-turn-cue="cover"]');
+          if (state.view === "toc") return $('[data-page-turn-cue="toc"]');
+          if (state.view === "reader") return $('[data-page-turn-cue="reader"]');
+          return null;
+        }
+        if (dir === "prev") {
+          if (state.view === "toc") return $('[data-page-turn-cue="toc-prev"]');
+          if (state.view === "reader") return $('[data-page-turn-cue="reader-prev"]');
+          return null;
+        }
         return null;
       }
 
@@ -6834,6 +6937,14 @@ function build() {
         const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
         if (maxScroll <= 4) return true;
         return window.scrollY >= maxScroll - tolerance;
+      }
+
+      function isAtPageTop(tolerance = 10) {
+        return window.scrollY <= tolerance;
+      }
+
+      function isAtEdge(dir, tolerance = 10) {
+        return dir === "prev" ? isAtPageTop(tolerance) : isAtPageBottom(tolerance);
       }
 
       function isPageTurnBlocked(eventTarget) {
@@ -6866,74 +6977,102 @@ function build() {
         if (pt.turnTimer) { clearTimeout(pt.turnTimer); pt.turnTimer = null; }
       }
 
-      function syncPageTurnCueUI(customStatus) {
-        const target = getNextTurnTarget();
-        const readerCue = $('[data-page-turn-cue="reader"]');
-        if (readerCue) readerCue.hidden = !(state.view === "reader" && Boolean(target));
-
-        const cue = getActiveTurnCue();
+      function syncSingleCue(dir, customStatus) {
+        const target = getTurnTarget(dir);
+        const cue = getTurnCue(dir);
         if (!cue) return;
         if (!target) {
           cue.hidden = true;
           return;
         }
         cue.hidden = false;
-        cue.classList.toggle("is-stopping", pt.stage === "stopping");
-        cue.classList.toggle("is-armed", pt.stage === "armed");
-        cue.classList.toggle("is-charging", pt.stage === "charging");
+        const isActiveDir = pt.dir === dir;
+        const stage = isActiveDir ? pt.stage : "idle";
+
+        cue.classList.toggle("is-stopping", stage === "stopping");
+        cue.classList.toggle("is-armed", stage === "armed");
+        cue.classList.toggle("is-charging", stage === "charging");
 
         const statusEl = cue.querySelector("[data-pt-status]");
         const targetEl = cue.querySelector("[data-pt-target]");
         const fillEl = cue.querySelector("[data-pt-fill]");
 
-        if (targetEl) targetEl.textContent = "다음 · " + target.badge + " →";
+        if (targetEl) {
+          targetEl.textContent = dir === "prev" ? "← 이전 · " + target.badge : "다음 · " + target.badge + " →";
+        }
 
         if (statusEl) {
-          if (customStatus) {
+          if (isActiveDir && customStatus) {
             statusEl.textContent = customStatus;
-          } else if (pt.stage === "stopping") {
-            statusEl.textContent = "화면 끝에 닿았습니다 · 잠깐 멈춘 뒤 한 번 더 내리면 넘어갑니다";
-          } else if (pt.stage === "armed") {
-            statusEl.textContent = "준비 완료 · 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
-          } else if (pt.stage === "charging") {
-            statusEl.textContent = "조금만 더 내리면 다음 페이지로 넘어갑니다";
+          } else if (dir === "prev") {
+            if (stage === "stopping") {
+              statusEl.textContent = "화면 맨 위에 닿았습니다 · 잠깐 멈춘 뒤 한 번 더 올리면 돌아갑니다";
+            } else if (stage === "armed") {
+              statusEl.textContent = "준비 완료 · 위로 한 번 더 올리면 이전 페이지로 돌아갑니다";
+            } else if (stage === "charging") {
+              statusEl.textContent = "조금만 더 올리면 이전 페이지로 돌아갑니다";
+            } else {
+              statusEl.textContent = "화면 맨 위에서 위로 한 번 더 올리면 이전 페이지로 돌아갑니다";
+            }
           } else {
-            statusEl.textContent = "화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
+            if (stage === "stopping") {
+              statusEl.textContent = "화면 끝에 닿았습니다 · 잠깐 멈춘 뒤 한 번 더 내리면 넘어갑니다";
+            } else if (stage === "armed") {
+              statusEl.textContent = "준비 완료 · 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
+            } else if (stage === "charging") {
+              statusEl.textContent = "조금만 더 내리면 다음 페이지로 넘어갑니다";
+            } else {
+              statusEl.textContent = "화면 끝에서 아래로 한 번 더 내리면 다음 페이지로 넘어갑니다";
+            }
           }
         }
 
         if (fillEl) {
-          const pct = pt.stage === "charging"
+          const pct = stage === "charging"
             ? Math.min(100, Math.max(12, Math.round((pt.charge / PT_CHARGE_THRESHOLD) * 100)))
-            : pt.stage === "armed"
+            : stage === "armed"
             ? 12
             : 0;
           fillEl.style.width = pct + "%";
         }
       }
 
-      function resetPageTurnState(withCooldown = false) {
+      function syncPageTurnCueUI(customStatus) {
+        const readerNextCue = $('[data-page-turn-cue="reader"]');
+        if (readerNextCue) readerNextCue.hidden = !(state.view === "reader" && Boolean(getTurnTarget("next")));
+        const readerPrevCue = $('[data-page-turn-cue="reader-prev"]');
+        if (readerPrevCue) readerPrevCue.hidden = !(state.view === "reader" && Boolean(getTurnTarget("prev")));
+
+        syncSingleCue("next", customStatus);
+        syncSingleCue("prev", customStatus);
+      }
+
+      function resetPageTurnState(cooldownMs = 0) {
         clearPageTurnTimers();
+        pt.dir = null;
         pt.stage = "idle";
         pt.charge = 0;
-        pt.bottomEnteredAt = 0;
+        pt.enteredAt = 0;
         pt.touchStartY = null;
-        pt.touchArmedAtStart = false;
+        pt.touchArmedDir = null;
         pt.touchPullPx = 0;
-        if (withCooldown) {
-          pt.cooldownUntil = Date.now() + PT_COOLDOWN_MS;
+        pt.lastScrollY = window.scrollY;
+        if (cooldownMs) {
+          const ms = typeof cooldownMs === "number" ? cooldownMs : PT_COOLDOWN_MS;
+          pt.cooldownUntil = Math.max(pt.cooldownUntil, Date.now() + ms);
         }
         syncPageTurnCueUI();
       }
 
       function scheduleArmFromStop() {
         if (pt.armTimer) clearTimeout(pt.armTimer);
-        const elapsed = Date.now() - pt.bottomEnteredAt;
+        const dir = pt.dir;
+        const elapsed = Date.now() - pt.enteredAt;
         const waitMs = Math.max(PT_QUIET_GAP_MS, PT_STOP_MIN_MS - elapsed);
         pt.armTimer = setTimeout(() => {
           pt.armTimer = null;
-          if (pt.stage !== "stopping") return;
-          if (!isAtPageBottom() || !getNextTurnTarget()) {
+          if (pt.stage !== "stopping" || pt.dir !== dir) return;
+          if (!isAtEdge(dir) || !getTurnTarget(dir)) {
             resetPageTurnState(false);
             return;
           }
@@ -6943,34 +7082,55 @@ function build() {
         }, waitMs);
       }
 
-      function enterBottomStop() {
-        if (!getNextTurnTarget()) return;
+      function enterEdgeStop(dir) {
+        if (!getTurnTarget(dir)) return;
+        clearPageTurnTimers();
+        pt.dir = dir;
         pt.stage = "stopping";
         pt.charge = 0;
-        pt.bottomEnteredAt = Date.now();
+        pt.enteredAt = Date.now();
         syncPageTurnCueUI();
         scheduleArmFromStop();
       }
 
-      function commitPageTurn(immediate = false) {
-        const target = getNextTurnTarget();
+      function commitPageTurn(dir, immediate = false) {
+        const target = getTurnTarget(dir);
         if (!target) return;
         clearPageTurnTimers();
         pt.cooldownUntil = Date.now() + PT_COOLDOWN_MS;
+        pt.dir = dir;
         pt.stage = "charging";
         pt.charge = PT_CHARGE_THRESHOLD;
-        syncPageTurnCueUI(target.badge + "(으)로 넘어갑니다…");
+        syncPageTurnCueUI(
+          dir === "prev" ? target.badge + "(으)로 돌아갑니다…" : target.badge + "(으)로 넘어갑니다…"
+        );
 
         const go = () => {
           pt.turnTimer = null;
+          pt.dir = null;
           pt.stage = "idle";
           pt.charge = 0;
-          openChapter(target.slug);
-          if (readerMain) {
-            readerMain.classList.remove("is-turning-in");
-            void readerMain.offsetWidth;
-            readerMain.classList.add("is-turning-in");
-            setTimeout(() => readerMain.classList.remove("is-turning-in"), 260);
+          const landAtBottom = dir === "prev" && !immediate;
+
+          if (target.type === "view") {
+            openView(target.view);
+          } else {
+            openChapter(target.slug);
+          }
+
+          if (landAtBottom) {
+            scrollBottomInstant();
+            pt.lastScrollY = window.scrollY;
+            updateProgress();
+          }
+
+          const animEl = target.type === "view" && target.view === "cover" ? viewCover : readerMain;
+          const animCls = dir === "prev" ? "is-turning-back" : "is-turning-in";
+          if (animEl) {
+            animEl.classList.remove("is-turning-in", "is-turning-back");
+            void animEl.offsetWidth;
+            animEl.classList.add(animCls);
+            setTimeout(() => animEl.classList.remove(animCls), 260);
           }
         };
 
@@ -6981,12 +7141,12 @@ function build() {
         }
       }
 
-      function handleBottomKeyDown() {
-        const target = getNextTurnTarget();
+      function handleEdgeKey(dir) {
+        const target = getTurnTarget(dir);
         if (!target || isPageTurnBlocked(document.activeElement)) return false;
-        if (!isAtPageBottom()) return false;
-        if (pt.stage === "idle") {
-          enterBottomStop();
+        if (!isAtEdge(dir)) return false;
+        if (pt.stage === "idle" || pt.dir !== dir) {
+          enterEdgeStop(dir);
           return true;
         }
         if (pt.stage === "stopping") {
@@ -6994,7 +7154,7 @@ function build() {
           return true;
         }
         if (pt.stage === "armed" || pt.stage === "charging") {
-          commitPageTurn(false);
+          commitPageTurn(dir, false);
           return true;
         }
         return false;
@@ -7002,49 +7162,51 @@ function build() {
 
       window.addEventListener("wheel", (e) => {
         if (e.ctrlKey || e.metaKey) return;
-        const target = getNextTurnTarget();
-        if (!target) return;
 
         // Normalize mouse-line / page wheel units into pixel-equivalent deltaY
         const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+        if (Math.abs(rawDy) < 1) return;
 
-        if (rawDy < -2) {
-          if (pt.stage !== "idle") resetPageTurnState(false);
-          return;
+        const dir = rawDy > 0 ? "next" : "prev";
+        const mag = Math.abs(rawDy);
+
+        if (pt.dir && pt.dir !== dir) {
+          resetPageTurnState(false);
         }
-        if (rawDy <= 0) return;
+
+        const target = getTurnTarget(dir);
+        if (!target) return;
         if (isPageTurnBlocked(e.target)) return;
-        if (!isAtPageBottom()) {
+        if (!isAtEdge(dir)) {
           if (pt.stage !== "idle") resetPageTurnState(false);
           return;
         }
 
-        // Stage 1: First arrival at bottom -> STOP once and absorb all inertia
-        if (pt.stage === "idle") {
-          enterBottomStop();
+        // Stage 1: First arrival / input at edge -> STOP once and absorb all inertia
+        if (pt.stage === "idle" || pt.dir !== dir) {
+          enterEdgeStop(dir);
           return;
         }
         if (pt.stage === "stopping") {
-          // Keep extending quiet-gap timer while inertia/rapid wheel continues
           scheduleArmFromStop();
           return;
         }
 
-        // Stage 2: Armed -> accumulate deliberate downward input to turn page
+        // Stage 2: Armed -> accumulate deliberate input in same direction to turn page
         if (pt.stage === "armed" || pt.stage === "charging") {
           pt.stage = "charging";
-          pt.charge += Math.min(rawDy, PT_CHARGE_THRESHOLD);
+          pt.charge += Math.min(mag, PT_CHARGE_THRESHOLD);
           syncPageTurnCueUI();
           if (pt.decayTimer) clearTimeout(pt.decayTimer);
 
           if (pt.charge >= PT_CHARGE_THRESHOLD) {
-            commitPageTurn(false);
+            commitPageTurn(dir, false);
             return;
           }
 
           pt.decayTimer = setTimeout(() => {
             pt.decayTimer = null;
-            if (pt.stage === "charging" && isAtPageBottom()) {
+            if (pt.stage === "charging" && pt.dir === dir && isAtEdge(dir)) {
               pt.stage = "armed";
               pt.charge = 0;
               syncPageTurnCueUI();
@@ -7055,60 +7217,95 @@ function build() {
 
       window.addEventListener("touchstart", (e) => {
         if (!e.touches || e.touches.length !== 1) return;
-        const target = getNextTurnTarget();
-        if (!target || isPageTurnBlocked(e.target)) {
+        if (isPageTurnBlocked(e.target)) {
           pt.touchStartY = null;
+          pt.touchArmedDir = null;
           return;
         }
         pt.touchStartY = e.touches[0].clientY;
         pt.touchPullPx = 0;
-        pt.touchArmedAtStart = pt.stage === "armed" && isAtPageBottom(14);
+        if (pt.stage === "armed" && pt.dir === "next" && isAtPageBottom(14) && getTurnTarget("next")) {
+          pt.touchArmedDir = "next";
+        } else if (pt.stage === "armed" && pt.dir === "prev" && isAtPageTop(14) && getTurnTarget("prev")) {
+          pt.touchArmedDir = "prev";
+        } else {
+          pt.touchArmedDir = null;
+        }
       }, { passive: true });
 
       window.addEventListener("touchmove", (e) => {
         if (pt.touchStartY === null || !e.touches || e.touches.length !== 1) return;
-        const dy = pt.touchStartY - e.touches[0].clientY; // positive = pulling up (scrolling down)
-        if (dy < -8) {
+        const pullUp = pt.touchStartY - e.touches[0].clientY; // positive = pulling up (next)
+        const pullDown = -pullUp; // positive = pulling down (prev)
+
+        if (!pt.touchArmedDir) {
+          // Track first pull intent at edge so touchend can arm cleanly
+          if (pullDown > 14 && isAtPageTop(14) && getTurnTarget("prev")) {
+            pt.touchPullPx = -pullDown; // negative sentinel for first top pull
+          } else if (pullUp > 14 && isAtPageBottom(14) && getTurnTarget("next")) {
+            pt.touchPullPx = pullUp;
+          }
+          return;
+        }
+
+        const dir = pt.touchArmedDir;
+        const delta = dir === "next" ? pullUp : pullDown;
+        if (delta < -8) {
           pt.touchPullPx = 0;
-          if (pt.stage === "charging") {
-            pt.stage = isAtPageBottom(14) ? "armed" : "idle";
+          if (pt.stage === "charging" && pt.dir === dir) {
+            pt.stage = isAtEdge(dir, 14) ? "armed" : "idle";
+            if (pt.stage === "idle") pt.dir = null;
             pt.charge = 0;
             syncPageTurnCueUI();
           }
           return;
         }
-        if (!pt.touchArmedAtStart || !isAtPageBottom(14) || isPageTurnBlocked(e.target)) return;
-        if (dy > 8) {
-          pt.touchPullPx = dy;
+        if (!isAtEdge(dir, 14) || isPageTurnBlocked(e.target)) return;
+        if (delta > 8) {
+          pt.touchPullPx = delta;
+          pt.dir = dir;
           pt.stage = "charging";
-          pt.charge = Math.min(PT_CHARGE_THRESHOLD, Math.round((dy / PT_TOUCH_PULL_PX) * PT_CHARGE_THRESHOLD));
-          syncPageTurnCueUI(
-            dy >= PT_TOUCH_PULL_PX
-              ? "손을 떼면 다음 페이지로 넘어갑니다"
-              : "위로 더 당기면 다음 페이지로 넘어갑니다"
-          );
+          pt.charge = Math.min(PT_CHARGE_THRESHOLD, Math.round((delta / PT_TOUCH_PULL_PX) * PT_CHARGE_THRESHOLD));
+          if (dir === "next") {
+            syncPageTurnCueUI(
+              delta >= PT_TOUCH_PULL_PX
+                ? "손을 떼면 다음 페이지로 넘어갑니다"
+                : "위로 더 당기면 다음 페이지로 넘어갑니다"
+            );
+          } else {
+            syncPageTurnCueUI(
+              delta >= PT_TOUCH_PULL_PX
+                ? "손을 떼면 이전 페이지로 돌아갑니다"
+                : "아래로 더 당기면 이전 페이지로 돌아갑니다"
+            );
+          }
         }
       }, { passive: true });
 
       window.addEventListener("touchend", () => {
         const pulled = pt.touchPullPx;
-        const wasArmed = pt.touchArmedAtStart;
+        const armedDir = pt.touchArmedDir;
         pt.touchStartY = null;
         pt.touchPullPx = 0;
-        pt.touchArmedAtStart = false;
+        pt.touchArmedDir = null;
 
-        if (wasArmed && pulled >= PT_TOUCH_PULL_PX && isAtPageBottom(14) && !isPageTurnBlocked(null)) {
-          commitPageTurn(true);
+        if (armedDir && pulled >= PT_TOUCH_PULL_PX && isAtEdge(armedDir, 14) && !isPageTurnBlocked(null)) {
+          commitPageTurn(armedDir, false);
           return;
         }
-        if (pt.stage === "charging") {
-          pt.stage = isAtPageBottom(14) ? "armed" : "idle";
+        if (pt.stage === "charging" && pt.dir) {
+          pt.stage = isAtEdge(pt.dir, 14) ? "armed" : "idle";
+          if (pt.stage === "idle") pt.dir = null;
           pt.charge = 0;
           syncPageTurnCueUI();
           return;
         }
-        if (isAtPageBottom(14) && pt.stage === "idle" && getNextTurnTarget() && Date.now() >= pt.cooldownUntil) {
-          enterBottomStop();
+        if (pt.stage === "idle" && Date.now() >= pt.cooldownUntil) {
+          if (pulled < -14 && isAtPageTop(14) && getTurnTarget("prev")) {
+            enterEdgeStop("prev");
+          } else if (pulled >= 0 && isAtPageBottom(14) && getTurnTarget("next")) {
+            enterEdgeStop("next");
+          }
         }
       }, { passive: true });
 
@@ -7128,14 +7325,22 @@ function build() {
           fbState.scrollSelTimer = setTimeout(checkSelectionAndShowBar, 180);
         }
 
-        // Track bottom arrival / departure for two-stage page turn
-        if (Date.now() >= pt.cooldownUntil && getNextTurnTarget()) {
+        const prevY = pt.lastScrollY;
+        const curY = window.scrollY;
+        pt.lastScrollY = curY;
+
+        // Track top & bottom arrival / departure for two-stage page turn
+        if (Date.now() >= pt.cooldownUntil) {
           const docEl = document.documentElement;
           const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
           if (maxScroll > 4) {
-            if (window.scrollY >= maxScroll - 8) {
-              if (pt.stage === "idle") enterBottomStop();
-            } else if (window.scrollY < maxScroll - 24 && pt.stage !== "idle") {
+            if (curY >= maxScroll - 8 && curY > prevY && getTurnTarget("next")) {
+              if (pt.stage === "idle") enterEdgeStop("next");
+            } else if (curY <= 8 && curY < prevY && getTurnTarget("prev")) {
+              if (pt.stage === "idle") enterEdgeStop("prev");
+            } else if (pt.dir === "next" && curY < maxScroll - 24) {
+              resetPageTurnState(false);
+            } else if (pt.dir === "prev" && curY > 24) {
               resetPageTurnState(false);
             }
           }
