@@ -189,7 +189,7 @@ export const DIAGRAMS = {
   },
 
   "attack-loop-deadsix": {
-    label: "그림 03 · Ver 1.0 → Ver 2.0 공격 구조 대격변",
+    label: "그림 03 · Ver 1.0 → Ver 2.0 공격 규칙 변경",
     title: "공격 카드 교착('니가와')을 깬 무료 사격 + 공격 후 1칸 전진",
     caption: "Ver 1.0에서는 20장 중 3장뿐인 공격 카드가 안 잡히면 꼬리를 잡아도 못 쐈다. Ver 2.0은 위치 조건만 맞으면 무료로 쏘게 바꾸되, 사격 직후 1칸 전진(관성 이동) 규칙을 걸어 무한 사격을 막고 꼬리 물기 리듬을 살렸다.",
     svg: `<svg viewBox="0 0 760 286" role="img" aria-label="Ver 1.0 공격 카드 교착과 Ver 2.0 무료 사격 및 공격 후 1칸 전진 구조 비교" xmlns="http://www.w3.org/2000/svg">

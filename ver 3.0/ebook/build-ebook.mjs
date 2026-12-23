@@ -51,8 +51,8 @@ const PARTS = [
     id: "part-2",
     code: "PART 02",
     short: "2부",
-    title: "2부. 피드백과 고증, 그리고 디자인의 벽",
-    lead: "로그 없는 피드백의 기준을 세우고, 제1차 세계대전 항공 고증을 15분 규칙으로 다듬으며, 첫 디자인 협업의 벽에 맞선 시간.",
+    title: "2부. 피드백, 고증, 디자인",
+    lead: "로그 없이 피드백을 거르는 기준을 세우고, 제1차 세계대전 항공 고증을 규칙으로 다듬으며, 첫 디자인 협업에서 부딪힌 시행착오를 정리했다.",
     rangeLabel: "기록 04 — 기록 06 · 3편",
     chapters: ["04-ch04.md", "05-ch05.md", "06-ch06.md"],
     dividerBefore: "04-ch04.md",
@@ -62,7 +62,7 @@ const PARTS = [
     code: "PART 03",
     short: "3부",
     title: "3부. 공장 발주에서 파주슈필까지",
-    lead: "해외 공장 견적과 인쇄 규격의 벽, 공모전 수상과 DMC역의 첫 계약, 파주슈필 현장에서 완성품을 마주하기까지의 1년.",
+    lead: "해외 공장 견적과 인쇄 규격 확인, 공모전 수상과 DMC역 계약, 파주슈필 출시 현장까지 이어진 1년의 기록.",
     rangeLabel: "기록 07 — 기록 11 · 5편",
     chapters: ["07-ch07.md", "08-ch08.md", "09-ch09.md", "10-ch10.md", "11-ch11.md"],
     dividerBefore: "07-ch07.md",
@@ -71,8 +71,8 @@ const PARTS = [
     id: "part-4",
     code: "PART 04",
     short: "4부",
-    title: "4부. 다섯 나라의 테이블, 그리고 다시 선 무대",
-    lead: "슈필 에센 출품과 5개 언어 글로벌 출시, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 실전 문답.",
+    title: "4부. 5개 언어 출시에서 다음 판까지",
+    lead: "슈필 에센 출품과 5개 언어 출시, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 규칙 문답.",
     rangeLabel: "기록 12 — 기록 14 + 에필로그 · 부록 · 5편",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
     dividerBefore: "12-ch12.md",
@@ -84,7 +84,7 @@ const READER_PATHS = [
     id: "quick",
     code: "코스 01 · 5편",
     title: "바쁘면 이 다섯 편부터",
-    desc: "바닥의 첫 격자부터 시연, 계약, 파주슈필 출시까지 핵심 전환점 훑기",
+    desc: "첫 프로토타입부터 시연, 계약, 파주슈필 출시까지 큰 흐름만 빠르게 읽기",
     slugs: ["00-prologue", "01-ch01", "03-ch03", "09-ch09", "11-ch11"],
   },
   {
@@ -98,14 +98,14 @@ const READER_PATHS = [
     id: "dev",
     code: "코스 03 · 5편",
     title: "디지털 게임 개발자라면",
-    desc: "로그와 엔진이 사라진 자리, 피드백 선별, 고증과 AI 시대 핵심경험",
+    desc: "로그와 엔진 없는 테스트, 피드백 정리, 고증과 AI 시대 기획 이야기",
     slugs: ["00-prologue", "04-ch04", "05-ch05", "13-ch13", "99-epilogue"],
   },
   {
     id: "indie",
     code: "코스 04 · 5편",
     title: "1인 독립 제작자라면",
-    desc: "협업의 벽, CMYK 출력 가이드, 출시 현장의 거리, 작가 페어 운영까지",
+    desc: "디자인 협업 시행착오, 인쇄 출력 가이드, 파주슈필 현장과 페어 운영까지",
     slugs: ["06-ch06", "07-ch07", "10-ch10", "11-ch11", "14-ch14"],
   },
 ];
@@ -887,8 +887,8 @@ function build() {
       <section class="book-section cover-editions" aria-label="언어별 박스 앞면">
         <div class="cover-section-head">
           <span class="cover-kicker-label" data-pid="cover-p13" data-sec="언어별 박스 앞면">언어별 박스 앞면</span>
-          <h2 class="cover-section-title" data-pid="cover-p17" data-sec="언어별 박스 앞면">다섯 나라의 테이블에 오른 상자</h2>
-          <p class="cover-section-sub" data-pid="cover-p18" data-sec="언어별 박스 앞면">한국어판을 시작으로 미국·러시아·체코·헝가리까지, 언어마다 한정 파일럿 카드 2종씩을 담아 출시한 정식판입니다.</p>
+          <h2 class="cover-section-title" data-pid="cover-p17" data-sec="언어별 박스 앞면">5개 언어로 나온 정식판</h2>
+          <p class="cover-section-sub" data-pid="cover-p18" data-sec="언어별 박스 앞면">한국어·영어·러시아어·체코어·헝가리어 5종. 언어마다 한정 파일럿 카드 2종이 함께 들어갑니다.</p>
         </div>
         <div class="cover-ed-grid">${edCards}</div>
         <p class="cover-plate-credit">이미지 출처: Korea Boardgames · Arcane Wonders · Board Zeppelin · Old Dawg · REGIO Játék 공식 제품 페이지</p>
@@ -3684,12 +3684,12 @@ function build() {
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="게임 기획자, 보드게임을 출시하다">
   <meta property="og:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta property="og:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 글로벌 출시. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
+  <meta property="og:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 출시. 15년 차 게임 기획자가 A4 용지와 파워포인트로 시작해 출시까지 끝낸 〈도그파이트: 1917〉 제작기.">
   <meta property="og:url" content="https://kongsol-83.github.io/E-Book/">
   ${HIDE_RETAIL ? "" : '<meta property="og:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <meta name="twitter:card" content="${HIDE_RETAIL ? "summary" : "summary_large_image"}">
   <meta name="twitter:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta name="twitter:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 글로벌 출시. 엔진도 패치도 없는 테이블 위에서 15년 차 게임 기획자가 완주한 〈도그파이트: 1917〉 현장 제작기.">
+  <meta name="twitter:description" content="공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 출시. 15년 차 게임 기획자가 A4 용지와 파워포인트로 시작해 출시까지 끝낸 〈도그파이트: 1917〉 제작기.">
   ${HIDE_RETAIL ? "" : '<meta name="twitter:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <link rel="canonical" href="https://kongsol-83.github.io/E-Book/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpolygon points='32,9 51,20 51,44 32,55 13,44 13,20' fill='none' stroke='%23D94E34' stroke-width='3'/%3E%3Cpath d='M32 18 L45 36 L35 34 L32 45 L29 34 L19 36 Z' fill='%23FAF9F7'/%3E%3C/svg%3E">
@@ -5792,12 +5792,12 @@ function build() {
 
           <div class="cover-divider" aria-hidden="true"></div>
 
-          <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">엔진도 패치도 없는 테이블 위에서 완주한 〈도그파이트: 1917〉 제작기</p>
+          <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">엔진도 패치도 없이 끝까지 만든 〈도그파이트: 1917〉 제작기</p>
 
           <p class="cover-byline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
 
           <aside class="cover-obi" aria-label="책 띠지">
-            <p class="cover-obi-head" data-pid="cover-p04-head" data-sec="표지 띠지">A4 용지와 파워포인트로 만든 첫 보드게임의 성적표</p>
+            <p class="cover-obi-head" data-pid="cover-p04-head" data-sec="표지 띠지">A4 용지와 파워포인트로 시작한 첫 보드게임</p>
             <p class="cover-obi-facts" data-pid="cover-p04" data-sec="표지 띠지"><span class="cover-obi-line">코리아보드게임즈 공모전 우수작 · 미팅 10분 계약 · 출시 보름 만에 월간 판매율&nbsp;3위</span><span class="cover-obi-line">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리 5개 언어 출시</span></p>
           </aside>
 
@@ -5820,9 +5820,9 @@ function build() {
           <div class="cover-back-grid">
             <div>
               <span class="cover-kicker-label">책 소개</span>
-              <h2 class="cover-section-title" data-pid="cover-p15-head" data-sec="책 소개">깔끔한 성공담에 늘 빠져 있던 중간 과정의 기록</h2>
-              <p class="cover-intro-p" data-pid="cover-p15" data-sec="책 소개">파워포인트와 A4 용지로 시작한 첫 보드게임이 국내 최대 출판사 공모전 우수작, 월간 판매율 3위, 독일 슈필 에센 출품, 5개 언어 글로벌 출시로 이어지기까지의 2년 반. 결과만 모아 놓으면 그럴듯해 보이지만, 정작 창작자에게 절실한 건 그사이의 막막한 판단들이다.</p>
-              <p class="cover-intro-p" data-pid="cover-p16" data-sec="책 소개">보드게임 창작을 꿈꾸는 사람에게도, 큰 팀 안에서 자기 게임을 끝까지 만들어 보고 싶은 디지털 개발자에게도 이 책은 원론서가 아닌 현장 기록이다. A4 용지 위에서 규칙이 무너지는 순간부터 해외 공장 견적과 3mm 재단선, 10분 계약과 5개국 출시까지, 엔진과 패치가 사라진 자리에서 ‘재미의 본질’을 검산한 전 과정을 담았다.</p>
+              <h2 class="cover-section-title" data-pid="cover-p15-head" data-sec="책 소개">결과만 남는 이야기 대신, 만든 과정을 그대로 적었습니다</h2>
+              <p class="cover-intro-p" data-pid="cover-p15" data-sec="책 소개">파워포인트와 A4 용지로 시작한 첫 보드게임이 공모전 우수작, 월간 판매율 3위, 독일 슈필 에센 출품, 5개 언어 출시로 이어지기까지 2년 반이 걸렸습니다. 결과만 나열하면 그럴듯해 보이지만, 실제로 만들면서 제일 막막했던 건 그사이의 사소한 판단들이었습니다.</p>
+              <p class="cover-intro-p" data-pid="cover-p16" data-sec="책 소개">종이 위에서 규칙이 꼬이던 첫 테스트부터 해외 공장 견적과 3mm 재단선, 10분 만에 끝난 계약 미팅과 5개 언어 출시까지 겪은 일을 순서대로 정리했습니다. 보드게임을 직접 만들어 보려는 분이나, 자기 이름으로 된 게임을 끝까지 완성해 보고 싶은 개발자분들이 참고할 수 있는 작업 기록입니다.</p>
             </div>
 
             <div>
@@ -5867,7 +5867,7 @@ function build() {
             </div>
             <div class="cover-flap-bio">
               <p data-pid="cover-p14" data-sec="지은이 소개">디지털 게임 업계에서 15년째 밥을 먹고 있는 게임 기획자이자 한국보드게임작가협회(KTDA) 정회원 보드게임 작가. 대구의 액션 게임 명가 K사에서 기획 팀장을 맡았고, 이른바 3N 가운데 두 N사를 거치며 전투와 코어 시스템을 다듬었다. 전 세계에 치킨을 돌린 배틀로얄 P사에서 콘솔 기획 파트장을 지냈으며, 이후 또 다른 K사에서 AI 게임디자인 팀장을 거쳐 현재 크리에이티브 디렉터로 일하고 있다.</p>
-              <p data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 한국을 포함한 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 활동하며, 플랫폼이 달라져도 변하지 않는 ‘핵심 경험’의 설계를 탐구하고 있다.</p>
+              <p data-pid="cover-p19" data-sec="지은이 소개">퇴근 뒤 파워포인트와 A4 용지로 만든 첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 한국을 포함한 5개 언어로 정식 출시했다. 서울보드게임페어 운영진으로도 참여하며 보드게임과 디지털 게임을 오가고 있다.</p>
             </div>
           </div>
         </section>
@@ -5925,7 +5925,7 @@ function build() {
         <h1 class="toc-h1">차례</h1>
         <p class="toc-intro">
           2023년 9월 A4 용지에서 시작해 SETEC 작가존 시연, 해외 공장 견적, 공모전 수상, 파주슈필 출시,
-          5개 언어 글로벌 출시와 강연장, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
+          5개 언어 출시와 강연, 600여 명이 모인 서울보드게임페어, BGG 실전 FAQ까지 이어진 전체 제작 기록입니다.
         </p>
       </div>
       <div class="mono-label muted-text">
