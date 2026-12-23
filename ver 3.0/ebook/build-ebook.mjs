@@ -5983,7 +5983,7 @@ function build() {
                   <span class="cover-bio-roles">
                     <span><span class="cover-bio-proj">Project BIRINGAM</span><span class="cover-bio-role">코어 게임디자인 팀장</span></span>
                     <span><span class="cover-bio-proj">Project Big</span><span class="cover-bio-role">시니어 게임 디자이너</span></span>
-                    <span><span class="cover-bio-role">AI 게임디자인 어드바이저</span></span>
+                    <span><span class="cover-bio-proj">AI Div.</span><span class="cover-bio-role">AI 게임디자인 어드바이저</span></span>
                   </span>
                 </li>
                 <li>
