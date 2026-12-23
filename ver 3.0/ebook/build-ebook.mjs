@@ -405,7 +405,7 @@ function parseChapter(fileName, globalIndex) {
       if (i < bodyLines.length && bodyLines[i].trim() === ":::") i++;
       if (coldParas.length) {
         const prevSec = currentSecTitle;
-        currentSecTitle = label ? `콜드오픈 · ${label}` : "콜드오픈";
+        currentSecTitle = label || "들어가며";
         const innerHtml = coldParas
           .map((p) => {
             plainChunks.push(p);
@@ -414,7 +414,7 @@ function parseChapter(fileName, globalIndex) {
           .join("");
         currentSecTitle = prevSec;
         const headHtml = label
-          ? `<div class="coldopen-head"><span class="coldopen-stamp mono-label">${escapeHtml(label)}</span><span class="coldopen-rule" aria-hidden="true"></span></div>`
+          ? `<div class="coldopen-head"><span class="coldopen-stamp">${escapeHtml(label)}</span><span class="coldopen-rule" aria-hidden="true"></span></div>`
           : "";
         htmlBlocks.push(
           `<aside class="coldopen-stage" aria-label="도입 장면">${headHtml}<div class="coldopen-body">${innerHtml}</div></aside>` +
@@ -5431,10 +5431,11 @@ function build() {
       margin-bottom: 14px;
     }
     .coldopen-stamp {
-      font-size: 11px;
-      letter-spacing: 0.14em;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      letter-spacing: 0.08em;
       color: var(--accent-ink);
-      font-weight: 700;
+      font-weight: 600;
     }
     .coldopen-rule {
       flex: 1;
