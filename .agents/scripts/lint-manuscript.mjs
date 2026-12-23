@@ -125,6 +125,7 @@ function extractBodyParagraphs(content) {
   const paragraphs = [];
   let current = [];
   let startLine = 1;
+  let inDirective = false;
 
   const flush = () => {
     if (!current.length) return;
@@ -133,6 +134,8 @@ function extractBodyParagraphs(content) {
       text &&
       !text.startsWith("#") &&
       !text.startsWith(">") &&
+      !text.startsWith("![") &&
+      !text.startsWith(":::") &&
       !/^\[\^[^\]]+\]:/u.test(text) &&
       !/^[-*+]\s/u.test(text) &&
       !/^---+$/.test(text)
@@ -144,9 +147,18 @@ function extractBodyParagraphs(content) {
 
   lines.forEach((rawLine, idx) => {
     const line = rawLine.trim();
+    if (line.startsWith(":::compare")) {
+      flush();
+      inDirective = true;
+      return;
+    }
+    if (inDirective) {
+      if (line === ":::") inDirective = false;
+      return;
+    }
     if (!line) {
       flush();
-    } else if (/^(?:#|>|\[\^[^\]]+\]:|---+$)/u.test(line)) {
+    } else if (/^(?:#|>|!\[|:::|\[\^[^\]]+\]:|---+$)/u.test(line)) {
       flush();
     } else {
       if (!current.length) startLine = idx + 1;
@@ -356,7 +368,7 @@ export function analyzeFile(filePath, content) {
     });
   }
 
-  // 2j. 공솔 코스프레 과밀 방지 (v8: 자연스러운 '근데/결국/~더라' 에세이 호흡은 허용하되 기계적 도배만 방지)
+  // 2j. 공솔 코스프레 및 올드 수필 어미 과밀 방지 (v9 중간 강도: '~더라/~것 같다'는 절반 보존, 교훈/사설 어미는 엄격 차단)
   const geundeCount = (bodyOnly.match(/(?<![가-힣])근데(?![가-힣])/gu) || []).length;
   const gyeolgukCount = (bodyOnly.match(/(?<![가-힣])결국(?![가-힣])/gu) || []).length;
   const minmangCount = (bodyOnly.match(/민망/gu) || []).length;
@@ -370,8 +382,8 @@ export function analyzeFile(filePath, content) {
   if (minmangCount > 2) {
     signals.push({ id: "cosplay-minmang", message: `'민망' 감정 이름표 반복 (${minmangCount}회 — 장당 2회 이하, 행동·장면 묘사 병행)` });
   }
-  if (doraCount > 5) {
-    signals.push({ id: "over-colloquial-dora", message: `'~더라.' 회상 구어 과밀 (${doraCount}회 — 장당 5회 이하로 절제)` });
+  if (doraCount > 3) {
+    signals.push({ id: "over-colloquial-dora", message: `'~더라.' 회상 구어 과밀 (${doraCount}회 — v9 중간 강도 기준 장당 2~3회 이하로 절제)` });
   }
 
   // 2k. v8 제작기·에세이 호흡 및 종결어미 균형 진단 (억지 현장중계형 '~한다/~난다' 방지 + 자연스러운 회고/에세이 호흡 보호)
@@ -439,22 +451,39 @@ export function analyzeFile(filePath, content) {
   if (sentences.length >= 20 && ieotPct > 25) {
     signals.push({ id: "ending-ieot", message: `'~이었다/였다' 명사형 종결 과다 (${ieotPct}% — 권장 25% 이하)` });
   }
-  if (sentences.length >= 20 && pastTotalPct > 85) {
-    signals.push({ id: "ending-monotone", message: `과거 평서어미(~이었다/~했다/~었다) 극단 편중 (${pastTotalPct}% — 회고·추측·성찰 어미 혼합 권장, 85% 이하)` });
+  if (sentences.length >= 20 && pastTotalPct > 90) {
+    signals.push({ id: "ending-monotone", message: `과거 평서어미(~이었다/~했다/~었다) 극단 편중 (${pastTotalPct}% — 권장 90% 이하)` });
   }
   if (sameRun4 > 0) {
     signals.push({ id: "ending-run4", message: `동일 문단 내 동일 종결어미 4연타 ${sameRun4}회 감지 — 문장 연결·어미 변주 권장` });
   }
-  if (!isFaqAppendix && sentences.length >= 20 && clippedPresentPct > 8) {
+  if (!isFaqAppendix && sentences.length >= 20 && clippedPresentPct > 10) {
     signals.push({
-      id: "v8-clipped-present",
-      message: `딱딱한 현재동사 종결(~한다/~난다/~된다 등) 과다 (${clippedPresentPct}%, ${clippedPresentCount}문장 — 자연스러운 과거 회고·에세이 호흡으로 전환, 8% 이하 권장)`,
+      id: "v9-clipped-present",
+      message: `딱딱한 현재동사 종결(~한다/~난다/~된다 등) 과다 (${clippedPresentPct}%, ${clippedPresentCount}문장 — v7 기사문 회귀 방지, 10% 이하 권장)`,
     });
   }
-  if (!isFaqAppendix && sentences.length >= 20 && essayEndingPct < 12) {
+  // v9 중간 강도(A2) 올드 수필·교훈 어미 게이트
+  const preachyRe = /(?:지\s*않은가|지\s*않겠는가|(?:법|마련|노릇)이(?:다|었다))/gu;
+  for (const hit of matchLines(bodyOnly.replace(/“[^”]*”|"[^"]*"/gu, " "), preachyRe)) {
     signals.push({
-      id: "v8-dry-essay-voice",
-      message: `제작기·에세이 성찰 어미(~것 같다/~듯했다/~했었다/~텐데/~니까/~지 않은가/~더라 등) 부족 (${essayEndingPct}%, ${essayEndingCount}문장 — 12% 이상 확보 권장)`,
+      id: "v9-preachy-ending",
+      message: "v9 차단 올드 수필·교훈 어미(~지 않은가/~법이다/~마련이다/~노릇이다) 검출",
+      ...hit,
+    });
+  }
+  const malIdaCount = (proseText.replace(/“[^”]*”|"[^"]*"/gu, " ").match(/말이(?:다|었다)[.!?]/gu) || []).length;
+  const semCount = (proseText.replace(/“[^”]*”|"[^"]*"/gu, " ").match(/셈이(?:다|었다)[.!?]/gu) || []).length;
+  if (malIdaCount > 1) {
+    signals.push({ id: "v9-old-malida", message: `'~말이다.' 종결 과밀 (${malIdaCount}회 — v9 장당 1회 이하 권장)` });
+  }
+  if (semCount > 1) {
+    signals.push({ id: "v9-old-sem", message: `'~셈이다/셈이었다' 종결 과밀 (${semCount}회 — v9 장당 1회 이하 권장)` });
+  }
+  if (!isFaqAppendix && sentences.length >= 20 && essayEndingPct > 13) {
+    signals.push({
+      id: "v9-old-essay-overuse",
+      message: `올드 수필·회고 어미 밀도 과다 (${essayEndingPct}%, ${essayEndingCount}문장 — v9 중간 강도 6~11% 대역 권장)`,
     });
   }
 
@@ -493,13 +522,23 @@ export function analyzeFile(filePath, content) {
     }
     curPara = [];
   };
+  let inDirSec = false;
   rawLines.forEach((rawLine, idx) => {
     const trimmed = rawLine.trim();
+    if (trimmed.startsWith(":::compare")) {
+      pushSecPara();
+      inDirSec = true;
+      return;
+    }
+    if (inDirSec) {
+      if (trimmed === ":::") inDirSec = false;
+      return;
+    }
     if (/^##\s+/u.test(trimmed)) {
       pushSecPara();
       if (curSec.paras.length) h2Sections.push(curSec);
       curSec = { title: trimmed.replace(/^##\s+/u, ""), paras: [] };
-    } else if (!trimmed || /^(?:#|>|---+$)/u.test(trimmed)) {
+    } else if (!trimmed || /^(?:#|>|!\[|:::|---+$)/u.test(trimmed)) {
       pushSecPara();
     } else {
       if (!curPara.length) curParaLine = idx + 1;
@@ -552,18 +591,18 @@ export function analyzeFile(filePath, content) {
   }
 
   const explainEndingCount = (proseNoQuotes.match(/(?:니까|거든)[.!?]/gu) || []).length;
-  if (explainEndingCount > 12) {
+  if (explainEndingCount > 2) {
     signals.push({
       id: "ai-crutch-explain",
-      message: `설명 종결(~니까./~거든.) 과밀 (${explainEndingCount}회 — 장당 12회 이하로 절제 권장)`,
+      message: `설명 종결(~니까./~거든.) 과밀 (${explainEndingCount}회 — v9 장당 2회 이하로 절제)`,
     });
   }
 
   const hedgeCloserCount = (proseNoQuotes.match(/(?:것 같다|것 같았다|편이다|편이었다|셈이다|셈이었다|노릇이다|기억이 난다|기억난다)[.!?]/gu) || []).length;
-  if (hedgeCloserCount > 15) {
+  if (hedgeCloserCount > 6) {
     signals.push({
       id: "ai-crutch-hedge",
-      message: `유보 마감(~것 같다/~셈이다 등) 과밀 (${hedgeCloserCount}회 — 장당 15회 이하 권장)`,
+      message: `유보 마감(~것 같다/~셈이다 등) 과밀 (${hedgeCloserCount}회 — v9 장당 6회 이하 권장)`,
     });
   }
 

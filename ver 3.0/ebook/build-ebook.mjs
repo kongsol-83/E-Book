@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 〈게임 기획자, 보드게임으로 출시하다〉 — 상용 디지털 단행본(Self-contained HTML E-Book) 빌더
+ * 〈게임 기획자, 보드게임을 출시하다〉 — 상용 디지털 단행본(Self-contained HTML E-Book) 빌더
  *
  * Modern Editorial Magazine Sans-Serif (Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글,
  * Light / Sepia / Dark, PDF 인쇄) 디자인 시스템으로 `ver 3.0/manuscript/*.md` 전권 17편을
@@ -8,21 +8,27 @@
  *
  * 사용법:
  *   node "ver 3.0/ebook/build-ebook.mjs"
+ *   EBOOK_HIDE_RETAIL=1 node "ver 3.0/ebook/build-ebook.mjs"   # 리테일(코보게판) 비교 컷 제외 빌드
  */
 
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { DIAGRAMS } from "./diagrams.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_30 = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(ROOT_30, "..");
 const MANUSCRIPT_DIR = path.join(ROOT_30, "manuscript");
+const PATCH_NOTES_PATH = path.join(ROOT_30, "PATCH-NOTES.md");
+const ASSETS_DIR = path.join(__dirname, "assets");
 const OUT_HTML = path.join(__dirname, "index.html");
 const DOCS_DIR = path.join(REPO_ROOT, "docs");
+const DOCS_ASSETS_DIR = path.join(DOCS_DIR, "assets");
 const DOCS_HTML = path.join(DOCS_DIR, "index.html");
 const DOCS_NOJEKYLL = path.join(DOCS_DIR, ".nojekyll");
+const HIDE_RETAIL = process.env.EBOOK_HIDE_RETAIL === "1";
 
 // Google Apps Script 웹 앱 배포 URL (ver 3.0/ebook/feedback-apps-script.gs 배포 후 입력)
 const FEEDBACK_ENDPOINT =
@@ -123,6 +129,109 @@ function splitLabelAndTitle(h1Text) {
   const m = h1Text.match(/^(프롤로그|에필로그|부록|기록\s*\d+)\.\s*(.+)$/);
   if (m) return { badge: m[1], shortTitle: m[2].trim(), fullTitle: h1Text.trim() };
   return { badge: "", shortTitle: h1Text.trim(), fullTitle: h1Text.trim() };
+}
+
+function normalizeAssetPath(rawPath) {
+  let clean = rawPath.trim().replace(/\\/g, "/");
+  clean = clean.replace(/^\.\.\/ebook\//, "");
+  clean = clean.replace(/^\.\//, "");
+  return clean;
+}
+
+function isRetailAsset(relPath) {
+  return /(^|\/)retail-/i.test(relPath);
+}
+
+function verifyAssetExists(relPath, slug) {
+  const absPath = path.join(__dirname, relPath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Missing visual asset "${relPath}" referenced in ${slug} (expected at ${absPath})`);
+  }
+}
+
+function renderFigureBlock(caption, rawPath, fnDefs, slug) {
+  const rel = normalizeAssetPath(rawPath);
+  if (HIDE_RETAIL && isRetailAsset(rel)) return "";
+  verifyAssetExists(rel, slug);
+  const altText = caption.replace(/\[\^[a-zA-Z0-9_-]+\]/g, "").replace(/\*\*|\*|`/g, "").trim();
+  const capHtml = caption ? `<figcaption class="figure-caption">${renderInline(caption, fnDefs, slug)}</figcaption>` : "";
+  return (
+    `<figure class="editorial-figure">` +
+    `<div class="figure-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(rel)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="이미지 확대 보기: ${escapeHtml(altText)}">` +
+    `<img src="${escapeHtml(rel)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
+    `<span class="figure-zoom-badge mono-label" aria-hidden="true">확대</span>` +
+    `</div>` +
+    `${capHtml}` +
+    `</figure>`
+  );
+}
+
+function renderDiagramBlock(diagramId, customCaption, fnDefs, slug) {
+  const diag = DIAGRAMS[diagramId];
+  if (!diag) {
+    throw new Error(`Unknown inline diagram "${diagramId}" referenced in ${slug}`);
+  }
+  const captionText = customCaption && customCaption.trim() ? customCaption.trim() : diag.caption;
+  return (
+    `<figure class="editorial-diagram" data-diagram-id="${escapeHtml(diagramId)}">` +
+    `<div class="diagram-head">` +
+    `<span class="mono-label accent-text">${escapeHtml(diag.label)}</span>` +
+    `<span class="diagram-title">${escapeHtml(diag.title)}</span>` +
+    `</div>` +
+    `<div class="diagram-stage">${diag.svg}</div>` +
+    `<figcaption class="figure-caption">${renderInline(captionText, fnDefs, slug)}</figcaption>` +
+    `</figure>`
+  );
+}
+
+function renderCompareBlock(title, items, caption, fnDefs, slug) {
+  const visibleItems = items
+    .map((item) => {
+      const rel = normalizeAssetPath(item.path);
+      return { ...item, rel, retail: isRetailAsset(rel) };
+    })
+    .filter((item) => !(HIDE_RETAIL && item.retail));
+
+  if (visibleItems.length === 0) return "";
+
+  for (const item of visibleItems) {
+    verifyAssetExists(item.rel, slug);
+  }
+
+  // If retail side was hidden leaving a single image, render cleanly as a standard editorial figure
+  if (visibleItems.length === 1) {
+    const only = visibleItems[0];
+    const singleCap = caption || `${only.label}${title ? ` — ${title}` : ""}`;
+    return renderFigureBlock(singleCap, only.rel, fnDefs, slug);
+  }
+
+  const headHtml = title
+    ? `<div class="compare-head"><span class="mono-label accent-text">BEFORE / AFTER</span><span class="compare-title">${escapeHtml(title)}</span></div>`
+    : `<div class="compare-head"><span class="mono-label accent-text">BEFORE / AFTER</span><span class="compare-title">단계별 실물 비교</span></div>`;
+
+  const cardsHtml = visibleItems
+    .map((item) => {
+      const altText = item.label.replace(/\[\^[a-zA-Z0-9_-]+\]/g, "").replace(/\*\*|\*|`/g, "").trim();
+      return (
+        `<div class="compare-card">` +
+        `<div class="compare-badge mono-label">${escapeHtml(item.label)}</div>` +
+        `<div class="compare-frame" role="button" tabindex="0" data-zoom-src="${escapeHtml(item.rel)}" data-zoom-cap="${escapeHtml(altText)}" aria-label="비교 이미지 확대 보기: ${escapeHtml(altText)}">` +
+        `<img src="${escapeHtml(item.rel)}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async">` +
+        `<span class="figure-zoom-badge mono-label" aria-hidden="true">확대</span>` +
+        `</div>` +
+        `</div>`
+      );
+    })
+    .join("");
+
+  const capHtml = caption ? `<figcaption class="figure-caption">${renderInline(caption, fnDefs, slug)}</figcaption>` : "";
+  return (
+    `<figure class="editorial-compare">` +
+    `${headHtml}` +
+    `<div class="compare-grid">${cardsHtml}</div>` +
+    `${capHtml}` +
+    `</figure>`
+  );
 }
 
 function renderInline(text, fnMap, chapterSlug) {
@@ -236,6 +345,91 @@ function parseChapter(fileName, globalIndex) {
       continue;
     }
 
+    if (line.startsWith(":::diagram")) {
+      const rest = line.slice(":::diagram".length).trim();
+      const [idPart, ...capParts] = rest.split("|");
+      const diagId = idPart.trim();
+      let customCap = capParts.join("|").trim();
+      i++;
+      // Optional closing fence if editor wrote multi-line :::diagram ... :::
+      if (i < bodyLines.length && bodyLines[i].trim() !== "" && !bodyLines[i].trim().startsWith(":::")) {
+        let peek = i;
+        const extraLines = [];
+        while (peek < bodyLines.length && bodyLines[peek].trim() !== "" && bodyLines[peek].trim() !== ":::") {
+          extraLines.push(bodyLines[peek].trim());
+          peek++;
+        }
+        if (peek < bodyLines.length && bodyLines[peek].trim() === ":::") {
+          if (!customCap && extraLines.length) customCap = extraLines.join(" ");
+          i = peek + 1;
+        }
+      } else if (i < bodyLines.length && bodyLines[i].trim() === ":::") {
+        i++;
+      }
+      const diagHtml = renderDiagramBlock(diagId, customCap, fnDefs, slug);
+      htmlBlocks.push(diagHtml);
+      if (DIAGRAMS[diagId]) {
+        plainChunks.push(DIAGRAMS[diagId].title, customCap || DIAGRAMS[diagId].caption);
+      }
+      continue;
+    }
+
+    if (line.startsWith(":::compare")) {
+      const compareTitle = line.slice(":::compare".length).trim();
+      i++;
+      const items = [];
+      const capLines = [];
+      while (i < bodyLines.length && bodyLines[i].trim() !== ":::") {
+        const sub = bodyLines[i].trim();
+        if (sub) {
+          const imgMatch = sub.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/);
+          if (imgMatch) {
+            items.push({ label: imgMatch[1].trim() || `이미지 ${items.length + 1}`, path: imgMatch[2].trim() });
+          } else if (/^(?:caption|캡션)\s*:/i.test(sub)) {
+            capLines.push(sub.replace(/^(?:caption|캡션)\s*:\s*/i, "").trim());
+          } else if (sub.includes("|")) {
+            const cleaned = sub.replace(/^(?:left|right|before|after)\s*:\s*/i, "");
+            const parts = cleaned.split("|").map((s) => s.trim());
+            const a = parts[0] || "";
+            const b = parts.slice(1).join(" | ").trim();
+            const looksLikePath = (v) => /(?:^|\/)assets\/|\.(?:jpg|jpeg|png|webp|svg)$/i.test(v);
+            if (looksLikePath(a) && b) {
+              items.push({ label: b, path: a });
+            } else if (looksLikePath(b) && a) {
+              items.push({ label: a, path: b });
+            } else {
+              capLines.push(sub);
+            }
+          } else {
+            capLines.push(sub);
+          }
+        }
+        i++;
+      }
+      if (i < bodyLines.length && bodyLines[i].trim() === ":::") i++;
+      const capText = capLines.join(" ").trim();
+      const cmpHtml = renderCompareBlock(compareTitle, items, capText, fnDefs, slug);
+      if (cmpHtml) {
+        htmlBlocks.push(cmpHtml);
+        if (compareTitle) plainChunks.push(compareTitle);
+        if (capText) plainChunks.push(capText);
+      }
+      continue;
+    }
+
+    const standaloneImg = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/);
+    if (standaloneImg) {
+      const cap = (standaloneImg[1] || standaloneImg[3] || "").trim();
+      const rawPath = standaloneImg[2].trim();
+      const figHtml = renderFigureBlock(cap, rawPath, fnDefs, slug);
+      if (figHtml) {
+        htmlBlocks.push(figHtml);
+        if (cap) plainChunks.push(cap);
+      }
+      i++;
+      continue;
+    }
+
     if (line.startsWith(">")) {
       const quoteParas = [];
       let current = [];
@@ -268,7 +462,9 @@ function parseChapter(fileName, globalIndex) {
       !bodyLines[i].trim().startsWith("# ") &&
       !bodyLines[i].trim().startsWith("## ") &&
       !bodyLines[i].trim().startsWith("### ") &&
-      !bodyLines[i].trim().startsWith(">")
+      !bodyLines[i].trim().startsWith(">") &&
+      !bodyLines[i].trim().startsWith(":::") &&
+      !/^!\[[^\]]*\]\([^)\s]+/.test(bodyLines[i].trim())
     ) {
       paraLines.push(bodyLines[i].trim());
       i++;
@@ -388,9 +584,183 @@ function partDividerSvg(partIndex) {
   return svgs[partIndex % svgs.length];
 }
 
+function renderPatchInline(text) {
+  let out = escapeHtml(text);
+  out = out.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>");
+  return out;
+}
+
+function parsePatchNotes(chapterMap) {
+  if (!fs.existsSync(PATCH_NOTES_PATH)) {
+    return { latestVersion: "", releases: [] };
+  }
+  const raw = fs.readFileSync(PATCH_NOTES_PATH, "utf8").replace(/\r\n/g, "\n");
+  const lines = raw.split("\n");
+  const releases = [];
+  let curRelease = null;
+  let curGroup = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("# ")) continue;
+
+    if (line.startsWith("## ")) {
+      const header = line.slice(3).trim();
+      const parts = header.split(/\s*·\s*/);
+      const version = (parts[0] || "").trim();
+      const date = (parts[1] || "").trim();
+      const title = parts.slice(2).join(" · ").trim() || header;
+      curRelease = { version, date, title, summary: "", groups: [] };
+      releases.push(curRelease);
+      curGroup = null;
+      continue;
+    }
+
+    if (line.startsWith("> ") && curRelease && !curGroup) {
+      const q = line.slice(2).trim();
+      curRelease.summary = curRelease.summary ? `${curRelease.summary} ${q}` : q;
+      continue;
+    }
+
+    if (line.startsWith("### ") && curRelease) {
+      const gRaw = line.slice(4).trim();
+      const m = gRaw.match(/^\[([A-Z]+)\]\s*(.+)$/);
+      const tag = m ? m[1] : "UPDATE";
+      const label = m ? m[2].trim() : gRaw;
+      curGroup = { tag, label, items: [] };
+      curRelease.groups.push(curGroup);
+      continue;
+    }
+
+    if (line.startsWith("- ") && curRelease) {
+      if (!curGroup) {
+        curGroup = { tag: "UPDATE", label: "변경 사항", items: [] };
+        curRelease.groups.push(curGroup);
+      }
+      let body = line.slice(2).trim();
+      const slugs = [];
+      const slugMatch = body.match(/^\[([a-z0-9_,\s-]+)\]\s*(.+)$/i);
+      if (slugMatch) {
+        const candidates = slugMatch[1].split(",").map((s) => s.trim()).filter(Boolean);
+        if (candidates.every((s) => chapterMap.has(s))) {
+          slugs.push(...candidates);
+          body = slugMatch[2].trim();
+        }
+      }
+      curGroup.items.push({ slugs, html: renderPatchInline(body) });
+    }
+  }
+
+  return {
+    latestVersion: releases.length ? releases[0].version : "",
+    releases,
+  };
+}
+
+function buildPatchNotesHtml(patchData, chapterMap) {
+  if (!patchData || !patchData.releases.length) return { fabHtml: "", drawerHtml: "" };
+  const latest = patchData.releases[0];
+  const tagMeta = {
+    NEW: { text: "NEW", cls: "is-new" },
+    IMPROVE: { text: "IMPROVE", cls: "is-improve" },
+    FIX: { text: "FIX", cls: "is-fix" },
+    KEEP: { text: "KEEP", cls: "is-keep" },
+    UPDATE: { text: "UPDATE", cls: "is-improve" },
+  };
+
+  const filterChipsHtml =
+    patchData.releases.length > 1
+      ? `<div class="patch-filter-row" role="tablist" aria-label="패치노트 버전 필터">` +
+        `<button type="button" class="patch-ver-chip is-active" data-patch-filter="all" role="tab" aria-selected="true">전체 (${patchData.releases.length})</button>` +
+        patchData.releases
+          .map(
+            (r) =>
+              `<button type="button" class="patch-ver-chip" data-patch-filter="${escapeHtml(r.version)}" role="tab" aria-selected="false">${escapeHtml(r.version)}</button>`
+          )
+          .join("") +
+        `</div>`
+      : "";
+
+  const releasesHtml = patchData.releases
+    .map((rel, idx) => {
+      const groupsHtml = rel.groups
+        .map((grp) => {
+          const meta = tagMeta[grp.tag] || tagMeta.UPDATE;
+          const itemsHtml = grp.items
+            .map((it) => {
+              const jumpBtns = it.slugs
+                .map((s) => {
+                  const ch = chapterMap.get(s);
+                  const chipText = ch ? ch.badge || ch.shortTitle : s;
+                  return `<button type="button" class="patch-jump-chip" data-patch-jump="${escapeHtml(s)}" title="${escapeHtml(ch ? ch.fullTitle : s)} 바로가기">${escapeHtml(chipText)}</button>`;
+                })
+                .join("");
+              return `<li class="patch-item">${jumpBtns ? `<span class="patch-jump-group">${jumpBtns}</span>` : ""}<span class="patch-item-text">${it.html}</span></li>`;
+            })
+            .join("");
+          return (
+            `<section class="patch-group">` +
+            `<h4 class="patch-group-head"><span class="patch-tag ${meta.cls}">${meta.text}</span><span class="patch-group-title">${escapeHtml(grp.label)}</span></h4>` +
+            `<ul class="patch-item-list">${itemsHtml}</ul>` +
+            `</section>`
+          );
+        })
+        .join("");
+
+      return (
+        `<article class="patch-release" data-patch-ver="${escapeHtml(rel.version)}">` +
+        `<header class="patch-release-head">` +
+        `<div class="patch-release-meta">` +
+        `<span class="patch-ver-pill">${escapeHtml(rel.version)}</span>` +
+        (idx === 0 ? `<span class="patch-latest-pill">LATEST</span>` : "") +
+        (rel.date ? `<span class="mono-label muted-text">${escapeHtml(rel.date)}</span>` : "") +
+        `</div>` +
+        `<h3 class="patch-release-title">${escapeHtml(rel.title)}</h3>` +
+        (rel.summary ? `<p class="patch-release-summary">${renderPatchInline(rel.summary)}</p>` : "") +
+        `</header>` +
+        `<div class="patch-groups">${groupsHtml}</div>` +
+        `</article>`
+      );
+    })
+    .join("");
+
+  const fabHtml =
+    `<div class="fab-stack-left">` +
+    `<button type="button" id="patch-fab" class="patch-fab" aria-haspopup="dialog" aria-controls="patch-drawer" aria-expanded="false" title="피드백 반영 패치노트 보기">` +
+    `<span class="patch-fab-dot" aria-hidden="true"></span>` +
+    `<span>피드백 반영</span>` +
+    `<span class="patch-fab-ver">${escapeHtml(latest.version)}</span>` +
+    `</button>` +
+    `</div>`;
+
+  const drawerHtml =
+    `<div id="patch-backdrop" class="patch-backdrop" hidden></div>` +
+    `<aside id="patch-drawer" class="side-drawer side-drawer-left patch-drawer" role="dialog" aria-modal="true" aria-label="피드백 반영 패치노트" hidden>` +
+    `<div class="side-drawer-head">` +
+    `<div>` +
+    `<span class="mono-label accent-text">PATCH NOTES · PUBLIC</span>` +
+    `<h3 class="side-drawer-title">피드백 반영 내역</h3>` +
+    `</div>` +
+    `<button type="button" id="patch-drawer-close" class="fn-popover-close" aria-label="패치노트 닫기">✕</button>` +
+    `</div>` +
+    `<div class="side-drawer-bar patch-drawer-bar">` +
+    `<span class="hl-privacy-note">베타리더 의견을 반영해 다듬은 공개 패치노트입니다. 장 배지를 누르면 해당 편으로 바로 이동합니다.</span>` +
+    `${filterChipsHtml}` +
+    `</div>` +
+    `<div id="patch-drawer-list" class="side-drawer-list patch-drawer-list">${releasesHtml}</div>` +
+    `</aside>`;
+
+  return { fabHtml, drawerHtml };
+}
+
 function build() {
   const orderedFiles = PARTS.flatMap((p) => p.chapters);
   const chapters = orderedFiles.map((fileName, idx) => parseChapter(fileName, idx));
+  const chapterMap = new Map(chapters.map((c) => [c.slug, c]));
+  const patchData = parsePatchNotes(chapterMap);
+  const { fabHtml: PATCH_FAB_HTML, drawerHtml: PATCH_DRAWER_HTML } = buildPatchNotesHtml(patchData, chapterMap);
 
   const totalChars = chapters.reduce((s, c) => s + c.charCount, 0);
   const totalMinutes = chapters.reduce((s, c) => s + c.readMinutes, 0);
@@ -1067,6 +1437,248 @@ function build() {
     .review-fab-count { background: var(--hl-review-border); }
     .review-fab-count[hidden] { display: none; }
 
+    /* Bottom-Left Public Patch Notes FAB & Left Slide-Over Drawer */
+    .fab-stack-left {
+      position: fixed;
+      left: 22px;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      z-index: 78;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      transition: bottom 150ms ease-out;
+    }
+    body.hl-dock-bottom-open .fab-stack-left {
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    .patch-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-ambient);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: border-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+    }
+    .patch-fab:hover {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      transform: translateY(-1px);
+    }
+    .patch-fab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .patch-fab-ver {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .patch-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 88;
+      background: rgba(15, 17, 21, 0.42);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+    .patch-backdrop[hidden] { display: none; }
+    .side-drawer-left {
+      left: 0;
+      right: auto;
+      border-left: none;
+      border-right: 1px solid var(--border);
+      width: min(490px, 100vw);
+    }
+    .patch-drawer-bar { gap: 10px; }
+    .patch-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .patch-ver-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .patch-ver-chip:hover { color: var(--ink); border-color: var(--ink-muted); }
+    .patch-ver-chip.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .patch-drawer-list {
+      gap: 18px;
+      padding: 16px 18px 28px;
+    }
+    .patch-release {
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .patch-release-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .patch-release-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .patch-ver-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .patch-latest-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .patch-release-title {
+      margin: 2px 0 0;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+    .patch-release-summary {
+      margin: 2px 0 0;
+      font-size: 12.8px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+    }
+    .patch-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .patch-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .patch-group-head {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .patch-group-title {
+      font-size: 13.2px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .patch-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .patch-tag.is-new { background: rgba(22, 163, 74, 0.14); color: #15803D; }
+    .patch-tag.is-improve { background: rgba(37, 99, 235, 0.14); color: #1D4ED8; }
+    .patch-tag.is-fix { background: var(--accent-soft); color: var(--accent-ink); }
+    .patch-tag.is-keep { background: var(--bg-container); color: var(--ink-muted); }
+    html[data-theme="dark"] .patch-tag.is-new { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    html[data-theme="dark"] .patch-tag.is-improve { background: rgba(96, 165, 250, 0.18); color: #93C5FD; }
+    .patch-item-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .patch-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.8px;
+      line-height: 1.62;
+      color: var(--ink-body);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .patch-jump-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .patch-jump-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-low);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .patch-jump-chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
     /* Slide-over Drawers (My Notes + Author Review) */
     .side-drawer {
       position: fixed;
@@ -1335,6 +1947,8 @@ function build() {
 
     @media (max-width: 680px) {
       .fab-stack { right: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .fab-stack-left { left: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .patch-fab { padding: 8px 12px; font-size: 12px; }
     }
     @media (max-width: 680px), (pointer: coarse) {
       /* iOS Safari는 16px 미만 입력칸 포커스 시 화면을 강제 확대하므로 16px 유지 */
@@ -1714,7 +2328,7 @@ function build() {
         const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
         const endEl = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
         if (!startEl) return null;
-        const blockedSel = ".chapter-footnotes, .hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fn-popover";
+        const blockedSel = ".chapter-footnotes, .hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fn-popover, .editorial-figure, .editorial-diagram, .editorial-compare, .img-lightbox, .fab-stack-left, .patch-backdrop";
         if (startEl.closest(blockedSel)) return null;
         if (endEl && endEl.closest(blockedSel)) return null;
         // 각주 번호 버튼 단독 선택만 제외하고, 문장 선택 중 각주가 걸친 경우는 허용
@@ -2567,11 +3181,11 @@ function build() {
       }
 
       document.addEventListener("mouseup", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop")) return;
         setTimeout(checkSelectionAndShowBar, 10);
       });
       document.addEventListener("touchend", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer")) return;
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop")) return;
         if (!hlCompBackdrop.hidden || fbState.barPointerDown) return;
         if (fbState.selTimer) clearTimeout(fbState.selTimer);
         fbState.selTimer = setTimeout(checkSelectionAndShowBar, 160);
@@ -2842,19 +3456,19 @@ function build() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>게임 기획자, 보드게임으로 출시하다 — 공솔</title>
+  <title>게임 기획자, 보드게임을 출시하다 — 공솔</title>
   <meta name="description" content="14년 차 디지털 게임 기획자 공솔의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기. A4 헥스 격자에서 파주슈필 출시, 해외 5개 언어권 진출까지 4부 16편과 BGG 실전 규칙 FAQ.">
   <meta name="author" content="공솔">
   <meta name="theme-color" content="#FAF9F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="book">
   <meta property="og:locale" content="ko_KR">
-  <meta property="og:site_name" content="게임 기획자, 보드게임으로 출시하다">
-  <meta property="og:title" content="게임 기획자, 보드게임으로 출시하다 — 공솔">
+  <meta property="og:site_name" content="게임 기획자, 보드게임을 출시하다">
+  <meta property="og:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
   <meta property="og:description" content="14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기 · 4부 16편 + 권말 BGG 실전 FAQ">
   <meta property="og:url" content="https://kongsol-83.github.io/E-Book/">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="게임 기획자, 보드게임으로 출시하다 — 공솔">
+  <meta name="twitter:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
   <meta name="twitter:description" content="14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션 제작기 · 4부 16편 + 권말 BGG 실전 FAQ">
   <link rel="canonical" href="https://kongsol-83.github.io/E-Book/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpolygon points='32,9 51,20 51,44 32,55 13,44 13,20' fill='none' stroke='%23D94E34' stroke-width='3'/%3E%3Cpath d='M32 18 L45 36 L35 34 L32 45 L29 34 L19 36 Z' fill='%23FAF9F7'/%3E%3C/svg%3E">
@@ -2865,7 +3479,7 @@ function build() {
   <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     /* =========================================================================
-       게임 기획자, 보드게임으로 출시하다 — Modern Sans-Serif Editorial Design System
+       게임 기획자, 보드게임을 출시하다 — Modern Sans-Serif Editorial Design System
        ========================================================================= */
     :root,
     html[data-theme="light"] {
@@ -2925,6 +3539,7 @@ function build() {
     }
 
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #14130F;
       --bg-low: #1C1C17;
       --bg-card: #20201B;
@@ -3579,7 +4194,7 @@ function build() {
       overscroll-behavior: contain;
       border-right: 1px solid var(--border);
       background: var(--bg-low);
-      padding: 20px 16px 32px;
+      padding: 20px 16px 84px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -4131,8 +4746,187 @@ function build() {
       .brand-context, .brand-sep { display: none; }
     }
 
+    /* =========================================================================
+       Editorial Figures, Inline SVG Diagrams, Before/After Compare & Lightbox
+       ========================================================================= */
+    .editorial-figure,
+    .editorial-diagram,
+    .editorial-compare {
+      margin: 28px 0 32px;
+      padding: 16px;
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .figure-frame,
+    .compare-frame {
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      cursor: zoom-in;
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .figure-frame:hover,
+    .compare-frame:hover {
+      border-color: var(--accent);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    .figure-frame img,
+    .compare-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 560px;
+      object-fit: contain;
+      background: var(--bg-card);
+    }
+    .compare-frame img {
+      max-height: 360px;
+    }
+    .figure-zoom-badge {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(17, 24, 39, 0.78);
+      color: #FFFFFF;
+      font-size: 11px;
+      opacity: 0.85;
+      pointer-events: none;
+      transition: opacity 150ms ease-out;
+    }
+    .figure-frame:hover .figure-zoom-badge,
+    .compare-frame:hover .figure-zoom-badge {
+      opacity: 1;
+    }
+    .figure-caption {
+      margin-top: 12px;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      padding: 0 2px;
+    }
+
+    /* Inline SVG Editorial Diagrams */
+    .diagram-head,
+    .compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .diagram-title,
+    .compare-title {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .diagram-stage {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .diagram-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: var(--font-ui);
+    }
+
+    /* Before / After Side-by-Side Comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .compare-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .compare-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding: 0 2px;
+    }
+
+    /* Click-to-Zoom Image Lightbox */
+    .img-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 17, 21, 0.86);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .img-lightbox-panel {
+      position: relative;
+      max-width: min(1080px, 94vw);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .img-lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 150ms ease-out;
+    }
+    .img-lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+    .img-lightbox-img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(90vh - 64px);
+      border-radius: 8px;
+      background: #FFFFFF;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      object-fit: contain;
+    }
+    .img-lightbox-cap {
+      margin: 0;
+      color: #F3F4F6;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: center;
+      max-width: 720px;
+    }
+
     @media (max-width: 680px) {
       .paths-grid { grid-template-columns: 1fr; }
+      .compare-grid { grid-template-columns: 1fr; }
+      .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
       .brand-context, .brand-sep, .hide-xs { display: none; }
       .topbar-inner { padding: 0 12px; gap: 8px; }
       .brand-title { font-size: 13.5px; max-width: 132px; }
@@ -4150,8 +4944,8 @@ function build() {
       body { background: #FFFFFF !important; color: #111111 !important; }
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
-      .paths-strip, .fn-back-btn, .fn-toggle-hint,
-      .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .notes-fab, .review-fab, .side-feedback-tip,
+      .paths-strip, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
+      .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .fab-stack-left, .patch-fab, .patch-backdrop, .patch-drawer, .notes-fab, .review-fab, .side-feedback-tip,
       .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
       .hl-mark, .hl-review-mark {
         background: transparent !important;
@@ -4181,7 +4975,7 @@ function build() {
       }
       .chapter-prose { font-size: 10.5pt; line-height: 1.75; }
       .part-divider { break-inside: avoid; }
-      .editorial-quote, .fn-item { break-inside: avoid; }
+      .editorial-quote, .fn-item, .editorial-figure, .editorial-diagram, .editorial-compare { break-inside: avoid; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -4203,7 +4997,7 @@ function build() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
         </button>
         <button type="button" class="brand-btn" data-open-view="cover">
-          <span class="brand-title">게임 기획자, 보드게임으로 출시하다</span>
+          <span class="brand-title">게임 기획자, 보드게임을 출시하다</span>
           <span class="brand-sep" aria-hidden="true">/</span>
           <span id="topbar-context" class="brand-context">디지털 단행본</span>
         </button>
@@ -4264,7 +5058,7 @@ function build() {
         <span>4부 16편 + 부록 1편 · ${totalChars.toLocaleString("ko-KR")}자 · 완독 약 ${hours}시간 ${mins}분</span>
       </div>
 
-      <h1 class="cover-h1">게임 기획자, 보드게임으로 출시하다</h1>
+      <h1 class="cover-h1">게임 기획자, 보드게임을 출시하다</h1>
       <p class="cover-sub">14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션</p>
 
       <div class="cover-divider" aria-hidden="true"></div>
@@ -4351,6 +5145,17 @@ function build() {
     <p id="fn-popover-body" class="fn-popover-body"></p>
   </aside>
 
+  <!-- Click-to-Zoom Image Lightbox -->
+  <div id="img-lightbox" class="img-lightbox" role="dialog" aria-modal="true" aria-label="이미지 확대 보기" hidden>
+    <button type="button" id="img-lightbox-close" class="img-lightbox-close" aria-label="확대 창 닫기">✕</button>
+    <div class="img-lightbox-panel">
+      <img id="img-lightbox-img" class="img-lightbox-img" src="" alt="">
+      <p id="img-lightbox-cap" class="img-lightbox-cap"></p>
+    </div>
+  </div>
+
+  ${PATCH_FAB_HTML}
+  ${PATCH_DRAWER_HTML}
   ${FEEDBACK_HTML}
 
   <script>
@@ -4409,6 +5214,12 @@ function build() {
       const fnPopover = $("#fn-popover");
       const fnPopoverLabel = $("#fn-popover-label");
       const fnPopoverBody = $("#fn-popover-body");
+      const imgLightbox = $("#img-lightbox");
+      const imgLightboxImg = $("#img-lightbox-img");
+      const imgLightboxCap = $("#img-lightbox-cap");
+      const patchFab = $("#patch-fab");
+      const patchDrawer = $("#patch-drawer");
+      const patchBackdrop = $("#patch-backdrop");
       const searchInput = $("#book-search");
       const searchResults = $("#search-results");
       const drawerBackdrop = $("#drawer-backdrop");
@@ -4557,7 +5368,39 @@ function build() {
           "</div>";
       }
 
-      const BASE_TITLE = "게임 기획자, 보드게임으로 출시하다 — 공솔";
+      const BASE_TITLE = "게임 기획자, 보드게임을 출시하다 — 공솔";
+
+      function openLightbox(src, cap) {
+        if (!imgLightbox || !imgLightboxImg || !src) return;
+        imgLightboxImg.src = src;
+        imgLightboxImg.alt = cap || "";
+        imgLightboxCap.textContent = cap || "";
+        imgLightboxCap.hidden = !cap;
+        imgLightbox.hidden = false;
+      }
+
+      function closeLightbox() {
+        if (!imgLightbox || imgLightbox.hidden) return;
+        imgLightbox.hidden = true;
+        imgLightboxImg.src = "";
+      }
+
+      function openPatchDrawer() {
+        if (!patchDrawer) return;
+        closePopover();
+        closeLightbox();
+        closeMobileDrawer();
+        patchDrawer.hidden = false;
+        if (patchBackdrop) patchBackdrop.hidden = false;
+        if (patchFab) patchFab.setAttribute("aria-expanded", "true");
+      }
+
+      function closePatchDrawer() {
+        if (!patchDrawer || patchDrawer.hidden) return;
+        patchDrawer.hidden = true;
+        if (patchBackdrop) patchBackdrop.hidden = true;
+        if (patchFab) patchFab.setAttribute("aria-expanded", "false");
+      }
 
       function slugToHash(slug) {
         if (slug === "00-prologue") return "prologue";
@@ -4585,6 +5428,8 @@ function build() {
 
       function openView(viewName, skipHash = false) {
         closePopover();
+        closeLightbox();
+        closePatchDrawer();
         closeMobileDrawer();
         if (typeof closeHlViewer === "function") closeHlViewer();
         if (typeof hideSelBar === "function") hideSelBar();
@@ -4627,6 +5472,8 @@ function build() {
         const ch = CHAPTERS.find((c) => c.slug === slug);
         if (!ch) return;
         closePopover();
+        closeLightbox();
+        closePatchDrawer();
         closeMobileDrawer();
         if (typeof closeHlViewer === "function") closeHlViewer();
         if (typeof hideSelBar === "function") hideSelBar();
@@ -4711,6 +5558,44 @@ function build() {
 
       // Global click delegation
       document.addEventListener("click", (e) => {
+        if (e.target.closest("#patch-fab")) {
+          if (patchDrawer && !patchDrawer.hidden) closePatchDrawer();
+          else openPatchDrawer();
+          return;
+        }
+        if (e.target.closest("#patch-drawer-close") || e.target === patchBackdrop) {
+          closePatchDrawer();
+          return;
+        }
+        const patchFilterBtn = e.target.closest("[data-patch-filter]");
+        if (patchFilterBtn) {
+          const ver = patchFilterBtn.dataset.patchFilter;
+          $$("[data-patch-filter]").forEach((b) => {
+            const active = b.dataset.patchFilter === ver;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          $$(".patch-release").forEach((card) => {
+            card.hidden = ver !== "all" && card.dataset.patchVer !== ver;
+          });
+          return;
+        }
+        const patchJumpBtn = e.target.closest("[data-patch-jump]");
+        if (patchJumpBtn) {
+          openChapter(patchJumpBtn.dataset.patchJump);
+          return;
+        }
+
+        const zoomTarget = e.target.closest("[data-zoom-src]");
+        if (zoomTarget) {
+          openLightbox(zoomTarget.dataset.zoomSrc, zoomTarget.dataset.zoomCap || "");
+          return;
+        }
+        if (imgLightbox && !imgLightbox.hidden && (e.target === imgLightbox || e.target.closest("#img-lightbox-close"))) {
+          closeLightbox();
+          return;
+        }
+
         const fnBtn = e.target.closest(".fn-trigger");
         if (fnBtn) {
           openFootnote(fnBtn);
@@ -4882,8 +5767,15 @@ function build() {
       // Keyboard Shortcuts
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          closeLightbox();
+          closePatchDrawer();
           closePopover();
           closeMobileDrawer();
+          return;
+        }
+        if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.hasAttribute("data-zoom-src")) {
+          e.preventDefault();
+          openLightbox(document.activeElement.dataset.zoomSrc, document.activeElement.dataset.zoomCap || "");
           return;
         }
         const activeTag = document.activeElement && document.activeElement.tagName;
@@ -4958,9 +5850,25 @@ function build() {
   fs.mkdirSync(DOCS_DIR, { recursive: true });
   fs.writeFileSync(DOCS_HTML, html, "utf8");
   fs.writeFileSync(DOCS_NOJEKYLL, "", "utf8");
+
+  // Sync visual assets to docs/assets/ (honoring EBOOK_HIDE_RETAIL=1)
+  fs.mkdirSync(DOCS_ASSETS_DIR, { recursive: true });
+  for (const oldFile of fs.readdirSync(DOCS_ASSETS_DIR)) {
+    fs.unlinkSync(path.join(DOCS_ASSETS_DIR, oldFile));
+  }
+  let syncedAssets = 0;
+  if (fs.existsSync(ASSETS_DIR)) {
+    for (const file of fs.readdirSync(ASSETS_DIR)) {
+      if (!/\.(jpg|jpeg|png|webp|svg)$/i.test(file)) continue;
+      if (HIDE_RETAIL && isRetailAsset(file)) continue;
+      fs.copyFileSync(path.join(ASSETS_DIR, file), path.join(DOCS_ASSETS_DIR, file));
+      syncedAssets += 1;
+    }
+  }
+
   console.log(
     `[OK] Built ${OUT_HTML}\n` +
-      `     Synced GitHub Pages -> ${DOCS_HTML} (+ .nojekyll)\n` +
+      `     Synced GitHub Pages -> ${DOCS_HTML} (+ .nojekyll, ${syncedAssets} visual assets${HIDE_RETAIL ? ", retail hidden" : ""})\n` +
       `     Chapters: ${chapters.length} | Sections: ${totalSections} | Footnotes: ${totalFootnotes}\n` +
       `     Manuscript chars: ${totalChars.toLocaleString("ko-KR")} | Output size: ${(Buffer.byteLength(html, "utf8") / 1024).toFixed(1)} KB`
   );

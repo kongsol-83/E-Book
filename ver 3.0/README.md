@@ -1,9 +1,14 @@
-# 〈게임 기획자, 보드게임으로 출시하다〉
+# 〈게임 기획자, 보드게임을 출시하다〉
 
 > **14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션**
-> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 67소절(FAQ 14문) · **136개 각주** · **총 118,844자 (공백 제외 90,149자)**
+> 지은이: 공솔 (孔솔) · 4부 16편 + 권말 BGG FAQ 부록 1편 (총 17편) · 67소절(FAQ 14문) · **99개 각주** · **인라인 SVG 모식도 5종 + 6단계 실물 컷 15종(비교 카드 4종)** · **총 117,319자 (공백 제외 88,837자)**
 
-`ver 3.0/`은 네이버 블로그 제작기 53+4편, LinkedIn 2026년 11월 최신 게시물까지 포함한 1차 원문, BGG 포럼 디자이너 댓글 44건, 로컬 1차 제작 자료, 그리고 **〈도그파이트: 1917〉 공식 한국어 룰북(20p)**을 전수 대조해 팩트·품격을 잠근 뒤, 딱딱한 `~한다/~난다` 기사문 호흡을 걷어내고 저자 본연의 편안한 제작기·에세이 문체와 부드러운 목차로 완성한 **v8 최종 정본**입니다. 4개 병렬 독립 비평가(`v8-essay-critic`: Gate A 이진 P0 0건 + Gate B 6축 95점 이상)를 **17/17 전원 PASS(평균 97.8 / 100, 최저 96 / 최고 99, 과락 0건)**로 통과했으며, v8 확장 린트 역시 **Hard 0 / Soft 0** 상태입니다.
+`ver 3.0/`은 네이버 블로그 제작기 53+4편, LinkedIn 2026년 11월 최신 게시물까지 포함한 1차 원문, BGG 포럼 디자이너 댓글 44건, 로컬 1차 제작 자료(Ver 1.0~4.0 PPTX · NFG 공장 출력판 · 코리아보드게임즈 출시판), **〈도그파이트: 1917〉 공식 한국어 룰북(20p)**, 그리고 **베타리더 5개 채널 피드백**(GD_류종성 · 박민현 · 재경 · 어머님 · 2026-12-22 구글 시트 11건)을 통합 반영한 **v9 최종 정본**입니다.
+
+- **문체(A2 중용)**: 올드 수필·설교 어미(`~지 않은가/~법이다/~마련이다/~노릇이다/~말이다`/이중과거) **전권 0건**, 본문 에세이 어미 밀도 **17.3% → 7.5%(6~10%)**로 절제하면서 자연스러운 `~더라·~것 같다`와 저자 고유의 건조한 위트·담백한 제작기 호흡 유지.
+- **초견·일반 독자 진입장벽 대폭 하향**: 습관성 업계어·영문 약어를 생활어로 치환하고 각주를 **136개 → 99개**로 경량화, 약한 4장(`05`·`10`·`13`·`14`) 전면 재구성, **9장 6상자 선물로 오승환 아크 회수**.
+- **6단계 실물 시각화**: Stage 0~5 전 과정을 인라인 SVG 5종 + 15컷 실물 에셋(Before/After 비교 카드 4종 + 클릭 확대 라이트박스)으로 구현 (`EBOOK_HIDE_RETAIL=1` 빌드 토글 지원).
+- **검증 완료**: v9 확장 린트 **Hard 0 / Soft 0** · 독립 Critic A(초견·일반 독자 **전권 평균 8.7점 / 약한 4장 8.1~8.5점** + P0/P1 교정 완료) · 독립 Critic B(7대 게이트 팩트·20p 룰북·권리·익명·보호선 P0~P2 전 항목 교정 완료).
 
 *(기존 `ver 1.0/` 및 `ver 2.0/` 자산은 수정하지 않고 보존했습니다.)*
 
@@ -13,53 +18,54 @@
 
 | 경로 | 설명 |
 |---|---|
-| [ebook/index.html](ebook/index.html) | **완성형 단일 오프라인 전자책 (797.3 KB)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), v8 확정 4부 16편 + 권말 FAQ 부록(14문 14답), 67소절, 4종 읽는 경로, 좌측 목차·전권 검색, **136개 인라인 각주 팝오버** + 하단 접이식 각주 패널, 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
-| [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll`과 함께 자동 동기화(완성본 HTML만 격리 서빙) |
-| [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`과 `docs/index.html`을 0.1초 만에 동시 재생성하는 자동 빌더 |
+| [ebook/index.html](ebook/index.html) | **완성형 오프라인 전자책 (948+ KB + `assets/` 15컷)** — Modern Sans-Serif(Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글), 4부 16편 + 권말 FAQ 부록(14문 14답), 67소절, 4종 읽는 경로, 좌측 목차·전권 검색, **99개 인라인 각주 팝오버** + 하단 접이식 각주 패널, **인라인 SVG 5종 · Before/After 비교 카드 4종 · 클릭 확대 라이트박스**, **좌측 하단 공개 패치노트(`피드백 반영`) 드로어**, 드래그 하이라이트 코멘트(Google Sheets 수집 + 저자 리뷰 드로어), 짧은 URL 해시 라우팅(`#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`), Light/Sepia/Dark 3테마, PDF 인쇄 대응 |
+| [PATCH-NOTES.md](PATCH-NOTES.md) | **공개 패치노트 정본** — 베타 피드백 반영 내역을 게임 패치노트(`[NEW]`/`[IMPROVE]`/`[FIX]`/`[KEEP]`) 형식으로 관리하며, `build-ebook.mjs` 실행 시 전자책 좌측 하단 `피드백 반영` 드로어에 자동 컴파일 |
+| [../docs/index.html](../docs/index.html) | **GitHub Pages 배포 정본** (`https://kongsol-83.github.io/E-Book/`) — `build-ebook.mjs` 실행 시 `docs/.nojekyll` 및 `docs/assets/`(15컷)과 함께 자동 동기화 |
+| [ebook/build-ebook.mjs](ebook/build-ebook.mjs) | `ver 3.0/manuscript/*.md` 원고를 수정한 뒤 `ebook/index.html`, `docs/index.html`, `docs/assets/`를 동시 재생성하는 자동 빌더 (`EBOOK_HIDE_RETAIL=1` 지원) |
+| [ebook/diagrams.mjs](ebook/diagrams.mjs) | Light/Sepia/Dark/Print 테마 자동 대응 인라인 에디토리얼 SVG 모식도 5종 (`hex-vs-square`, `kainosaur-alpha-cards`, `attack-loop-deadsix`, `planes-270-slipturn`, `print-bleed-3mm`) |
+| [ebook/scripts/extract-assets.ps1](ebook/scripts/extract-assets.ps1) | Ver 1.0~3.0 PPTX · 자가출판 · NFG · 코보게판 원본(읽기 전용)에서 웹 최적화 15컷 JPEG을 재현 가능하게 추출하는 스크립트 |
 | [ebook/feedback-apps-script.gs](ebook/feedback-apps-script.gs) | 베타리더 드래그 코멘트 수집 및 저자 전용 리뷰 API(`REVIEW_KEY` 인증)용 Google Apps Script 정본 |
-| [editorial/author-voice-calibration-v8.md](editorial/author-voice-calibration-v8.md) | **v8 제작기·에세이 호흡 복원 최종 정본** — 편안한 구어·성찰 리듬 6원칙, 확정 4부·17 H1·67 H2, 절대 보존선 및 2단계 검증 루브릭 |
-| [editorial/author-voice-calibration-v7.md](editorial/author-voice-calibration-v7.md) | v7 양극단 밤티 차단 기준 아카이브 |
-| [editorial/author-voice-calibration-v6.md](editorial/author-voice-calibration-v6.md) | v6 공식 한국어 룰북 20p 용어집 및 1차 원천 실사 아카이브 |
-| [editorial/chapter-scores.md](editorial/chapter-scores.md) | 전권 17편 독립 검증 점수 원장 (**v8 전권 17/17 Gate A PASS · Gate B 평균 97.8 / 100**, 최저 96 / 최고 99, 과락 0건) |
-| [editorial/continuity-audit.md](editorial/continuity-audit.md) | 전권 연대기·호칭/익명 잠금·공식 한국어 룰북 정합·**136개 각주 마스터 레지스트리** 최종 감사 리포트 |
-| [manuscript/](manuscript/00-prologue.md) | 전권 17편 Markdown 원고 정본 (`00-prologue.md` ~ `99-epilogue.md` + `appendix-bgg-faq.md`, v8 확장 린트 Hard Error 0 / Soft Signal 0) |
+| [editorial/author-voice-calibration-v9.md](editorial/author-voice-calibration-v9.md) | **v9 통합 리팩터링 정본 기준서** — 중용 어미 대역(A2), 3단계 용어 신호등(A5), 저자 확정 사실 A1~A9, 12/22 시트 반영표, 시각 에셋 배치 지도 |
+| [manuscript/](manuscript/00-prologue.md) | 전권 17편 Markdown 원고 정본 (`00-prologue.md` ~ `99-epilogue.md` + `appendix-bgg-faq.md`, v9 린트 Hard 0 / Soft 0) |
 
 ---
 
-## 2. 전권 목차 & v8 최종 검증 점수 (17편 전원 96~99점 PASS)
+## 2. 전권 목차 & v9 최종 현황 (17편 전원 Hard 0 / Soft 0)
 
-| 부 | 편 | 파일 | v8 분량 | 각주 | 현재동사 / 에세이 | Gate A | v8 최종 점수 |
-|---|---|---|---:|---:|:---:|:---:|---:|
-| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 6,805자 | 15 | 1% / 20% | PASS | **99** |
-| | 기록 01. 사각 격자 대신 헥스를 그리다 | [01-ch01.md](manuscript/01-ch01.md) | 6,642자 | 10 | 2% / 18% | PASS | **97** |
-| | 기록 02. 공격 카드를 덜어 내기까지 | [02-ch02.md](manuscript/02-ch02.md) | 7,603자 | 14 | 0% / 18% | PASS | **98** |
-| | 기록 03. 시연은 가능, 구매는 불가 | [03-ch03.md](manuscript/03-ch03.md) | 6,367자 | 5 | 0% / 17% | PASS | **99** |
-| **2부. 피드백과 고증, 그리고 디자인의 벽** | 기록 04. 테이블에는 로그가 남지 않는다 | [04-ch04.md](manuscript/04-ch04.md) | 5,730자 | 4 | 1% / 20% | PASS | **99** |
-| | 기록 05. 고증과 게임성 사이의 줄다리기 | [05-ch05.md](manuscript/05-ch05.md) | 8,993자 | 10 | 3% / 20% | PASS | **98** |
-| | 기록 06. 아트에 재능 없는 기획자의 디자인 | [06-ch06.md](manuscript/06-ch06.md) | 7,531자 | 6 | 0% / 18% | PASS | **97** |
-| **3부. 공장 발주에서 파주슈필까지** | 기록 07. 223MB 파워포인트와 3mm의 벽 | [07-ch07.md](manuscript/07-ch07.md) | 8,693자 | 13 | 1% / 18% | PASS | **98** |
-| | 기록 08. 공장 발주를 멈추고 향한 공모전 | [08-ch08.md](manuscript/08-ch08.md) | 5,422자 | 6 | 1% / 18% | PASS | **97** |
-| | 기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 | [09-ch09.md](manuscript/09-ch09.md) | 6,699자 | 7 | 0% / 20% | PASS | **98** |
-| | 기록 10. 정식 이름을 얻고 출시를 기다리며 | [10-ch10.md](manuscript/10-ch10.md) | 6,486자 | 8 | 0% / 19% | PASS | **97** |
-| | 기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 | [11-ch11.md](manuscript/11-ch11.md) | 5,941자 | 5 | 0% / 20% | PASS | **98** |
-| **4부. 다섯 나라의 테이블, 그리고 다시 선 무대** | 기록 12. 내 손을 떠나 다섯 언어로 | [12-ch12.md](manuscript/12-ch12.md) | 6,062자 | 6 | 3% / 19% | PASS | **97** |
-| | 기록 13. 플랫폼이 달라도 질문은 같다 | [13-ch13.md](manuscript/13-ch13.md) | 7,700자 | 9 | 2% / 20% | PASS | **97** |
-| | 기록 14. 부스 안에서는 보이지 않던 것들 | [14-ch14.md](manuscript/14-ch14.md) | 4,618자 | 4 | 2% / 17% | PASS | **96** |
-| | 에필로그. 주사위의 변덕과 다음 판 | [99-epilogue.md](manuscript/99-epilogue.md) | 7,949자 | 7 | 3% / 20% | PASS | **99** |
-| **권말 부록** | 부록. 〈도그파이트: 1917〉 실전 규칙 FAQ | [appendix-bgg-faq.md](manuscript/appendix-bgg-faq.md) | 9,603자 | 7 | 25% / 8% | PASS | **98** |
+| 부 | 편 | 파일 | v9 분량 | 각주 | 에세이 어미 | 시각 자료 |
+|---|---|---|---:|---:|:---:|---|
+| **1부. 종이 위의 첫 프로토타입** | 프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 | [00-prologue.md](manuscript/00-prologue.md) | 5,695자 | 7 | 7% | — |
+| | 기록 01. 사각 격자 대신 헥스를 그리다 | [01-ch01.md](manuscript/01-ch01.md) | 6,745자 | 7 | 7% | SVG 2종(`hex-vs-square`, `kainosaur-alpha-cards`) |
+| | 기록 02. 공격 카드를 덜어 내기까지 | [02-ch02.md](manuscript/02-ch02.md) | 8,106자 | 12 | 9% | Ver 1.0 맵·메모 + SVG 1종 + Ver 1.0↔2.0 비교 카드 |
+| | 기록 03. 시연은 가능, 구매는 불가 | [03-ch03.md](manuscript/03-ch03.md) | 6,726자 | 5 | 6% | Ver 3.0 A4 4분할 고지도·ASL 맵 + 4기체·요약서 |
+| **2부. 피드백과 고증, 그리고 디자인의 벽** | 기록 04. 테이블에는 로그가 남지 않는다 | [04-ch04.md](manuscript/04-ch04.md) | 6,089자 | 4 | 7% | — |
+| | 기록 05. 고증과 게임성 사이의 줄다리기 | [05-ch05.md](manuscript/05-ch05.md) | 8,916자 | 9 | 8% | SVG 1종(`planes-270-slipturn`) |
+| | 기록 06. 아트에 재능 없는 기획자의 디자인 | [06-ch06.md](manuscript/06-ch06.md) | 7,725자 | 3 | 6% | Ver 3.0↔4.0 개인판 비교 + PPT 보드·카드 + 책박스 표지 |
+| **3부. 공장 발주에서 파주슈필까지** | 기록 07. 223MB 파워포인트와 3mm의 벽 | [07-ch07.md](manuscript/07-ch07.md) | 8,106자 | 5 | 10% | SVG 1종(`print-bleed-3mm`) + NFG 1/6 접선 + 토큰 칼선 |
+| | 기록 08. 공장 발주를 멈춰 세운 공모전 | [08-ch08.md](manuscript/08-ch08.md) | 5,496자 | 4 | 6% | — |
+| | 기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 | [09-ch09.md](manuscript/09-ch09.md) | 7,003자 | 5 | 7% | 자가출판 상자 뒷면(`PLACEHOLDER IMG`) |
+| | 기록 10. 정식 이름을 얻고 출시를 기다리며 | [10-ch10.md](manuscript/10-ch10.md) | 6,509자 | 7 | 10% | 표지·개인판 Before/After 비교 2종 + 리테일 3D 미니어처 세팅 |
+| | 기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 | [11-ch11.md](manuscript/11-ch11.md) | 5,799자 | 4 | 6% | — |
+| **4부. 다섯 나라의 테이블, 그리고 다시 선 무대** | 기록 12. 내 손을 떠나 다섯 언어로 | [12-ch12.md](manuscript/12-ch12.md) | 5,782자 | 5 | 10% | — |
+| | 기록 13. 플랫폼이 달라도 질문은 같다 | [13-ch13.md](manuscript/13-ch13.md) | 6,982자 | 7 | 9% | — |
+| | 기록 14. 부스 안에서는 보이지 않던 것들 | [14-ch14.md](manuscript/14-ch14.md) | 3,993자 | 2 | 7% | — |
+| | 에필로그. 주사위의 변덕과 다음 판 | [99-epilogue.md](manuscript/99-epilogue.md) | 7,826자 | 6 | 7% | — |
+| **권말 부록** | 부록. 〈도그파이트: 1917〉 실전 규칙 FAQ | [appendix-bgg-faq.md](manuscript/appendix-bgg-faq.md) | 9,821자 | 7 | 1% | — |
 
 ---
 
 ## 3. 전자책 열람 및 재빌드 방법
 
-1. **웹(GitHub Pages) 읽기**: `https://kongsol-83.github.io/E-Book/` (`#cover`, `#toc`, `#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`, `#full` 딥링크 지원 — GitHub 저장소 `Settings → Pages → Branch: main /docs` 지정 시 자동 배포).
-2. **로컬 오프라인 읽기**: [ebook/index.html](ebook/index.html)을 Chrome/Edge/Safari로 열면 별도 서버 없이 오프라인에서 바로 읽을 수 있습니다.
-3. **PDF 저장**: 전자책 상단 우측 `PDF` 버튼(또는 `Ctrl+P`)을 누르면 접혀 있던 각주까지 자동 펼쳐지며 표지·차례·4부 파트 디바이더·전권 17편이 인쇄 전용 조판으로 출력됩니다.
-4. **원고 수정 후 재빌드**:
+1. **웹(GitHub Pages) 읽기**: `https://kongsol-83.github.io/E-Book/` (`#cover`, `#toc`, `#prologue`, `#ch01`~`#ch14`, `#epilogue`, `#faq`, `#full` 딥링크 지원).
+2. **로컬 오프라인 읽기**: [ebook/index.html](ebook/index.html)을 Chrome/Edge/Safari로 열면 별도 서버 없이 오프라인에서 바로 읽을 수 있습니다(`ebook/assets/` 폴더가 같은 경로에 있어야 이미지가 표시됩니다).
+3. **원고 수정 후 재빌드**:
    ```powershell
-   # 1) 전권 0.1초 v8 확장 린트 검증
+   # 1) 전권 0.1초 v9 확장 린트 검증
    node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript"
 
-   # 2) 전자책 HTML 재빌드 + docs/index.html 자동 동기화
+   # 2) 표준 전자책 HTML 재빌드 + docs/index.html & docs/assets/ 자동 동기화
    node "ver 3.0/ebook/build-ebook.mjs"
+
+   # (선택) 리테일(코보게판) 비교 컷 제외 빌드
+   $env:EBOOK_HIDE_RETAIL="1"; node "ver 3.0/ebook/build-ebook.mjs"; Remove-Item Env:EBOOK_HIDE_RETAIL
    ```
