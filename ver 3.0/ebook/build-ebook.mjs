@@ -685,6 +685,14 @@ function buildPatchNotesHtml(patchData, chapterMap) {
 
   const releasesHtml = patchData.releases
     .map((rel, idx) => {
+      const totalItems = rel.groups.reduce((sum, g) => sum + g.items.length, 0);
+      const tagSummaryHtml = rel.groups
+        .map((grp) => {
+          const meta = tagMeta[grp.tag] || tagMeta.UPDATE;
+          return `<span class="patch-mini-stat ${meta.cls}">${meta.text} ${grp.items.length}</span>`;
+        })
+        .join("");
+
       const groupsHtml = rel.groups
         .map((grp) => {
           const meta = tagMeta[grp.tag] || tagMeta.UPDATE;
@@ -710,18 +718,26 @@ function buildPatchNotesHtml(patchData, chapterMap) {
         .join("");
 
       return (
-        `<article class="patch-release" data-patch-ver="${escapeHtml(rel.version)}">` +
-        `<header class="patch-release-head">` +
+        `<details class="patch-release" data-patch-ver="${escapeHtml(rel.version)}">` +
+        `<summary class="patch-release-head">` +
         `<div class="patch-release-meta">` +
         `<span class="patch-ver-pill">${escapeHtml(rel.version)}</span>` +
         (idx === 0 ? `<span class="patch-latest-pill">LATEST</span>` : "") +
         (rel.date ? `<span class="mono-label muted-text">${escapeHtml(rel.date)}</span>` : "") +
         `</div>` +
-        `<h3 class="patch-release-title">${escapeHtml(rel.title)}</h3>` +
-        (rel.summary ? `<p class="patch-release-summary">${renderPatchInline(rel.summary)}</p>` : "") +
-        `</header>` +
+        `<div class="patch-release-title">${escapeHtml(rel.title)}</div>` +
+        (rel.summary ? `<div class="patch-release-summary">${renderPatchInline(rel.summary)}</div>` : "") +
+        `<div class="patch-release-foot">` +
+        `<span class="patch-mini-stats">${tagSummaryHtml}</span>` +
+        `<span class="patch-toggle-hint mono-label">` +
+        `<span class="patch-label-closed">세부 ${totalItems}건 펼치기</span>` +
+        `<span class="patch-label-open">세부 접기</span>` +
+        `<span class="patch-chevron" aria-hidden="true">▾</span>` +
+        `</span>` +
+        `</div>` +
+        `</summary>` +
         `<div class="patch-groups">${groupsHtml}</div>` +
-        `</article>`
+        `</details>`
       );
     })
     .join("");
@@ -746,7 +762,7 @@ function buildPatchNotesHtml(patchData, chapterMap) {
     `<button type="button" id="patch-drawer-close" class="fn-popover-close" aria-label="패치노트 닫기">✕</button>` +
     `</div>` +
     `<div class="side-drawer-bar patch-drawer-bar">` +
-    `<span class="hl-privacy-note">베타리더 의견을 반영해 다듬은 공개 패치노트입니다. 장 배지를 누르면 해당 편으로 바로 이동합니다.</span>` +
+    `<span class="hl-privacy-note">베타리더 의견을 반영해 다듬은 공개 패치노트입니다. 카드를 누르면 세부 내역과 장 바로가기 배지가 펼쳐집니다.</span>` +
     `${filterChipsHtml}` +
     `</div>` +
     `<div id="patch-drawer-list" class="side-drawer-list patch-drawer-list">${releasesHtml}</div>` +
@@ -807,15 +823,16 @@ function build() {
         return ch.badge === "프롤로그" ? "00" : ch.badge === "에필로그" ? "99" : ch.badge === "부록" ? "부록" : ch.badge.replace("기록 ", "");
       })
       .join("→");
+    const pathSec = escapeHtml(`읽는 경로 · ${p.title}`);
     return `
-      <button type="button" class="path-card" data-path-id="${p.id}">
+      <article class="path-card" data-path-id="${p.id}" role="button" tabindex="0">
         <div class="path-card-head">
-          <span class="mono-label accent-text">${escapeHtml(p.code)}</span>
-          <span class="mono-label muted-text">${seqText}</span>
+          <span class="mono-label accent-text" data-pid="cover-path-${p.id}-code" data-sec="${pathSec}">${escapeHtml(p.code)}</span>
+          <span class="mono-label muted-text" data-pid="cover-path-${p.id}-seq" data-sec="${pathSec}">${seqText}</span>
         </div>
-        <h3 class="path-card-title">${escapeHtml(p.title)}</h3>
-        <p class="path-card-desc">${escapeHtml(p.desc)}</p>
-      </button>`;
+        <h3 class="path-card-title" data-pid="cover-path-${p.id}-title" data-sec="${pathSec}">${escapeHtml(p.title)}</h3>
+        <p class="path-card-desc" data-pid="cover-path-${p.id}-desc" data-sec="${pathSec}">${escapeHtml(p.desc)}</p>
+      </article>`;
   }).join("\n");
 
   // Render 2x2 TOC Grid
@@ -1537,19 +1554,40 @@ function build() {
       padding: 16px 18px 28px;
     }
     .patch-release {
+      flex-shrink: 0;
       background: var(--bg-low);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 15px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      overflow: hidden;
+      transition: border-color 150ms ease-out;
+    }
+    .patch-release:hover {
+      border-color: var(--ink-muted);
+    }
+    .patch-release[open] {
+      border-color: var(--border);
     }
     .patch-release-head {
+      list-style: none;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding-bottom: 12px;
+      padding: 15px 16px;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: background-color 150ms ease-out;
+    }
+    .patch-release-head::-webkit-details-marker { display: none; }
+    .patch-release-head:hover {
+      background: var(--bg-container);
+    }
+    .patch-release-head:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: 11px;
+    }
+    .patch-release[open] > .patch-release-head {
       border-bottom: 1px solid var(--border-soft);
     }
     .patch-release-meta {
@@ -1595,10 +1633,62 @@ function build() {
       line-height: 1.62;
       color: var(--ink-muted);
     }
+    .patch-release-foot {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .patch-mini-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .patch-mini-stat {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .patch-mini-stat.is-new { background: rgba(22, 163, 74, 0.14); color: #15803D; }
+    .patch-mini-stat.is-improve { background: rgba(37, 99, 235, 0.14); color: #1D4ED8; }
+    .patch-mini-stat.is-fix { background: var(--accent-soft); color: var(--accent-ink); }
+    .patch-mini-stat.is-keep { background: var(--bg-container); color: var(--ink-muted); }
+    html[data-theme="dark"] .patch-mini-stat.is-new { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    html[data-theme="dark"] .patch-mini-stat.is-improve { background: rgba(96, 165, 250, 0.18); color: #93C5FD; }
+    .patch-toggle-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-left: auto;
+    }
+    .patch-label-open { display: none; }
+    .patch-release[open] .patch-label-closed { display: none; }
+    .patch-release[open] .patch-label-open { display: inline; }
+    .patch-chevron {
+      display: inline-block;
+      font-size: 12px;
+      line-height: 1;
+      transition: transform 160ms ease-out;
+    }
+    .patch-release[open] .patch-chevron { transform: rotate(180deg); }
     .patch-groups {
       display: flex;
       flex-direction: column;
       gap: 14px;
+      padding: 14px 16px 16px;
     }
     .patch-group {
       display: flex;
@@ -2119,7 +2209,7 @@ function build() {
       </div>
     </div>
     <div id="review-drawer-list" class="side-drawer-list">
-      <div class="hl-privacy-note">저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 책 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
+      <div class="hl-privacy-note">저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 표지와 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
     </div>
   </aside>
 
@@ -2292,13 +2382,15 @@ function build() {
         return (frag.textContent || "").length;
       }
 
+      const FEEDBACK_BLOCK_SELECTOR = ".chapter-prose [data-pid], #view-cover [data-pid]";
+
       function findBlockFromBoundary(container, offset, preferPrev) {
         if (!container) return null;
         if (container.nodeType === 3) {
-          return container.parentElement ? container.parentElement.closest(".chapter-prose [data-pid]") : null;
+          return container.parentElement ? container.parentElement.closest(FEEDBACK_BLOCK_SELECTOR) : null;
         }
         if (container.nodeType === 1) {
-          const direct = container.closest(".chapter-prose [data-pid]");
+          const direct = container.closest(FEEDBACK_BLOCK_SELECTOR);
           if (direct) return direct;
           const kids = container.childNodes;
           if (kids && kids.length) {
@@ -2308,15 +2400,42 @@ function build() {
             const child = kids[idx];
             if (child) {
               if (child.nodeType === 1) {
-                if (child.matches && child.matches(".chapter-prose [data-pid]")) return child;
+                if (child.matches && child.matches(FEEDBACK_BLOCK_SELECTOR)) return child;
                 const nested = child.querySelector && child.querySelector("[data-pid]");
-                if (nested && nested.closest(".chapter-prose")) return nested;
+                if (nested && nested.closest(".chapter-prose, #view-cover")) return nested;
               } else if (child.parentElement) {
-                const p = child.parentElement.closest(".chapter-prose [data-pid]");
+                const p = child.parentElement.closest(FEEDBACK_BLOCK_SELECTOR);
                 if (p) return p;
               }
             }
           }
+        }
+        return null;
+      }
+
+      function findIntersectingBlock(range) {
+        const common = range.commonAncestorContainer;
+        const root = common && (common.nodeType === 1 ? common : common.parentElement);
+        if (!root) return null;
+        const scope =
+          root.closest(".chapter-prose, #view-cover") ||
+          (root.querySelector && (root.querySelector("#view-cover") || root.querySelector(".chapter-prose")));
+        if (!scope) return null;
+        const blocks = $$(FEEDBACK_BLOCK_SELECTOR, scope);
+        for (const b of blocks) {
+          try {
+            const bRange = document.createRange();
+            bRange.selectNodeContents(b);
+            if (range.compareBoundaryPoints(Range.START_TO_START, bRange) > 0) {
+              bRange.setStart(range.startContainer, range.startOffset);
+            }
+            if (range.compareBoundaryPoints(Range.END_TO_END, bRange) < 0) {
+              bRange.setEnd(range.endContainer, range.endOffset);
+            }
+            if (!bRange.collapsed && bRange.toString().trim().length > 0) {
+              return b;
+            }
+          } catch (_) {}
         }
         return null;
       }
@@ -2334,22 +2453,28 @@ function build() {
         // 각주 번호 버튼 단독 선택만 제외하고, 문장 선택 중 각주가 걸친 경우는 허용
         if (startEl.closest(".fn-trigger") && (!endEl || endEl.closest(".fn-trigger"))) return null;
 
-        let blockEl = findBlockFromBoundary(range.startContainer, range.startOffset, false);
-        if (!blockEl) {
-          blockEl = findBlockFromBoundary(range.endContainer, range.endOffset, true);
-        }
-        if (!blockEl) return null;
-        const articleEl = blockEl.closest(".chapter-article");
-        if (!articleEl) return null;
+        const computeBlockBounds = (el) => {
+          const { fullText } = getCleanBlockSegments(el);
+          const s = el.contains(range.startContainer)
+            ? offsetFromRangePoint(el, range.startContainer, range.startOffset)
+            : 0;
+          const e = el.contains(range.endContainer)
+            ? offsetFromRangePoint(el, range.endContainer, range.endOffset)
+            : fullText.length;
+          return { fullText, startOff: s, endOff: e };
+        };
 
-        const { fullText } = getCleanBlockSegments(blockEl);
-        let startOff = blockEl.contains(range.startContainer)
-          ? offsetFromRangePoint(blockEl, range.startContainer, range.startOffset)
-          : 0;
-        let endOff = blockEl.contains(range.endContainer)
-          ? offsetFromRangePoint(blockEl, range.endContainer, range.endOffset)
-          : fullText.length;
-        if (startOff < 0 || endOff <= startOff) return null;
+        let blockEl = findBlockFromBoundary(range.startContainer, range.startOffset, false);
+        let bounds = blockEl ? computeBlockBounds(blockEl) : null;
+        if (!bounds || bounds.startOff < 0 || bounds.endOff <= bounds.startOff || !bounds.fullText.slice(bounds.startOff, bounds.endOff).trim()) {
+          blockEl = findIntersectingBlock(range) || findBlockFromBoundary(range.endContainer, range.endOffset, true);
+          bounds = blockEl ? computeBlockBounds(blockEl) : null;
+        }
+        if (!blockEl || !bounds || bounds.startOff < 0 || bounds.endOff <= bounds.startOff) return null;
+        const containerEl = blockEl.closest(".chapter-article, #view-cover");
+        if (!containerEl) return null;
+
+        let { fullText, startOff, endOff } = bounds;
 
         let rawQuote = fullText.slice(startOff, endOff);
         const leadTrim = rawQuote.length - rawQuote.trimStart().length;
@@ -2361,8 +2486,10 @@ function build() {
 
         const prefix = fullText.slice(Math.max(0, startOff - 24), startOff);
         const suffix = fullText.slice(endOff, Math.min(fullText.length, endOff + 24));
-        const slug = articleEl.dataset.slug;
-        const ch = CHAPTERS.find((c) => c.slug === slug);
+        const slug = containerEl.dataset.slug || (containerEl.id === "view-cover" ? "cover" : "");
+        if (!slug) return null;
+        const isCover = slug === "cover";
+        const ch = isCover ? null : CHAPTERS.find((c) => c.slug === slug);
         const clientRects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
         let rect = clientRects.length ? clientRects[0] : range.getBoundingClientRect();
         let endRect = clientRects.length ? clientRects[clientRects.length - 1] : rect;
@@ -2373,8 +2500,8 @@ function build() {
 
         return {
           chapter_slug: slug,
-          chapter_title: ch ? ch.fullTitle : slug,
-          chapter_badge: ch ? ch.badge : slug,
+          chapter_title: isCover ? "표지" : (ch ? ch.fullTitle : slug),
+          chapter_badge: isCover ? "표지" : (ch ? ch.badge : slug),
           section_title: blockEl.dataset.sec || "",
           pid: blockEl.dataset.pid || "",
           quote,
@@ -2521,19 +2648,22 @@ function build() {
         return true;
       }
 
-      function renderHighlightsForArticle(articleEl) {
-        if (!articleEl) return;
-        const slug = articleEl.dataset.slug;
-        unwrapHighlights(articleEl, "hl-mark");
-        unwrapHighlights(articleEl, "hl-review-mark");
+      function renderHighlightsForArticle(containerEl) {
+        if (!containerEl) return;
+        const slug = containerEl.dataset.slug || (containerEl.id === "view-cover" ? "cover" : "");
+        if (!slug) return;
+        unwrapHighlights(containerEl, "hl-mark");
+        unwrapHighlights(containerEl, "hl-review-mark");
 
         const renderList = (list, cls, source) => {
           list
             .filter((n) => n.chapter_slug === slug)
             .forEach((item) => {
-              let block = item.pid ? articleEl.querySelector('[data-pid="' + item.pid + '"]') : null;
+              let block = item.pid ? containerEl.querySelector('[data-pid="' + item.pid + '"]') : null;
               if (block && applyHighlightToBlock(block, item, cls, source)) return;
-              const allBlocks = $$(".chapter-prose [data-pid]", articleEl);
+              const allBlocks = containerEl.id === "view-cover"
+                ? $$("[data-pid]", containerEl)
+                : $$(".chapter-prose [data-pid]", containerEl);
               for (const b of allBlocks) {
                 if (applyHighlightToBlock(b, item, cls, source)) break;
               }
@@ -2547,7 +2677,9 @@ function build() {
       }
 
       function renderVisibleHighlights() {
-        if (state.view === "full") {
+        if (state.view === "cover") {
+          if (viewCover) renderHighlightsForArticle(viewCover);
+        } else if (state.view === "full") {
           $$(".chapter-article").forEach(renderHighlightsForArticle);
         } else if (state.view === "reader") {
           const art = document.getElementById("ch-" + state.slug);
@@ -2766,9 +2898,12 @@ function build() {
       function formatNotesAsMarkdown(items) {
         return items
           .map((it, idx) => {
+            const locFile = it.chapter_slug === "cover"
+              ? "표지 (build-ebook.mjs #view-cover)"
+              : it.chapter_slug + ".md";
             const lines = [
               "### " + (idx + 1) + ". [" + (it.category || "내용 의견") + "] " + (it.chapter_title || it.chapter_slug) + (it.section_title ? " — " + it.section_title : ""),
-              "- **위치**: " + it.chapter_slug + ".md (" + (it.pid || "-") + ") · **작성자**: " + (it.author_name || "익명") + " · **상태**: " + (it.status || it.syncStatus || "미확인"),
+              "- **위치**: " + locFile + " (" + (it.pid || "-") + ") · **작성자**: " + (it.author_name || "익명") + " · **상태**: " + (it.status || it.syncStatus || "미확인"),
               "> " + it.quote,
               "- **코멘트**: " + it.comment,
             ];
@@ -2793,14 +2928,17 @@ function build() {
       }
 
       function jumpToNote(item) {
-        if (state.view !== "full") {
+        const isCover = item.chapter_slug === "cover";
+        if (isCover) {
+          openView("cover");
+        } else if (state.view !== "full") {
           openChapter(item.chapter_slug);
         }
         setTimeout(() => {
-          const art = document.getElementById("ch-" + item.chapter_slug);
-          if (!art) return;
-          const mark = art.querySelector('mark[data-hl-id="' + item.id + '"]');
-          const target = mark || (item.pid ? art.querySelector('[data-pid="' + item.pid + '"]') : null);
+          const container = isCover ? viewCover : document.getElementById("ch-" + item.chapter_slug);
+          if (!container) return;
+          const mark = container.querySelector('mark[data-hl-id="' + item.id + '"]');
+          const target = mark || (item.pid ? container.querySelector('[data-pid="' + item.pid + '"]') : null);
           if (target) {
             target.scrollIntoView({ behavior: "smooth", block: "center" });
             target.classList.remove("hl-flash");
@@ -2813,7 +2951,7 @@ function build() {
       function renderNotesDrawer() {
         updateNotesBadge();
         if (!fbState.localNotes.length) {
-          notesDrawerList.innerHTML = '<div class="hl-privacy-note">아직 남긴 메모가 없습니다. 본문 문장을 드래그(모바일은 길게 눌러 선택)해 코멘트를 남겨 보세요.</div>';
+          notesDrawerList.innerHTML = '<div class="hl-privacy-note">아직 남긴 메모가 없습니다. 표지나 본문 문장을 드래그(모바일은 길게 눌러 선택)해 코멘트를 남겨 보세요.</div>';
           return;
         }
         notesDrawerList.innerHTML = fbState.localNotes
@@ -2842,8 +2980,9 @@ function build() {
         const scope = ($("#review-filter-scope") && $("#review-filter-scope").value) || "all";
         const status = ($("#review-filter-status") && $("#review-filter-status").value) || "all";
         const cat = ($("#review-filter-cat") && $("#review-filter-cat").value) || "all";
+        const currentSlug = state.view === "cover" ? "cover" : state.slug;
         return fbState.reviewNotes.filter((n) => {
-          if (scope === "current" && n.chapter_slug !== state.slug) return false;
+          if (scope === "current" && n.chapter_slug !== currentSlug) return false;
           if (status !== "all" && (n.status || "미확인") !== status) return false;
           if (cat !== "all" && (n.category || "내용 의견") !== cat) return false;
           return true;
@@ -3617,7 +3756,7 @@ function build() {
       touch-action: manipulation;
     }
 
-    button:focus-visible, a:focus-visible, input:focus-visible {
+    button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -4010,6 +4149,10 @@ function build() {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      cursor: pointer;
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
       transition: border-color 150ms ease-out, background-color 150ms ease-out;
     }
     .path-card:hover {
@@ -5035,7 +5178,7 @@ function build() {
   </div>
 
   <!-- VIEW 1: LITERARY COVER & READING PATHS -->
-  <section id="view-cover" class="cover-view">
+  <section id="view-cover" class="cover-view" data-slug="cover">
     <svg aria-hidden="true" class="cover-watermark" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
       <g stroke="currentColor" stroke-width="0.75">
         <polygon points="720,110 795,153 795,239 720,282 645,239 645,153"/>
@@ -5055,20 +5198,17 @@ function build() {
     <div class="cover-hero">
       <div class="cover-badge mono-label">
         <span class="cover-dot" aria-hidden="true"></span>
-        <span>4부 16편 + 부록 1편 · ${totalChars.toLocaleString("ko-KR")}자 · 완독 약 ${hours}시간 ${mins}분</span>
+        <span data-pid="cover-p01" data-sec="표지 메타">4부 16편 + 부록 1편 · ${totalChars.toLocaleString("ko-KR")}자 · 완독 약 ${hours}시간 ${mins}분</span>
       </div>
 
-      <h1 class="cover-h1">게임 기획자, 보드게임을 출시하다</h1>
-      <p class="cover-sub">14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션</p>
+      <h1 class="cover-h1" data-pid="cover-p02" data-sec="표지 제목">게임 기획자, 보드게임을 출시하다</h1>
+      <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">14년 차 기획자의 〈도그파이트: 1917〉 아날로그 프로덕션</p>
 
       <div class="cover-divider" aria-hidden="true"></div>
 
-      <p class="cover-lead">
-        파워포인트와 A4 용지로 시작해 해외 5개국 정식 출시까지.<br>
-        14년 차 디지털 게임 기획자가 엔진과 패치 없는 테이블 위에서 보드게임 프로덕션을 완주한 기록.
-      </p>
+      <p class="cover-lead" data-pid="cover-p04" data-sec="표지 소개">파워포인트와 A4 용지로 시작해 해외 5개국 정식 출시까지. <br>14년 차 디지털 게임 기획자가 엔진과 패치 없는 테이블 위에서 보드게임 프로덕션을 완주한 기록.</p>
 
-      <p class="cover-author">지은이 · <strong>공솔 (孔솔)</strong></p>
+      <p class="cover-author" data-pid="cover-p05" data-sec="지은이">지은이 · <strong>공솔 (孔솔)</strong></p>
 
       <div class="cover-actions">
         <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
@@ -5081,10 +5221,10 @@ function build() {
       <div class="paths-strip-inner">
         <div class="paths-strip-head">
           <div class="paths-strip-title">
-            <span class="mono-label accent-text">READING PATHS</span>
-            <h2>상황에 맞는 읽는 경로</h2>
+            <span class="mono-label accent-text" data-pid="cover-p06" data-sec="읽는 경로">READING PATHS</span>
+            <h2 data-pid="cover-p07" data-sec="읽는 경로">상황에 맞는 읽는 경로</h2>
           </div>
-          <span class="muted-text" style="font-size:13px;">경로를 고르면 추천 편 순서대로 안내 리본이 켜집니다</span>
+          <span class="muted-text" style="font-size:13px;" data-pid="cover-p08" data-sec="읽는 경로">경로를 고르면 추천 편 순서대로 안내 리본이 켜집니다</span>
         </div>
         <div class="paths-grid">
           ${pathCardsHtml}
@@ -5127,7 +5267,7 @@ function build() {
       </nav>
       <div class="side-feedback-tip">
         <strong>드래그 코멘트</strong><br>
-        본문 문장을 드래그(모바일은 길게 눌러 선택)해 의견을 남길 수 있습니다. 메모는 이 브라우저에만 표시되며 저자에게 비공개로 전달됩니다.
+        표지·본문 문장을 드래그(모바일은 길게 눌러 선택)해 의견을 남길 수 있습니다. 메모는 이 브라우저에만 표시되며 저자에게 비공개로 전달됩니다.
       </div>
     </aside>
 
@@ -5448,6 +5588,7 @@ function build() {
           if (!skipHash) safeReplaceHash("#full");
           scrollTopInstant();
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
+          if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else if (viewName === "reader") {
           readerMain.classList.remove("full-book-mode");
           openChapter(state.slug, null, skipHash);
@@ -5458,11 +5599,14 @@ function build() {
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
           if (!skipHash) safeReplaceHash("#toc");
           scrollTopInstant();
+          if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else {
           topbarContext.textContent = "디지털 단행본";
           document.title = BASE_TITLE;
           if (!skipHash) safeReplaceHash("#cover");
           scrollTopInstant();
+          if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
+          if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
         renderPathRibbon();
         updateProgress();
@@ -5556,6 +5700,12 @@ function build() {
         fnPopover.style.left = left + "px";
       }
 
+      let hadSelectionOnPointerDown = false;
+      document.addEventListener("pointerdown", () => {
+        const curSel = window.getSelection ? window.getSelection() : null;
+        hadSelectionOnPointerDown = Boolean(curSel && !curSel.isCollapsed && curSel.toString().trim().length > 0);
+      }, { passive: true });
+
       // Global click delegation
       document.addEventListener("click", (e) => {
         if (e.target.closest("#patch-fab")) {
@@ -5620,6 +5770,12 @@ function build() {
 
         const pathCard = e.target.closest("[data-path-id]");
         if (pathCard) {
+          if (e.target.closest("mark.hl-mark, mark.hl-review-mark")) return;
+          const curSel = window.getSelection ? window.getSelection() : null;
+          if (hadSelectionOnPointerDown || (curSel && !curSel.isCollapsed && curSel.toString().trim().length > 0)) {
+            hadSelectionOnPointerDown = false;
+            return;
+          }
           const p = PATHS.find((x) => x.id === pathCard.dataset.pathId);
           if (p) {
             state.activePathId = p.id;
@@ -5776,6 +5932,15 @@ function build() {
         if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.hasAttribute("data-zoom-src")) {
           e.preventDefault();
           openLightbox(document.activeElement.dataset.zoomSrc, document.activeElement.dataset.zoomCap || "");
+          return;
+        }
+        if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.hasAttribute("data-path-id")) {
+          e.preventDefault();
+          const p = PATHS.find((x) => x.id === document.activeElement.dataset.pathId);
+          if (p) {
+            state.activePathId = p.id;
+            openChapter(p.slugs[0]);
+          }
           return;
         }
         const activeTag = document.activeElement && document.activeElement.tagName;
