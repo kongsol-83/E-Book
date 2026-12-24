@@ -4856,19 +4856,16 @@ function build() {
     /* =========================================================================
        SHARED ANALOG 2-PAGE SPREAD DESK & BOOK FRAME (COVER + TOC + READER)
        ========================================================================= */
-    @keyframes bookFlipNext {
-      from { opacity: 0.68; transform: translate3d(34px, 0, 0); }
-      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+    @keyframes bookPageFade {
+      from { opacity: 0.48; }
+      to   { opacity: 1; }
     }
-    @keyframes bookFlipPrev {
-      from { opacity: 0.68; transform: translate3d(-34px, 0, 0); }
-      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+    .is-book-page-fade {
+      animation: bookPageFade 85ms ease-out;
     }
-    .is-book-flip-next {
-      animation: bookFlipNext 230ms cubic-bezier(0.22, 0.85, 0.36, 1);
-    }
+    .is-book-flip-next,
     .is-book-flip-prev {
-      animation: bookFlipPrev 230ms cubic-bezier(0.22, 0.85, 0.36, 1);
+      animation: bookPageFade 95ms ease-out;
     }
 
     html[data-layout="book"] .cover-view .book-turn-cue-wrap {
@@ -4898,8 +4895,8 @@ function build() {
 
     .book-edge-btn {
       width: 44px;
-      height: 88px;
-      border-radius: 999px;
+      height: min(520px, 68%);
+      border-radius: 12px;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
@@ -4907,16 +4904,16 @@ function build() {
       color: var(--ink-muted);
       background: transparent;
       border: 1px solid transparent;
-      opacity: 0.42;
-      transition: opacity 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+      opacity: 0.38;
+      transition: opacity 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
     }
     .book-edge-btn:hover:not(:disabled) {
       opacity: 1;
-      background: rgba(128, 128, 128, 0.10);
+      background: rgba(128, 128, 128, 0.08);
       color: var(--primary);
     }
     .book-edge-btn:active:not(:disabled) {
-      transform: scale(0.92);
+      background: rgba(128, 128, 128, 0.14);
     }
     .book-edge-btn:disabled,
     .book-edge-btn.is-spacer {
@@ -5325,7 +5322,7 @@ function build() {
       position: relative;
     }
 
-    /* Multi-column paged article inside book spread */
+    /* Multi-column paged article inside book spread (instant e-book snap, zero horizontal slide) */
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article {
       display: block;
       width: var(--vp-w, 100%);
@@ -5338,11 +5335,7 @@ function build() {
       column-gap: var(--col-g, 72px);
       column-fill: auto;
       transform: translate3d(calc(var(--spread-idx, 0) * var(--spread-step, 0) * -1px), 0, 0);
-      transition: transform 280ms cubic-bezier(0.22, 0.85, 0.36, 1);
-      will-change: transform;
-    }
-    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article.is-no-anim {
-      transition: none !important;
+      transition: none;
     }
 
     /* Book-proportion typography refinements in 2-page spread mode */
@@ -6955,7 +6948,7 @@ function build() {
         void el.offsetWidth;
         const cls = delta >= 0 ? "is-book-flip-next" : "is-book-flip-prev";
         el.classList.add(cls);
-        setTimeout(() => el.classList.remove(cls), 260);
+        setTimeout(() => el.classList.remove(cls), 120);
       }
 
       // Load saved prefs
@@ -7117,12 +7110,13 @@ function build() {
         const art = getActiveChapterArticle();
         if (!art) return;
         const clamped = Math.max(0, Math.min(book.totalSpreads - 1, idx));
+        const changed = clamped !== book.spreadIdx;
         book.spreadIdx = clamped;
-        if (instant) art.classList.add("is-no-anim");
         art.style.setProperty("--spread-idx", String(clamped));
-        if (instant) {
-          void art.offsetWidth;
-          art.classList.remove("is-no-anim");
+        if (!instant && changed && bookViewport) {
+          bookViewport.classList.remove("is-book-page-fade");
+          void bookViewport.offsetWidth;
+          bookViewport.classList.add("is-book-page-fade");
         }
         syncBookChrome();
         updateProgress();
@@ -8450,8 +8444,8 @@ function build() {
 
         if (now < book.wheelLockedUntil) {
           // Absorb trailing trackpad momentum stream without skipping a second spread
-          if (gap < 85 && now - book.wheelGestureStart < 650) {
-            book.wheelLockedUntil = Math.max(book.wheelLockedUntil, now + 110);
+          if (gap < 85 && now - book.wheelGestureStart < 540) {
+            book.wheelLockedUntil = Math.max(book.wheelLockedUntil, now + 95);
           }
           return;
         }
@@ -8460,7 +8454,7 @@ function build() {
         if (book.wheelAccum >= 20) {
           book.wheelAccum = 0;
           book.wheelGestureStart = now;
-          book.wheelLockedUntil = now + 340;
+          book.wheelLockedUntil = now + 260;
           goBookFlow(delta);
         }
       }
