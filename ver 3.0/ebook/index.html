@@ -9973,7 +9973,8 @@
         updateReviewFab();
       }
 
-      async function loadAuthorReviewNotes() {
+      async function loadAuthorReviewNotes(opts) {
+        const silent = Boolean(opts && opts.silent === true);
         const url = reviewEndpointInput.value.trim();
         const key = reviewKeyInput.value.trim();
         if (!url || !key) {
@@ -10011,7 +10012,7 @@
           syncReviewChrome({ showConfig: false });
           renderReviewDrawer();
           renderVisibleHighlights();
-          showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
+          if (!silent) showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
         } catch (_) {
           syncReviewChrome({ showConfig: true });
           reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">불러오기 실패: 웹 앱 URL과 배포 권한(모든 사용자)을 확인해 주세요.</div>';
@@ -10473,14 +10474,18 @@
       try { isReviewUrl = new URLSearchParams(location.search).get("review") === "1"; } catch (_) {}
       let hasSessionReviewKey = false;
       try { hasSessionReviewKey = Boolean(sessionStorage.getItem(REVIEW_KEY_SESSION)); } catch (_) {}
-      if (isReviewUrl) {
-        openReviewDrawer();
-        if (reviewEndpointInput.value && reviewKeyInput.value) {
-          loadAuthorReviewNotes();
-        }
-      } else if (hasSessionReviewKey) {
+      if (isReviewUrl || hasSessionReviewKey) {
         fbState.reviewUnlocked = true;
+        reviewDrawer.hidden = true;
+        reviewEndpointInput.value = getFeedbackEndpoint();
+        try {
+          reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
+        } catch (_) {}
+        syncReviewChrome({ showConfig: false });
         updateReviewFab();
+        if (reviewEndpointInput.value && reviewKeyInput.value) {
+          loadAuthorReviewNotes({ silent: true });
+        }
       }
   
 
