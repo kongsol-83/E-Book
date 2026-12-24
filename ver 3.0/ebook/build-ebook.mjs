@@ -4018,15 +4018,6 @@ function build() {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .brand-sep { color: var(--border); flex-shrink: 0; }
-    .brand-context {
-      font-size: 13px;
-      color: var(--ink-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 220px;
-    }
 
     .topbar-nav {
       display: flex;
@@ -6496,7 +6487,7 @@ function build() {
       .page-turn-cue { padding: 11px 13px 10px; }
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
-      .brand-context, .brand-sep, .hide-xs { display: none; }
+      .hide-xs { display: none; }
       .brand-title { font-size: 13px; max-width: 112px; }
       .reader-main { padding: 28px 18px 72px; }
       .coldopen-stage { padding: 20px 18px 22px; }
@@ -6547,8 +6538,6 @@ function build() {
         </button>
         <button type="button" class="brand-btn" data-open-view="cover">
           <span class="brand-title">게임 기획자, 보드게임을 출시하다</span>
-          <span class="brand-sep" aria-hidden="true">/</span>
-          <span id="topbar-context" class="brand-context">전자책</span>
         </button>
       </div>
 
@@ -6907,7 +6896,6 @@ function build() {
       const viewToc = $("#view-toc");
       const viewReader = $("#view-reader");
       const readerMain = $("#reader-main");
-      const topbarContext = $("#topbar-context");
       const progressFill = $("#progress-fill");
       const progressTrack = $(".progress-track");
       const fnPopover = $("#fn-popover");
@@ -7530,7 +7518,6 @@ function build() {
           readerMain.classList.add("full-book-mode");
           clearBookArticleVars();
           $$(".chapter-article").forEach((a) => (a.hidden = false));
-          topbarContext.textContent = "전체 펼쳐 읽기";
           document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
           if (!skipHash) safeReplaceHash("#full");
           scrollTopInstant();
@@ -7542,7 +7529,6 @@ function build() {
           openChapter(state.slug, null, skipHash);
           return;
         } else if (viewName === "toc") {
-          topbarContext.textContent = "차례";
           document.title = "차례 — " + BASE_TITLE;
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
           if (state.layout === "desktop") {
@@ -7552,7 +7538,6 @@ function build() {
           scrollTopInstant();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else {
-          topbarContext.textContent = "전자책";
           document.title = BASE_TITLE;
           if (!skipHash) safeReplaceHash("#cover");
           scrollTopInstant();
@@ -7605,7 +7590,6 @@ function build() {
           ul.hidden = ul.dataset.sideSecs !== slug;
         });
 
-        topbarContext.textContent = ch.partShort + " · " + ch.badge;
         document.title = ch.fullTitle + " — " + BASE_TITLE;
         if (!skipHash) safeReplaceHash("#" + slugToHash(slug));
 
