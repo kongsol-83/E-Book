@@ -800,11 +800,22 @@ function build() {
   const { fabHtml: PATCH_FAB_HTML, drawerHtml: PATCH_DRAWER_HTML } = buildPatchNotesHtml(patchData, chapterMap);
 
   const totalChars = chapters.reduce((s, c) => s + c.charCount, 0);
-  const totalMinutes = chapters.reduce((s, c) => s + c.readMinutes, 0);
   const totalFootnotes = chapters.reduce((s, c) => s + c.footnotes.length, 0);
   const totalSections = chapters.reduce((s, c) => s + c.sections.length, 0);
-  const hours = Math.floor(totalMinutes / 60);
-  const mins = totalMinutes % 60;
+
+  // Calibrated baseline continuous page numbers (overridden with exact live multi-column counts in book mode)
+  let estCursor = 1;
+  for (const ch of chapters) {
+    const figCount = (ch.bodyHtml.match(/class="editorial-(?:figure|diagram|compare)"/g) || []).length;
+    const estPages = Math.max(
+      2,
+      (ch.isPartStart ? 1 : 0) + Math.ceil((ch.charCount + figCount * 360) / 720)
+    );
+    ch.estStartPage = estCursor;
+    ch.estPages = estPages;
+    estCursor += estPages;
+  }
+  const totalEstPages = estCursor - 1;
 
   // Build footnote lookup dictionary for JS popovers
   const footnotePayload = {};
@@ -830,8 +841,8 @@ function build() {
     partId: ch.partId,
     partShort: ch.partShort,
     partTitle: ch.partTitle,
-    charCount: ch.charCount,
-    readMinutes: ch.readMinutes,
+    startPage: ch.estStartPage,
+    pageCount: ch.estPages,
     sections: ch.sections,
     searchText: ch.searchText,
   }));
@@ -910,10 +921,7 @@ function build() {
                 <span class="toc-item-title">${escapeHtml(ch.shortTitle)}</span>
               </span>
               <span class="toc-leader" aria-hidden="true"></span>
-              <span class="toc-item-meta mono-label">
-                <span class="read-dot" data-read-dot="${ch.slug}" aria-hidden="true"></span>
-                ${ch.readMinutes}분
-              </span>
+              <span class="toc-item-meta mono-label" data-toc-page="${ch.slug}">${ch.estStartPage}p</span>
             </button>
           </li>`;
       })
@@ -1021,17 +1029,8 @@ function build() {
         <header class="chapter-header">
           <div class="chapter-kicker">
             <span class="mono-label accent-text">${escapeHtml(ch.partShort)} · ${escapeHtml(ch.badge)}</span>
-            <span class="mono-label muted-text">${ch.index + 1} / ${chapters.length}편</span>
           </div>
           <h1 class="chapter-h1">${escapeHtml(ch.fullTitle)}</h1>
-          <div class="chapter-meta mono-label">
-            <span>공솔</span>
-            <span aria-hidden="true">·</span>
-            <span>${ch.charCount.toLocaleString("ko-KR")}자</span>
-            <span aria-hidden="true">·</span>
-            <span>읽는 시간 약 ${ch.readMinutes}분</span>
-            ${ch.footnotes.length ? `<span aria-hidden="true">·</span><span>각주 ${ch.footnotes.length}개</span>` : ""}
-          </div>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             ${secPillsHtml}
           </nav>
@@ -6655,7 +6654,7 @@ function build() {
             </div>
             <div class="bk-flap-foot">
               4부 16편 · 부록 1편<br>
-              ${totalChars.toLocaleString("ko-KR")}자 · 약 ${hours}시간 ${mins}분
+              <span data-book-total-pages>총 ${totalEstPages}p</span>
             </div>
           </div>
         </aside>
@@ -6689,14 +6688,13 @@ function build() {
         <div class="book-gutter" aria-hidden="true"></div>
         <div class="book-running-head" aria-hidden="true">
           <span class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
-          <span class="book-head-right">차례 · 4부 16편 · 부록 1편</span>
+          <span class="book-head-right">차례</span>
         </div>
 
         <div class="toc-spread-body">
           <div class="toc-page-col">
             <div class="toc-head">
               <h1 class="toc-h1">차례</h1>
-              <span class="mono-label muted-text">약 ${hours}시간 ${mins}분</span>
             </div>
             <div class="toc-book-list">
               ${tocLeftHtml}
@@ -6712,7 +6710,7 @@ function build() {
         <div class="book-running-foot" aria-hidden="true">
           <span class="book-page-num-l">ii</span>
           <div class="book-foot-center">
-            <span class="book-page-status">${totalChars.toLocaleString("ko-KR")}자 · 17편</span>
+            <span class="book-page-status" data-book-total-pages>총 ${totalEstPages}p</span>
           </div>
           <span class="book-page-num-r">iii</span>
         </div>
@@ -6849,6 +6847,8 @@ function build() {
         spreadIdx: 0,
         totalCols: 1,
         totalSpreads: 1,
+        totalBookPages: CHAPTERS.reduce((s, c) => s + (c.pageCount || 1), 0),
+        pagesCacheKey: "",
         pagesPerSpread: 2,
         colW: 460,
         colGap: 72,
@@ -7010,6 +7010,8 @@ function build() {
         if (persist) savePref("font", mode);
         if (isBookReaderActive()) {
           requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        } else if (state.layout === "book") {
+          requestAnimationFrame(() => measureAllBookPages(true));
         }
       }
 
@@ -7019,6 +7021,8 @@ function build() {
         if (persist) savePref("size", sz);
         if (isBookReaderActive()) {
           requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        } else if (state.layout === "book") {
+          requestAnimationFrame(() => measureAllBookPages(true));
         }
       }
 
@@ -7087,19 +7091,21 @@ function build() {
         if (bookHeadLeft) bookHeadLeft.textContent = "게임 기획자, 보드게임을 출시하다";
         if (bookHeadRight) bookHeadRight.textContent = ch.fullTitle;
 
-        const pLeft = book.spreadIdx * book.pagesPerSpread + 1;
-        const pRight = Math.min(book.totalCols, pLeft + book.pagesPerSpread - 1);
+        const startP = ch.startPage || 1;
+        const totalP = book.totalBookPages || CHAPTERS.reduce((s, c) => s + (c.pageCount || 1), 0);
+        const globalLeft = startP + book.spreadIdx * book.pagesPerSpread;
+        const globalRight = Math.min(startP + book.totalCols - 1, globalLeft + book.pagesPerSpread - 1);
 
-        if (bookPageLeft) bookPageLeft.textContent = String(pLeft);
+        if (bookPageLeft) bookPageLeft.textContent = String(globalLeft);
         if (bookPageRight) {
           bookPageRight.textContent =
-            book.pagesPerSpread === 2 && pLeft < book.totalCols ? String(pRight) : "";
+            book.pagesPerSpread === 2 && globalRight > globalLeft ? String(globalRight) : "";
         }
         if (bookPageStatus) {
           bookPageStatus.textContent =
-            book.pagesPerSpread === 2 && pRight > pLeft
-              ? pLeft + "–" + pRight + " / " + book.totalCols + "쪽"
-              : pLeft + " / " + book.totalCols + "쪽";
+            book.pagesPerSpread === 2 && globalRight > globalLeft
+              ? globalLeft + "–" + globalRight + " / " + totalP + "p"
+              : globalLeft + " / " + totalP + "p";
         }
 
         const pct =
@@ -7154,6 +7160,112 @@ function build() {
         setBookSpreadIndex(targetSpread, instant);
       }
 
+      function measureArticleCols(art, vpW, vpH, colW, colGap, colPitch, spreadStep) {
+        art.classList.add("is-no-anim");
+        art.style.setProperty("--vp-w", vpW + "px");
+        art.style.setProperty("--vp-h", vpH + "px");
+        art.style.setProperty("--col-w", colW + "px");
+        art.style.setProperty("--col-g", colGap + "px");
+        art.style.setProperty("--spread-step", String(spreadStep));
+        art.style.setProperty("--spread-idx", "0");
+        void art.offsetWidth;
+
+        const rawCols = Math.max(1, Math.round((art.scrollWidth + colGap) / colPitch));
+        let contentCols = rawCols;
+        try {
+          const artLeft = art.getBoundingClientRect().left;
+          let maxRight = 0;
+          const blocks = art.querySelectorAll(".part-divider, .chapter-header, .chapter-prose > *, .chapter-footnotes");
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            if (b.hidden) continue;
+            const rects = b.getClientRects();
+            for (let j = 0; j < rects.length; j++) {
+              const r = rects[j];
+              if (r.width > 0.5 && r.height > 0.5) {
+                const relR = r.right - artLeft;
+                if (relR > maxRight) maxRight = relR;
+              }
+            }
+          }
+          if (maxRight > 4) {
+            const measuredCols = Math.max(1, Math.ceil((maxRight - 2) / colPitch));
+            if (measuredCols < rawCols) contentCols = measuredCols;
+          }
+        } catch (_) {}
+        return Math.max(1, contentCols);
+      }
+
+      function syncTocPageLabels() {
+        let cursor = 1;
+        for (let i = 0; i < CHAPTERS.length; i++) {
+          const c = CHAPTERS[i];
+          c.startPage = cursor;
+          cursor += Math.max(1, c.pageCount || 1);
+          const el = $('[data-toc-page="' + c.slug + '"]');
+          if (el) el.textContent = c.startPage + "p";
+        }
+        book.totalBookPages = Math.max(1, cursor - 1);
+        $$("[data-book-total-pages]").forEach((el) => {
+          el.textContent = "총 " + book.totalBookPages + "p";
+        });
+      }
+
+      function measureAllBookPages(force = false) {
+        if (state.layout !== "book" || !bookViewport) return;
+        const wasReaderHidden = viewReader.hidden;
+        const prevInlineStyle = viewReader.style.cssText;
+        if (wasReaderHidden) {
+          viewReader.style.cssText =
+            "position:fixed;left:0;right:0;top:calc(var(--topbar-h) + 3px);visibility:hidden;pointer-events:none;z-index:-1;";
+          viewReader.hidden = false;
+        }
+        const vpW = Math.floor(bookViewport.clientWidth);
+        const vpH = Math.floor(bookViewport.clientHeight);
+        if (vpW >= 100 && vpH >= 100) {
+          const pagesPerSpread = window.innerWidth >= 960 ? 2 : 1;
+          let colW;
+          let colGap;
+          if (pagesPerSpread === 2) {
+            const targetGap = vpW >= 920 ? 80 : 64;
+            colW = Math.floor((vpW - targetGap) / 2);
+            colGap = vpW - colW * 2;
+          } else {
+            colW = vpW;
+            colGap = 32;
+          }
+          const colPitch = colW + colGap;
+          const spreadStep = colPitch * pagesPerSpread;
+          const cacheKey =
+            vpW + "x" + vpH + ":" + pagesPerSpread + ":" +
+            document.documentElement.getAttribute("data-font") + ":" +
+            document.documentElement.getAttribute("data-size");
+
+          if (force || book.pagesCacheKey !== cacheKey) {
+            const activeSlug = state.slug;
+            const allArts = $$(".chapter-article");
+            allArts.forEach((el) => { el.hidden = true; });
+            for (let i = 0; i < CHAPTERS.length; i++) {
+              const chItem = CHAPTERS[i];
+              const a = document.getElementById("ch-" + chItem.slug);
+              if (!a) continue;
+              a.hidden = false;
+              chItem.pageCount = measureArticleCols(a, vpW, vpH, colW, colGap, colPitch, spreadStep);
+              a.hidden = true;
+            }
+            allArts.forEach((el) => {
+              el.hidden = el.dataset.slug !== activeSlug;
+            });
+            book.pagesCacheKey = cacheKey;
+            syncTocPageLabels();
+          }
+        }
+        if (wasReaderHidden) {
+          viewReader.hidden = true;
+          viewReader.style.cssText = prevInlineStyle;
+        }
+      }
+
       function recalcBookLayout(opts = {}) {
         if (!isBookReaderActive() || !bookViewport) return;
         const art = getActiveChapterArticle();
@@ -7183,41 +7295,22 @@ function build() {
         book.colPitch = colPitch;
         book.spreadStep = spreadStep;
 
-        art.classList.add("is-no-anim");
-        art.style.setProperty("--vp-w", vpW + "px");
-        art.style.setProperty("--vp-h", vpH + "px");
-        art.style.setProperty("--col-w", colW + "px");
-        art.style.setProperty("--col-g", colGap + "px");
-        art.style.setProperty("--spread-step", String(spreadStep));
-        art.style.setProperty("--spread-idx", "0");
-        void art.offsetWidth;
+        const cacheKey =
+          vpW + "x" + vpH + ":" + pagesPerSpread + ":" +
+          document.documentElement.getAttribute("data-font") + ":" +
+          document.documentElement.getAttribute("data-size");
+        if (opts.forceAll || book.pagesCacheKey !== cacheKey) {
+          measureAllBookPages(true);
+        }
 
-        const rawCols = Math.max(1, Math.round((art.scrollWidth + colGap) / colPitch));
-        // Trim accidental empty trailing column from collapsed trailing margins
-        let contentCols = rawCols;
-        try {
-          const artLeft = art.getBoundingClientRect().left;
-          let maxRight = 0;
-          const blocks = art.querySelectorAll(".part-divider, .chapter-header, .chapter-prose > *, .chapter-footnotes");
-          for (let i = 0; i < blocks.length; i++) {
-            const b = blocks[i];
-            if (b.hidden) continue;
-            const rects = b.getClientRects();
-            for (let j = 0; j < rects.length; j++) {
-              const r = rects[j];
-              if (r.width > 0.5 && r.height > 0.5) {
-                const relR = r.right - artLeft;
-                if (relR > maxRight) maxRight = relR;
-              }
-            }
-          }
-          if (maxRight > 4) {
-            const measuredCols = Math.max(1, Math.ceil((maxRight - 2) / colPitch));
-            if (measuredCols < rawCols) contentCols = measuredCols;
-          }
-        } catch (_) {}
+        const contentCols = measureArticleCols(art, vpW, vpH, colW, colGap, colPitch, spreadStep);
+        const activeCh = CHAPTERS.find((c) => c.slug === state.slug);
+        if (activeCh && activeCh.pageCount !== contentCols) {
+          activeCh.pageCount = contentCols;
+          syncTocPageLabels();
+        }
 
-        book.totalCols = Math.max(1, contentCols);
+        book.totalCols = contentCols;
         book.totalSpreads = Math.max(1, Math.ceil(book.totalCols / pagesPerSpread));
 
         let nextSpread = book.spreadIdx;
@@ -7460,7 +7553,7 @@ function build() {
           readerMain.classList.add("full-book-mode");
           clearBookArticleVars();
           $$(".chapter-article").forEach((a) => (a.hidden = false));
-          topbarContext.textContent = "전체 펼쳐 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
+          topbarContext.textContent = "전체 펼쳐 읽기";
           document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
           if (!skipHash) safeReplaceHash("#full");
           scrollTopInstant();
@@ -7472,9 +7565,12 @@ function build() {
           openChapter(state.slug, null, skipHash);
           return;
         } else if (viewName === "toc") {
-          topbarContext.textContent = "차례 · 총 17편";
+          topbarContext.textContent = "차례";
           document.title = "차례 — " + BASE_TITLE;
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
+          if (state.layout === "book") {
+            requestAnimationFrame(() => measureAllBookPages(false));
+          }
           if (!skipHash) safeReplaceHash("#toc");
           scrollTopInstant();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
@@ -7532,7 +7628,7 @@ function build() {
           ul.hidden = ul.dataset.sideSecs !== slug;
         });
 
-        topbarContext.textContent = ch.partShort + " · " + ch.badge + " (" + (ch.index + 1) + "/" + CHAPTERS.length + ")";
+        topbarContext.textContent = ch.partShort + " · " + ch.badge;
         document.title = ch.fullTitle + " — " + BASE_TITLE;
         if (!skipHash) safeReplaceHash("#" + slugToHash(slug));
 
@@ -7766,12 +7862,13 @@ function build() {
       // Repaginate automatically on resize, font load, image load, and endnotes toggle
       window.addEventListener("resize", () => {
         syncLayoutButtonLabel();
-        if (!isBookReaderActive()) return;
+        if (state.layout !== "book") return;
         const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         if (book.resizeTimer) clearTimeout(book.resizeTimer);
         book.resizeTimer = setTimeout(() => {
           book.resizeTimer = null;
-          recalcBookLayout({ ratio, instant: true });
+          if (isBookReaderActive()) recalcBookLayout({ ratio, instant: true });
+          else if (state.view === "toc" || state.view === "cover") measureAllBookPages(false);
         }, 90);
       });
 
@@ -7779,7 +7876,9 @@ function build() {
         document.fonts.ready.then(() => {
           if (isBookReaderActive()) {
             const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
-            recalcBookLayout({ ratio, instant: true });
+            recalcBookLayout({ ratio, instant: true, forceAll: true });
+          } else if (state.layout === "book") {
+            measureAllBookPages(true);
           }
         });
       }
