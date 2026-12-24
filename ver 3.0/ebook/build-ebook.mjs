@@ -874,35 +874,27 @@ function build() {
       cap: "헝가리어판 〈Légicsata 1917〉 — REGIO Játék 유통 (출처: REGIO Játék 공식 상품 페이지)",
     },
   ];
-  let coverEditionsHtml = "";
+  let coverBackEditionsHtml = "";
   if (!HIDE_RETAIL) {
     for (const ed of COVER_EDITIONS) verifyAssetExists(ed.rel, "cover");
     verifyAssetExists("assets/retail-global-5editions.jpg", "cover");
-    const zoomSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>`;
-    const edCards = COVER_EDITIONS.map((ed) => {
+    const edItems = COVER_EDITIONS.map((ed) => {
       const dataUri = inlineAssetDataUri(ed.rel);
       return `
-        <figure class="cover-ed-card">
-          <div class="cover-ed-frame" role="button" tabindex="0" data-zoom-self="1" data-zoom-cap="${escapeHtml(ed.cap)}" aria-label="${escapeHtml(ed.cap)} 확대 보기">
+        <figure class="bk-ed-item">
+          <div class="bk-ed-thumb" role="button" tabindex="0" data-zoom-self="1" data-zoom-cap="${escapeHtml(ed.cap)}" aria-label="${escapeHtml(ed.cap)} 확대 보기">
             <img src="${dataUri}" alt="${escapeHtml(ed.cap)}" loading="eager" decoding="sync">
-            <span class="cover-ed-zoom-icon" aria-hidden="true">${zoomSvg}</span>
           </div>
-          <figcaption class="cover-ed-cap">
-            <span class="cover-ed-lang">${escapeHtml(ed.lang)}</span>
-            <span class="cover-ed-title">${escapeHtml(ed.title)}</span>
-            <span class="cover-ed-pub">${escapeHtml(ed.pub)}</span>
-          </figcaption>
+          <figcaption class="bk-ed-lang">${escapeHtml(ed.lang)}</figcaption>
         </figure>`;
     }).join("");
-    coverEditionsHtml = `
-      <section class="book-section cover-editions" aria-label="5개 언어 정식판">
-        <div class="cover-section-head">
-          <h2 class="cover-section-title" data-pid="cover-p17" data-sec="5개 언어 정식판">5개 언어 정식판</h2>
-          <p class="cover-section-sub" data-pid="cover-p18" data-sec="5개 언어 정식판">언어마다 한정 파일럿 카드 2종이 함께 들어갑니다.</p>
+    coverBackEditionsHtml = `
+      <div class="bk-ed-strip" aria-label="5개 언어 정식판">
+        <div class="bk-ed-head">
+          <span data-pid="cover-p17" data-sec="5개 언어 정식판">5개 언어 정식판</span>
         </div>
-        <div class="cover-ed-grid">${edCards}</div>
-        <p class="cover-plate-credit">이미지 출처: Korea Boardgames · Arcane Wonders · Board Zeppelin · Old Dawg · REGIO Játék 공식 제품 페이지</p>
-      </section>`;
+        <div class="bk-ed-grid">${edItems}</div>
+      </div>`;
   }
 
   // Render Book-style Single-Column TOC
@@ -3754,6 +3746,8 @@ function build() {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css">
+  <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
   <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     /* =========================================================================
@@ -4117,510 +4111,539 @@ function build() {
     .path-clear-btn:hover { background: var(--accent-soft); }
 
     /* =========================================================================
-       VIEW 1: E-BOOK SHEET COVER, INNER FLAPS, 5-LANGUAGE BOXES & TURN FOOTER
+       VIEW 1: ANALOG BOOK JACKET SPREAD (Shingukpan 152x225mm · A-2 Light / A-3 Dark)
        ========================================================================= */
     .cover-view {
+      --bk-desk: #E5E7E3;
+      --bk-cover-bg: #F8F7F3;
+      --bk-cover-ink: #133128;
+      --bk-cover-muted: #4D6059;
+      --bk-spine-bg: #133128;
+      --bk-spine-ink: #F5F2EA;
+      --bk-spine-author: #D2B275;
+      --bk-flap-bg: #F3F1EB;
+      --bk-flap-ink: #182721;
+      --bk-flap-muted: #55645E;
+      --bk-flap-border: rgba(19, 49, 40, 0.14);
+      --bk-flap-kicker: #133128;
+      --bk-accent: #B58E4C;
+      --bk-art-bg: #ECECE5;
+      --bk-art-border: rgba(19, 49, 40, 0.18);
+      --bk-art-ink: #3D554C;
+      --bk-obi-bg: #133128;
+      --bk-obi-ink: #FAF8F2;
+      --bk-obi-sub: rgba(250, 248, 242, 0.8);
+      --bk-obi-dot: #D2B275;
+      --bk-obi-spine: #D2B275;
+      --bk-obi-div: rgba(255, 255, 255, 0.14);
+      --bk-shadow: 0 32px 68px -22px rgba(18, 26, 22, 0.32), 0 8px 20px -6px rgba(18, 26, 22, 0.14);
+
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       overflow-x: clip;
-      background: var(--bg-low);
-      padding: 28px 20px 64px;
+      background: var(--bk-desk);
+      padding: 34px 24px 64px;
       min-height: calc(100vh - var(--topbar-h) - 3px);
+      gap: 24px;
+    }
+    html[data-theme="sepia"] .cover-view {
+      --bk-desk: #E7DFCE;
+      --bk-cover-bg: #F7F2E6;
+      --bk-flap-bg: #F1EADA;
+      --bk-art-bg: #EAE2D0;
+    }
+    html[data-theme="dark"] .cover-view {
+      --bk-desk: #0E1015;
+      --bk-cover-bg: #14171E;
+      --bk-cover-ink: #F6F4EE;
+      --bk-cover-muted: rgba(246, 244, 238, 0.72);
+      --bk-spine-bg: #0C0E14;
+      --bk-spine-ink: #F6F4EE;
+      --bk-spine-author: #93B4E8;
+      --bk-flap-bg: #F3F1EB;
+      --bk-flap-ink: #161922;
+      --bk-flap-muted: #535A68;
+      --bk-flap-border: rgba(20, 23, 30, 0.14);
+      --bk-flap-kicker: #1E3E6E;
+      --bk-accent: #7EA6E0;
+      --bk-art-bg: #1B202B;
+      --bk-art-border: rgba(246, 244, 238, 0.22);
+      --bk-art-ink: rgba(246, 244, 238, 0.76);
+      --bk-obi-bg: #1E3E6E;
+      --bk-obi-ink: #FFFFFF;
+      --bk-obi-sub: rgba(255, 255, 255, 0.82);
+      --bk-obi-dot: #9EC2F7;
+      --bk-obi-spine: #C6DCFF;
+      --bk-obi-div: rgba(255, 255, 255, 0.16);
+      --bk-shadow: 0 36px 76px -18px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(0, 0, 0, 0.48);
     }
 
-    /* Framed E-Book Page Sheet resting on quiet viewer desk */
-    .book-sheet {
-      position: relative;
+    .book-spread-wrap {
       width: 100%;
-      max-width: 840px;
+      max-width: 1180px;
+      min-width: 0;
       margin: 0 auto;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      box-shadow: 0 18px 44px rgba(17, 24, 39, 0.09), 0 2px 8px rgba(17, 24, 39, 0.05);
-      overflow: clip;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
     }
-    .book-sheet::before {
+
+    /* Full Physical Jacket Spread: Back (152) + Spine (18) + Front (152) + Front Flap (94) */
+    .book-spread {
+      display: grid;
+      grid-template-columns: minmax(0, 152fr) 46px minmax(0, 152fr) minmax(0, 96fr);
+      width: 100%;
+      min-width: 0;
+      min-height: 628px;
+      position: relative;
+      box-shadow: var(--bk-shadow);
+      font-family: "SUIT", var(--font-ui);
+    }
+
+    .bk-panel {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .bk-back  { background: var(--bk-cover-bg); color: var(--bk-cover-ink); }
+    .bk-spine { background: var(--bk-spine-bg); color: var(--bk-spine-ink); }
+    .bk-front { background: var(--bk-cover-bg); color: var(--bk-cover-ink); }
+    .bk-flap  { background: var(--bk-flap-bg);  color: var(--bk-flap-ink); }
+
+    /* Physical Fold / Crease Shading */
+    .bk-back::after {
       content: "";
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 18px;
+      inset: 0 0 0 auto;
+      width: 16px;
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.14), transparent);
       pointer-events: none;
-      z-index: 3;
-      background: linear-gradient(90deg, rgba(17, 24, 39, 0.055) 0%, rgba(17, 24, 39, 0.015) 45%, transparent 100%);
+      z-index: 25;
     }
-    html[data-theme="sepia"] .book-sheet {
-      box-shadow: 0 18px 44px rgba(58, 43, 28, 0.14), 0 2px 8px rgba(58, 43, 28, 0.07);
+    .bk-spine::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.24), transparent);
+      pointer-events: none;
+      z-index: 25;
     }
-    html[data-theme="dark"] .book-sheet {
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(0, 0, 0, 0.35);
+    .bk-spine::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 6px;
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.24), transparent);
+      pointer-events: none;
+      z-index: 25;
     }
-    html[data-theme="dark"] .book-sheet::before {
-      background: linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.08) 45%, transparent 100%);
+    .bk-front::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 16px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.13), rgba(255, 255, 255, 0.05) 36%, transparent);
+      pointer-events: none;
+      z-index: 25;
+    }
+    .bk-front::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 10px;
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.1), transparent);
+      pointer-events: none;
+      z-index: 25;
+    }
+    .bk-flap::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 14px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent);
+      pointer-events: none;
+      z-index: 25;
     }
 
-    /* Page 1: Front Cover Jacket inside Book Sheet */
-    .cover-jacket {
+    /* Spine */
+    .bk-spine-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 46px 0 24px;
+    }
+    .bk-spine-title {
+      writing-mode: vertical-rl;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    /* Panel Content Areas (above Obi) */
+    .bk-back-main {
+      flex: 1;
+      padding: 46px 36px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    .bk-front-main {
+      flex: 1;
+      padding: 48px 36px 26px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .bk-flap-main {
+      flex: 1;
+      padding: 46px 26px 30px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    /* Front Cover Typography & Illustration Area (Bestseller Editorial Proportions) */
+    .bk-title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .bk-h1 {
+      margin: 0;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: clamp(27px, 2.45vw, 33px);
+      font-weight: 600;
+      line-height: 1.32;
+      letter-spacing: -0.04em;
+      color: var(--bk-cover-ink);
+      word-break: keep-all;
+    }
+    .bk-h1-lead {
+      display: block;
+      font-size: 0.8em;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      margin-bottom: 3px;
+      opacity: 0.88;
+    }
+    .bk-comma {
+      font-size: 0.82em;
+      opacity: 0.45;
+      margin-left: 1px;
+    }
+    .bk-sub-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    .bk-sub {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      color: var(--bk-cover-muted);
+      word-break: keep-all;
+    }
+    .bk-author-inline {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--bk-cover-ink);
+      opacity: 0.78;
+      white-space: nowrap;
+    }
+
+    /* Quiet Reserved Illustration Area (124x85mm ratio) */
+    .bk-art-space {
+      width: 100%;
+      aspect-ratio: 124 / 85;
+      background: var(--bk-art-bg);
+      color: var(--bk-art-ink);
+      border: 1px solid var(--bk-art-border);
       position: relative;
-      min-height: clamp(580px, calc(100vh - var(--topbar-h) - 68px), 800px);
-      min-height: clamp(580px, calc(100dvh - var(--topbar-h) - 68px), 800px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: clip;
-      padding: 52px 52px 32px;
-    }
-    .cover-jacket::after {
-      content: "";
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      bottom: 16px;
-      left: 16px;
-      inset: 16px;
-      border: 1px solid var(--border-soft);
-      border-radius: 2px;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .cover-watermark {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      color: var(--svg-ink);
-      opacity: 0.11;
-    }
-    .cover-hero {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 660px;
-      margin: auto;
       text-align: center;
+      padding: 16px;
+    }
+    .bk-crop {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      color: var(--bk-accent);
+      opacity: 0.75;
+    }
+    .bk-crop.tl { top: -1px; left: -1px; border-top: 1px solid currentColor; border-left: 1px solid currentColor; }
+    .bk-crop.tr { top: -1px; right: -1px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; }
+    .bk-crop.bl { bottom: -1px; left: -1px; border-bottom: 1px solid currentColor; border-left: 1px solid currentColor; }
+    .bk-crop.br { bottom: -1px; right: -1px; border-bottom: 1px solid currentColor; border-right: 1px solid currentColor; }
+    .bk-art-dim {
+      font-size: 10.5px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      opacity: 0.52;
+    }
+
+    /* Back Cover Copy & 5-Language Real Box Strip */
+    .bk-pull {
+      margin: 0 0 18px;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.72;
+      letter-spacing: -0.02em;
+      color: var(--bk-cover-ink);
+      padding-left: 13px;
+      border-left: 2px solid var(--bk-accent);
+      word-break: keep-all;
+    }
+    .bk-prose {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bk-prose p {
+      margin: 0;
+      font-size: 12.2px;
+      line-height: 1.86;
+      color: var(--bk-cover-muted);
+      word-break: keep-all;
+    }
+
+    .bk-ed-strip { width: 100%; }
+    .bk-ed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--bk-cover-ink);
+      margin-bottom: 8px;
+    }
+    .bk-ed-sub {
+      font-weight: 500;
+      color: var(--bk-cover-muted);
+    }
+    .bk-ed-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .bk-ed-item {
+      margin: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
-    }
-    .cover-hero > * {
-      max-width: 100%;
+      gap: 4px;
       min-width: 0;
     }
-    .cover-genre-stamp {
-      margin: 0;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      color: var(--ink-muted);
-    }
-    .cover-h1 {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(32px, 4.4vw, 50px);
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.032em;
-      color: var(--primary);
-      word-break: keep-all;
-    }
-    .cover-divider {
-      width: 38px;
-      height: 2px;
-      background: var(--accent);
-      margin: 2px 0;
-    }
-    .cover-sub {
-      margin: 0;
-      max-width: 560px;
-      font-family: var(--font-display);
-      font-size: clamp(15.5px, 1.8vw, 18.5px);
-      font-weight: 400;
-      line-height: 1.58;
-      letter-spacing: -0.015em;
-      color: var(--ink-body);
-      word-break: keep-all;
-      text-wrap: balance;
-    }
-    .cover-byline {
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      color: var(--ink);
-    }
-
-    /* Commercial Book Obi (Belly Band) */
-    .cover-obi {
+    .bk-ed-thumb {
       width: 100%;
-      max-width: 620px;
-      margin-top: 6px;
-      padding: 15px 20px;
-      text-align: left;
-      background: var(--bg-low);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      aspect-ratio: 1 / 1.36;
+      overflow: hidden;
+      border-radius: 2px;
+      background: #1B1F27;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+      cursor: zoom-in;
+      transition: transform 150ms ease-out, box-shadow 150ms ease-out;
     }
-    .cover-obi-head {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--accent-ink);
+    .bk-ed-thumb:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.28);
     }
-    .cover-obi-facts {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.72;
-      color: var(--ink);
-      word-break: keep-all;
-    }
-    .cover-obi-line {
+    .bk-ed-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       display: block;
     }
-    .cover-actions {
+    .bk-ed-lang {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--bk-cover-muted);
+      text-align: center;
+    }
+
+    /* Front Flap (Analog Book Author Bio) */
+    .bk-flap-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--bk-flap-border);
+      margin-bottom: 16px;
+    }
+    .bk-flap-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--bk-flap-kicker);
+      margin-bottom: 4px;
+    }
+    .bk-flap-name {
+      margin: 0;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--bk-flap-ink);
+    }
+    .bk-flap-name span {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--bk-flap-muted);
+      margin-left: 3px;
+    }
+    .bk-portrait-slot {
+      width: 54px;
+      height: 68px;
+      background: rgba(15, 23, 42, 0.045);
+      border: 1px dashed rgba(15, 23, 42, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      color: var(--bk-flap-muted);
+      text-align: center;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+    .bk-flap-prose {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .bk-flap-prose p {
+      margin: 0;
+      font-size: 11.6px;
+      line-height: 1.86;
+      color: var(--bk-flap-ink);
+      opacity: 0.92;
+      word-break: keep-all;
+    }
+    .bk-flap-foot {
+      font-size: 10px;
+      line-height: 1.65;
+      color: var(--bk-flap-muted);
+      padding-top: 13px;
+      border-top: 1px solid var(--bk-flap-border);
+    }
+
+    /* Integrated Physical Paper Obi across Back + Spine + Front */
+    .bk-obi {
+      background: var(--bk-obi-bg);
+      color: var(--bk-obi-ink);
+      min-height: 104px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+      position: relative;
+      z-index: 18;
+    }
+    .bk-obi-front {
+      padding: 18px 32px 18px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+    .bk-obi-top {
+      font-size: 12.6px;
+      font-weight: 700;
+      line-height: 1.48;
+      color: var(--bk-obi-ink);
+      letter-spacing: -0.015em;
+      word-break: keep-all;
+    }
+    .bk-obi-bot {
+      font-size: 11.4px;
+      line-height: 1.5;
+      color: var(--bk-obi-sub);
+      word-break: keep-all;
+    }
+    .bk-obi-dot { color: var(--bk-obi-dot); margin: 0 4px; }
+    .bk-obi-spine {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--bk-obi-spine);
+      border-left: 1px solid var(--bk-obi-div);
+      border-right: 1px solid var(--bk-obi-div);
+    }
+    .bk-obi-back {
+      padding: 16px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .bk-obi-back-copy {
+      font-size: 11.2px;
+      line-height: 1.62;
+      color: var(--bk-obi-sub);
+      word-break: keep-all;
+    }
+    .bk-obi-back-copy strong {
+      display: block;
+      color: var(--bk-obi-ink);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .bk-barcode {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .bk-barcode-bars {
+      display: flex;
+      align-items: stretch;
+      gap: 1.5px;
+      height: 26px;
+      padding: 3px 6px;
+      background: #FFFFFF;
+      border-radius: 1px;
+    }
+    .bk-barcode-bars span { display: block; background: #14171E; }
+    .bk-barcode-num {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--bk-obi-sub);
+    }
+
+    /* Action Bar & Bottom Page-Turn below Book Spread */
+    .cover-actions-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin-top: 6px;
-    }
-    .cover-scroll-cue {
-      position: relative;
-      z-index: 2;
-      margin-top: 24px;
-      padding: 6px 14px;
-      font-size: 12px;
-      letter-spacing: 0.03em;
-      color: var(--ink-muted);
-      transition: color 150ms ease-out;
-    }
-    .cover-scroll-cue:hover {
-      color: var(--primary);
-    }
-
-    /* Page Break Rule between Front Cover and Inner Book Pages */
-    .book-page-divider {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      padding: 0 52px;
-      color: var(--ink-muted);
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
-    }
-    .book-page-divider::before,
-    .book-page-divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    /* Shared Inner Book Sections inside Book Sheet */
-    .cover-inside {
-      position: relative;
-      z-index: 1;
-      background: var(--bg);
-      scroll-margin-top: calc(var(--topbar-h) + 14px);
-    }
-    .book-section {
-      padding: 44px 52px;
-      border-top: 1px solid var(--border-soft);
-    }
-    .cover-inside > .book-section:first-child {
-      border-top: none;
-      padding-top: 34px;
-    }
-    .cover-kicker-label {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--accent-ink);
-      margin-bottom: 8px;
-    }
-    .cover-section-title {
-      margin: 0 0 14px;
-      font-family: var(--font-display);
-      font-size: clamp(20px, 2.2vw, 24px);
-      font-weight: 700;
-      line-height: 1.38;
-      letter-spacing: -0.024em;
-      color: var(--primary);
-      word-break: keep-all;
-    }
-    .cover-section-sub {
-      margin: -4px 0 0;
-      font-size: 14px;
-      line-height: 1.66;
-      color: var(--ink-muted);
-      word-break: keep-all;
-    }
-
-    /* Section 1: Book Intro + Major Records */
-    .cover-back-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-      gap: 36px;
-      align-items: start;
-    }
-    .cover-intro-p {
-      margin: 0 0 14px;
-      font-size: 14.5px;
-      line-height: 1.84;
-      color: var(--ink-body);
-      word-break: keep-all;
-    }
-    .cover-intro-p:last-child { margin-bottom: 0; }
-    .cover-ledger-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      border-top: 1px solid var(--border);
-    }
-    .cover-ledger-item {
-      padding: 11px 0;
-      border-bottom: 1px solid var(--border-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .cover-ledger-top {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-    }
-    .cover-ledger-num {
-      color: var(--accent-ink);
-      font-weight: 700;
-    }
-    .cover-ledger-val {
-      font-family: var(--font-display);
-      font-size: 14.5px;
-      font-weight: 700;
-      line-height: 1.4;
-      color: var(--primary);
-      word-break: keep-all;
-    }
-    .cover-ledger-sub {
-      font-size: 12.5px;
-      line-height: 1.52;
-      color: var(--ink-muted);
-      word-break: keep-all;
-    }
-    .cover-colophon {
-      margin: 14px 0 0;
-      font-size: 11.5px;
-      line-height: 1.6;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Section 2: 5-Language Box Front Gallery */
-    .cover-section-head {
-      margin-bottom: 22px;
-    }
-    .cover-ed-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .cover-ed-card {
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-    }
-    .cover-ed-frame {
-      position: relative;
-      aspect-ratio: 4 / 5;
-      padding: 7px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: #FFFFFF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: zoom-in;
-      transition: transform 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
-    }
-    html[data-theme="dark"] .cover-ed-frame {
-      background: #FAF8F4;
-      border-color: var(--border);
-    }
-    .cover-ed-frame:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
-    }
-    .cover-ed-frame img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .cover-ed-zoom-icon {
-      position: absolute;
-      right: 6px;
-      bottom: 6px;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      background: rgba(17, 24, 39, 0.76);
-      color: #FFFFFF;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 150ms ease-out;
-    }
-    .cover-ed-frame:hover .cover-ed-zoom-icon,
-    .cover-ed-frame:focus-visible .cover-ed-zoom-icon {
-      opacity: 1;
-    }
-    .cover-ed-cap {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      text-align: center;
-    }
-    .cover-ed-lang {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .cover-ed-title {
-      font-family: "Segoe UI", "Noto Sans", var(--font-ui);
-      font-size: 11.5px;
-      color: var(--ink-body);
-      line-height: 1.36;
-      word-break: keep-all;
-    }
-    .cover-ed-pub {
-      font-size: 10.5px;
-      color: var(--ink-muted);
-      line-height: 1.32;
-    }
-    .cover-plate-credit {
-      margin: 14px 0 0;
-      font-size: 11px;
-      color: var(--ink-muted);
-      text-align: right;
-      line-height: 1.5;
-    }
-
-    /* Section 3: Author Flap */
-    .cover-flap-grid {
-      display: grid;
-      grid-template-columns: minmax(226px, 0.48fr) minmax(0, 1fr);
-      gap: 28px;
-      align-items: start;
-    }
-    .cover-flap-name {
-      margin: 0 0 8px;
-      font-family: var(--font-display);
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--primary);
-    }
-    .cover-flap-role {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.72;
-      color: var(--ink-muted);
-      word-break: keep-all;
-    }
-    .cover-role-org {
-      font-weight: 600;
-      color: var(--primary);
-    }
-    .cover-flap-bio {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .cover-bio-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .cover-bio-list li {
-      position: relative;
-      padding-left: 14px;
-      display: grid;
-      grid-template-columns: 138px minmax(0, 1fr);
-      gap: 4px 12px;
-      align-items: baseline;
-      font-size: 13.5px;
-      line-height: 1.62;
-      color: var(--ink-body);
-      word-break: keep-all;
-    }
-    .cover-bio-list li::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0.64em;
-      width: 4px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--accent);
-    }
-    .cover-bio-org {
-      font-weight: 600;
-      color: var(--primary);
-      white-space: nowrap;
-    }
-    .cover-bio-roles {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-    .cover-bio-proj {
-      font-weight: 500;
-      color: var(--ink);
-      margin-right: 6px;
-    }
-    .cover-bio-role {
-      color: var(--ink-muted);
-    }
-    .cover-flap-bio p {
-      margin: 0;
-      font-size: 14.5px;
-      line-height: 1.8;
-      color: var(--ink-body);
-      word-break: keep-all;
-    }
-    .cover-flap-bio .cover-bio-note {
-      margin-top: 4px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-soft);
+      padding-top: 2px;
     }
     .btn-primary {
       display: inline-flex;
@@ -4641,7 +4664,7 @@ function build() {
       gap: 8px;
       padding: 12px 20px;
       border-radius: 6px;
-      background: var(--bg-low);
+      background: var(--bg-card);
       color: var(--ink);
       border: 1px solid var(--border);
       font-size: 14px;
@@ -4650,81 +4673,10 @@ function build() {
     }
     .btn-secondary:hover { background: var(--bg-container); }
 
-    /* Section 4: Reading Order inside Book Sheet (2x2 calm grid) */
-    .paths-strip-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 6px 12px;
-      margin-bottom: 18px;
-    }
-    .paths-strip-title {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .paths-strip-title h2 {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .paths-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .path-card {
-      text-align: left;
-      background: var(--bg-low);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 15px 17px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      cursor: pointer;
-      -webkit-user-select: text;
-      user-select: text;
-      touch-action: manipulation;
-      transition: border-color 150ms ease-out, background-color 150ms ease-out;
-    }
-    .path-card:hover {
-      border-color: var(--accent);
-      background: var(--bg-card);
-    }
-    .path-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .path-card-head .mono-label {
-      font-size: 11px;
-      white-space: nowrap;
-    }
-    .path-card-title {
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--primary);
-    }
-    .path-card-desc {
-      margin: 0;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--ink-muted);
-      word-break: keep-all;
-    }
-
-    /* Bottom Page-Turn Footer inside Book Sheet & TOC */
     .book-turn-footer {
-      padding: 28px 52px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
+      width: 100%;
+      max-width: 1180px;
+      padding: 4px 0 0;
     }
     .book-turn-footer .chapter-footer-nav {
       margin-top: 0;
@@ -4732,8 +4684,8 @@ function build() {
       border-top: none;
     }
     .book-turn-cue-wrap {
-      padding: 0 52px 34px;
-      background: var(--bg);
+      width: 100%;
+      max-width: 1180px;
     }
     .toc-turn-footer {
       margin-top: 8px;
@@ -5629,17 +5581,24 @@ function build() {
       .reader-shell.drawer-open .sidebar { display: flex; }
     }
 
+    /* Tablet: 2-page spread (Row 1: Front + Flap, Row 2: Back Cover) */
+    @media (max-width: 1120px) {
+      .cover-view { padding: 24px 18px 52px; }
+      .book-spread {
+        grid-template-columns: minmax(0, 1.52fr) minmax(0, 0.96fr);
+        min-height: auto;
+      }
+      .bk-spine { display: none; }
+      .bk-front { order: 1; }
+      .bk-flap  { order: 2; }
+      .bk-back  { order: 3; grid-column: 1 / -1; border-top: 1px solid var(--bk-flap-border); }
+      .bk-back::after { display: none; }
+      .bk-front::before { display: none; }
+      .bk-ed-grid { max-width: 480px; }
+    }
+
     @media (max-width: 860px) {
       .brand-context, .brand-sep { display: none; }
-      .cover-view { padding: 18px 14px 48px; }
-      .cover-jacket { padding: 42px 32px 26px; }
-      .book-page-divider { padding: 0 32px; }
-      .book-section { padding: 36px 32px; }
-      .book-turn-footer { padding: 24px 32px 16px; }
-      .book-turn-cue-wrap { padding: 0 32px 28px; }
-      .cover-back-grid { grid-template-columns: 1fr; gap: 30px; }
-      .cover-flap-grid { grid-template-columns: 1fr; gap: 18px; }
-      .cover-ed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     /* =========================================================================
@@ -5819,30 +5778,27 @@ function build() {
       max-width: 720px;
     }
 
-    @media (max-width: 680px) {
-      .cover-view { padding: 10px 10px 44px; }
-      .book-sheet { border-radius: 4px; }
-      .book-sheet::before { width: 10px; }
-      .cover-jacket { min-height: auto; padding: 36px 20px 24px; }
-      .cover-jacket::after { top: 10px; right: 10px; bottom: 10px; left: 10px; inset: 10px; }
-      .cover-hero { gap: 15px; }
-      .cover-genre-stamp { font-size: 11px; letter-spacing: 0.14em; }
-      .cover-obi { padding: 13px 15px; }
-      .cover-obi-facts { font-size: 13px; }
-      .book-page-divider { padding: 0 20px; }
-      .book-section { padding: 30px 20px; }
-      .book-turn-footer { padding: 22px 20px 14px; }
-      .book-turn-cue-wrap { padding: 0 20px 24px; }
-      .cover-ed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .cover-ed-card:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-        max-width: calc(50% - 5px);
-        width: 100%;
-        margin: 0 auto;
+    @media (max-width: 720px) {
+      .cover-view { padding: 14px 12px 44px; gap: 18px; }
+      .book-spread {
+        grid-template-columns: minmax(0, 1fr);
+        box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.28);
       }
-      .cover-plate-credit { text-align: left; }
-      .cover-bio-list li { grid-template-columns: 1fr; gap: 2px; }
-      .paths-grid { grid-template-columns: 1fr; }
+      .bk-front { order: 1; }
+      .bk-back  { order: 2; grid-column: auto; border-top: none; }
+      .bk-flap  { order: 3; border-top: 1px solid var(--bk-flap-border); }
+      .bk-front::after, .bk-flap::before { display: none; }
+      .bk-front-main { padding: 28px 20px 20px; }
+      .bk-back-main { padding: 28px 20px 20px; }
+      .bk-flap-main { padding: 28px 20px 24px; }
+      .bk-obi-front { padding: 16px 20px; }
+      .bk-obi-back { padding: 16px 20px; flex-direction: column; align-items: flex-start; gap: 10px; }
+      .bk-h1 { font-size: 28px; }
+      .bk-ed-head { flex-wrap: wrap; gap: 2px 8px; }
+      .bk-ed-grid { max-width: 100%; gap: 6px; }
+      .cover-actions-bar { width: 100%; }
+      .cover-actions-bar .btn-primary,
+      .cover-actions-bar .btn-secondary { flex: 1 1 auto; justify-content: center; }
       .page-turn-cue { padding: 11px 13px 10px; }
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
@@ -5960,165 +5916,114 @@ function build() {
     </div>
   </header>
 
-  <!-- VIEW 1: E-BOOK COVER SHEET, BOOK INTRO, 5-LANGUAGE BOXES & AUTHOR -->
+  <!-- VIEW 1: ANALOG BOOK JACKET SPREAD (BACK · SPINE · FRONT · FRONT FLAP) -->
   <section id="view-cover" class="cover-view" data-slug="cover">
-    <div class="book-sheet">
-      <!-- Page 1: Front Cover Jacket & Obi -->
-      <div class="cover-jacket">
-        <svg aria-hidden="true" class="cover-watermark" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <g stroke="currentColor" stroke-width="0.75">
-            <polygon points="720,110 795,153 795,239 720,282 645,239 645,153"/>
-            <polygon points="795,153 870,196 870,282 795,325 720,282 720,196"/>
-            <polygon points="645,153 720,196 720,282 645,325 570,282 570,196"/>
-            <polygon points="720,282 795,325 795,411 720,454 645,411 645,325"/>
-            <circle cx="720" cy="282" r="220" stroke-dasharray="4 6"/>
-            <circle cx="720" cy="282" r="335" stroke-dasharray="2 8"/>
-            <line x1="120" y1="282" x2="1320" y2="282" stroke-dasharray="3 6"/>
-            <line x1="720" y1="30" x2="720" y2="660" stroke-dasharray="3 6"/>
-          </g>
-          <g stroke="#D94E34" stroke-width="1.2">
-            <path d="M694 278 L720 264 L746 278 M720 256 L720 298 M708 294 L732 294"/>
-          </g>
-        </svg>
-
-        <div class="cover-hero">
-          <h1 class="cover-h1" data-pid="cover-p02" data-sec="표지 제목">게임 기획자,<br>보드게임을 출시하다</h1>
-
-          <div class="cover-divider" aria-hidden="true"></div>
-
-          <p class="cover-sub" data-pid="cover-p03" data-sec="표지 부제">A4 용지 한 장에서 5개 언어 출시까지, 〈도그파이트: 1917〉 제작기</p>
-
-          <p class="cover-byline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
-
-          <aside class="cover-obi" aria-label="책 띠지">
-            <p class="cover-obi-facts" data-pid="cover-p04" data-sec="표지 띠지"><span class="cover-obi-line">코리아보드게임즈 공모전 우수작 · 출시 보름 만에 월간 판매율&nbsp;3위</span><span class="cover-obi-line">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리 5개 언어 출시</span></p>
-          </aside>
-
-          <div class="cover-actions">
-            <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
-            <button type="button" id="resume-btn" class="btn-secondary" hidden>이어 읽기</button>
-            <button type="button" class="btn-secondary" data-open-view="toc">차례 살펴보기</button>
+    <div class="book-spread-wrap">
+      <div class="book-spread" role="region" aria-label="단행본 표지 전개도">
+        <!-- Panel 1: Back Cover (Book Intro + 5-Language Strip + Obi Back) -->
+        <div class="bk-panel bk-back" aria-label="뒷표지 · 책 소개">
+          <div class="bk-back-main">
+            <div>
+              <p class="bk-pull" data-pid="cover-p15-head" data-sec="책 소개">“대기업의 이름도, 뛰어난 기술의 엔진도 걷어 내고 나니 ‘나는 누구인가’ 싶더라. 그리고 스스로 증명해 보이고 싶었다.”</p>
+              <div class="bk-prose">
+                <p data-pid="cover-p15" data-sec="책 소개">2023년 9월 저녁, 방바닥에 펼친 A4 용지 한 장과 빌려 온 전투기 말 두 개로 시작한 첫 보드게임이 정식 출시로 이어지기까지 2년 반이 걸렸다.</p>
+                <p data-pid="cover-p16" data-sec="책 소개">규칙이 꼬이던 첫 테스트부터 SETEC 시연, 해외 공장 견적과 3mm 재단선, 공모전과 계약, 해외 출간까지 직접 부딪히며 내린 판단들을 겪은 순서 그대로 적었다.</p>
+              </div>
+            </div>
+            ${coverBackEditionsHtml}
+          </div>
+          <div class="bk-obi bk-obi-back">
+            <div class="bk-obi-back-copy">
+              <strong>보드게임 제작기 · 에세이</strong>
+              15년 차 게임 기획자의 아날로그 프로덕션 기록
+            </div>
+            <div class="bk-barcode" aria-hidden="true">
+              <div class="bk-barcode-bars">
+                <span style="width:2px"></span><span style="width:1px"></span><span style="width:3px"></span>
+                <span style="width:1px"></span><span style="width:2px"></span><span style="width:1px"></span>
+                <span style="width:3px"></span><span style="width:2px"></span><span style="width:1px"></span>
+                <span style="width:2px"></span><span style="width:1px"></span><span style="width:3px"></span>
+                <span style="width:1px"></span><span style="width:2px"></span><span style="width:2px"></span>
+                <span style="width:1px"></span><span style="width:3px"></span><span style="width:1px"></span>
+              </div>
+              <div class="bk-barcode-num">152×225mm</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="book-page-divider" aria-hidden="true"></div>
+        <!-- Panel 2: Spine (Desktop Full Spread: Title top, Author in bottom band) -->
+        <div class="bk-panel bk-spine" aria-hidden="true">
+          <div class="bk-spine-inner">
+            <div class="bk-spine-title">게임 기획자, 보드게임을 출시하다</div>
+          </div>
+          <div class="bk-obi bk-obi-spine">공솔 지음</div>
+        </div>
 
-      <!-- Inner Book Pages inside Book Sheet -->
-      <div id="cover-inside" class="cover-inside">
-        <!-- Section 1: Book Intro & Major Records -->
-        <section class="book-section" aria-label="책 소개 및 주요 기록">
-          <div class="cover-back-grid">
+        <!-- Panel 3: Front Cover (Title + Reserved Illustration Area + Obi Front) -->
+        <div class="bk-panel bk-front" aria-label="앞표지">
+          <div class="bk-front-main">
+            <div class="bk-title-block">
+              <h1 class="bk-h1" data-pid="cover-p02" data-sec="표지 제목"><span class="bk-h1-lead">게임 기획자<span class="bk-comma">,</span></span>보드게임을 출시하다</h1>
+              <div class="bk-sub-row">
+                <p class="bk-sub" data-pid="cover-p03" data-sec="표지 부제">〈도그파이트: 1917〉 제작기</p>
+                <p class="bk-author-inline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
+              </div>
+            </div>
+
+            <div class="bk-art-space" aria-label="정식 표지 일러스트 배치 공간">
+              <span class="bk-crop tl" aria-hidden="true"></span>
+              <span class="bk-crop tr" aria-hidden="true"></span>
+              <span class="bk-crop bl" aria-hidden="true"></span>
+              <span class="bk-crop br" aria-hidden="true"></span>
+              <span class="bk-art-dim">표지 일러스트 · 124 × 85 mm</span>
+            </div>
+          </div>
+          <aside class="bk-obi bk-obi-front" aria-label="책 띠지">
+            <div class="bk-obi-top" data-pid="cover-p04" data-sec="표지 띠지">코리아보드게임즈 공모전 우수작<span class="bk-obi-dot">·</span>출시 보름 만에 월간 판매율&nbsp;3위</div>
+            <div class="bk-obi-bot">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리 5개 언어 출시</div>
+          </aside>
+        </div>
+
+        <!-- Panel 4: Front Flap (Analog Author Bio — Deduplicated) -->
+        <aside class="bk-panel bk-flap" aria-label="앞날개 · 지은이 소개">
+          <div class="bk-flap-main">
             <div>
-              <h2 class="cover-section-title" data-pid="cover-p15-head" data-sec="책 소개">책 소개</h2>
-              <p class="cover-intro-p" data-pid="cover-p15" data-sec="책 소개">파워포인트와 A4 용지로 시작한 첫 보드게임이 정식 출시로 이어지기까지 2년 반이 걸렸습니다. 규칙이 꼬이던 첫 테스트부터 해외 공장 견적과 3mm 재단선, 공모전과 계약, 5개 언어 출시까지 겪은 판단들을 순서대로 적었습니다.</p>
-              <p class="cover-intro-p" data-pid="cover-p16" data-sec="책 소개">보드게임을 직접 만들어 보려는 분이나, 자기 손으로 게임 하나를 끝까지 완성해 보고 싶은 개발자분께 참고가 될 작업 기록입니다.</p>
+              <div class="bk-flap-head">
+                <div>
+                  <div class="bk-flap-kicker">지은이</div>
+                  <h2 class="bk-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 <span>孔솔</span></h2>
+                </div>
+                <div class="bk-portrait-slot" aria-label="저자 사진 공간">저자 사진<br>34×42mm</div>
+              </div>
+              <div class="bk-flap-prose">
+                <p data-pid="cover-p14" data-sec="지은이 소개">15년 차 게임 기획자. 코그 〈엘소드〉 기획 팀장, 엔씨 ORCA 전투 기획자, 넷마블엔투 〈모두의마블〉 코어 기획자, 펍지 스튜디오 〈PUBG: 배틀그라운드〉 콘솔 파트장, 크래프톤 Project BIRINGAM 팀장·Project Big·AI Div.를 거쳐 현재 블루홀스튜디오에서 크리에이티브 디렉터로 신작 프로젝트를 이끌고 있다.</p>
+                <p data-pid="cover-p19" data-sec="지은이 소개">첫 보드게임 〈도그파이트: 1917〉을 출간했으며, 한국보드게임작가협회(KTDA) 이사로도 활동하고 있다.</p>
+              </div>
             </div>
-
-            <div>
-              <span class="cover-kicker-label">주요 기록</span>
-              <ol class="cover-ledger-list">
-                <li class="cover-ledger-item" data-pid="cover-p09" data-sec="주요 기록">
-                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">01</span><span>수상 및 계약</span></div>
-                  <strong class="cover-ledger-val">2024 코리아보드게임즈 공모전 우수작</strong>
-                  <span class="cover-ledger-sub">정식 제품화 계약 체결</span>
-                </li>
-                <li class="cover-ledger-item" data-pid="cover-p10" data-sec="주요 기록">
-                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">02</span><span>국내 반응</span></div>
-                  <strong class="cover-ledger-val">출시 보름 만에 월간 판매율 3위</strong>
-                  <span class="cover-ledger-sub">파주슈필 체험 부스 대기 행렬 · 스토어 창고개방전 제외</span>
-                </li>
-                <li class="cover-ledger-item" data-pid="cover-p11" data-sec="주요 기록">
-                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">03</span><span>해외 출시</span></div>
-                  <strong class="cover-ledger-val">5개 언어로 정식 출시</strong>
-                  <span class="cover-ledger-sub">독일 슈필 에센 출품 · 한국·미국·러시아·체코·헝가리</span>
-                </li>
-                <li class="cover-ledger-item" data-pid="cover-p12" data-sec="주요 기록">
-                  <div class="cover-ledger-top"><span class="cover-ledger-num mono-label">04</span><span>커뮤니티 · 강연</span></div>
-                  <strong class="cover-ledger-val">BGG 포럼 38스레드 · 직접 답변 44회</strong>
-                  <span class="cover-ledger-sub">해외 팬 솔로 규칙 자발 제작 · 전국 강연 5회</span>
-                </li>
-              </ol>
-              <p class="cover-colophon">총 17편 · ${totalChars.toLocaleString("ko-KR")}자 · 약 ${hours}시간 ${mins}분</p>
+            <div class="bk-flap-foot">
+              4부 16편 · 부록 1편<br>
+              ${totalChars.toLocaleString("ko-KR")}자 · 약 ${hours}시간 ${mins}분
             </div>
           </div>
-        </section>
-
-        <!-- Section 2: 5-Language Box Front Gallery -->
-        ${coverEditionsHtml}
-
-        <!-- Section 3: Author Flap -->
-        <section class="book-section" aria-label="지은이 소개">
-          <div class="cover-flap-grid">
-            <div>
-              <span class="cover-kicker-label">지은이</span>
-              <h2 class="cover-flap-name" data-pid="cover-p14-name" data-sec="지은이 소개">공솔 (孔솔)</h2>
-              <p class="cover-flap-role" data-pid="cover-p14-role" data-sec="지은이 소개"><span class="cover-role-org">블루홀스튜디오</span> 크리에이티브 디렉터<br><span class="cover-role-org">한국보드게임작가협회</span> 이사<br>15년 차 게임 기획자</p>
-            </div>
-            <div class="cover-flap-bio">
-              <ul class="cover-bio-list" data-pid="cover-p14" data-sec="지은이 소개">
-                <li>
-                  <span class="cover-bio-org">코그</span>
-                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈엘소드〉</span><span class="cover-bio-role">기획 팀장</span></span></span>
-                </li>
-                <li>
-                  <span class="cover-bio-org">엔씨</span>
-                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">ORCA</span><span class="cover-bio-role">전투 기획자</span></span></span>
-                </li>
-                <li>
-                  <span class="cover-bio-org">넷마블엔투</span>
-                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈모두의마블〉</span><span class="cover-bio-role">코어 기획자</span></span></span>
-                </li>
-                <li>
-                  <span class="cover-bio-org">펍지 스튜디오</span>
-                  <span class="cover-bio-roles"><span><span class="cover-bio-proj">〈PUBG: 배틀그라운드〉</span><span class="cover-bio-role">콘솔 게임디자인 파트장</span></span></span>
-                </li>
-                <li>
-                  <span class="cover-bio-org">크래프톤</span>
-                  <span class="cover-bio-roles">
-                    <span><span class="cover-bio-proj">Project BIRINGAM</span><span class="cover-bio-role">코어 게임디자인 팀장</span></span>
-                    <span><span class="cover-bio-proj">Project Big</span><span class="cover-bio-role">시니어 게임 디자이너</span></span>
-                    <span><span class="cover-bio-proj">AI Div.</span><span class="cover-bio-role">AI 게임디자인 어드바이저</span></span>
-                  </span>
-                </li>
-                <li>
-                  <span class="cover-bio-org">한국보드게임작가협회</span>
-                  <span class="cover-bio-roles"><span><span class="cover-bio-role">이사</span></span></span>
-                </li>
-              </ul>
-              <p class="cover-bio-note" data-pid="cover-p19" data-sec="지은이 소개">첫 보드게임 〈도그파이트: 1917〉로 코리아보드게임즈 공모전 우수작에 올라 5개 언어로 출시했다. KTDA 이사로도 활동하고 있으며, 지금은 블루홀스튜디오에서 크리에이티브 디렉터로 신작 프로젝트를 이끌고 있다.</p>
-            </div>
-          </div>
-        </section>
+        </aside>
       </div>
 
-      <!-- Bottom Page-Turn Footer (no need to scroll back up to start reading) -->
-      <div class="book-turn-footer">
-        <nav class="chapter-footer-nav" aria-label="표지 하단 페이지 이동">
-          <div class="nav-slot nav-prev">
-            <button type="button" class="nav-card-btn" data-open-view="toc">
-              <span class="mono-label muted-text">← 차례 살펴보기</span>
-              <span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span>
-            </button>
-          </div>
-          <div class="nav-slot nav-next">
-            <button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="00-prologue">
-              <span class="mono-label">다음 페이지 →</span>
-              <span class="nav-card-title">${escapeHtml(chapters[0].fullTitle)}</span>
-            </button>
-          </div>
-        </nav>
+      <!-- Clean Reading Actions below Book Spread -->
+      <div class="cover-actions-bar">
+        <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
+        <button type="button" id="resume-btn" class="btn-secondary" hidden>이어 읽기</button>
+        <button type="button" class="btn-secondary" data-open-view="toc">차례 살펴보기</button>
       </div>
+    </div>
 
-      <div class="book-turn-cue-wrap">
-        <button type="button" class="page-turn-cue" data-page-turn-cue="cover" data-pt-dir="next" aria-live="polite">
-          <span class="page-turn-cue-row">
-            <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
-            <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
-          </span>
-          <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
-        </button>
-      </div>
+    <div class="book-turn-cue-wrap">
+      <button type="button" class="page-turn-cue" data-page-turn-cue="cover" data-pt-dir="next" aria-live="polite">
+        <span class="page-turn-cue-row">
+          <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
+          <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
+        </span>
+        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+      </button>
     </div>
   </section>
 
