@@ -2293,6 +2293,7 @@ function build() {
       const REVIEW_URL_SESSION = "dogfight_ebook_v1_review_url";
       const REVIEW_SHEET_URL_SESSION = "dogfight_ebook_v1_review_sheet_url";
       const REVIEW_SHEET_URL_LOCAL = "dogfight_ebook_v1_review_sheet_url_manual";
+      const REVIEW_PREFS_LOCAL = "dogfight_ebook_v1_review_prefs";
 
       const hlSelBar = $("#hl-sel-bar");
       const hlSelPreview = $("#hl-sel-preview");
@@ -3567,11 +3568,43 @@ function build() {
       reviewKeyInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); loadAuthorReviewNotes(); }
       });
+      function saveReviewPrefs() {
+        try {
+          const prefs = {
+            sort: ($("#review-sort") && $("#review-sort").value) || "date-desc",
+            status: ($("#review-filter-status") && $("#review-filter-status").value) || "all",
+            cat: ($("#review-filter-cat") && $("#review-filter-cat").value) || "all",
+          };
+          localStorage.setItem(REVIEW_PREFS_LOCAL, JSON.stringify(prefs));
+        } catch (_) {}
+      }
+
+      function loadReviewPrefs() {
+        try {
+          const raw = localStorage.getItem(REVIEW_PREFS_LOCAL);
+          if (!raw) return;
+          const prefs = JSON.parse(raw);
+          if (!prefs || typeof prefs !== "object") return;
+          const applySelect = (id, val) => {
+            const el = $(id);
+            if (!el || !val) return;
+            if (Array.from(el.options).some((o) => o.value === val)) {
+              el.value = val;
+            }
+          };
+          applySelect("#review-sort", prefs.sort);
+          applySelect("#review-filter-status", prefs.status);
+          applySelect("#review-filter-cat", prefs.cat);
+        } catch (_) {}
+      }
+
       $("#review-sort").addEventListener("change", () => {
+        saveReviewPrefs();
         renderReviewDrawer();
       });
       ["#review-filter-status", "#review-filter-cat"].forEach((sel) => {
         $(sel).addEventListener("change", () => {
+          saveReviewPrefs();
           renderReviewDrawer();
           renderVisibleHighlights();
         });
@@ -3709,6 +3742,7 @@ function build() {
       });
 
       loadLocalNotes();
+      loadReviewPrefs();
       let isReviewUrl = false;
       try { isReviewUrl = new URLSearchParams(location.search).get("review") === "1"; } catch (_) {}
       let hasSessionReviewKey = false;
