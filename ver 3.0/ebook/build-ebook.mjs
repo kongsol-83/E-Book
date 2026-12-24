@@ -2,7 +2,7 @@
 /**
  * 〈게임 기획자, 보드게임을 출시하다〉 — 상용 디지털 단행본(Self-contained HTML E-Book) 빌더
  *
- * Modern Editorial Magazine Sans-Serif (Pretendard / Noto Sans KR 기본 + Hahmlet 명조 토글,
+ * Modern Editorial Sans-Serif (Pretendard / SUIT / Noto Sans KR,
  * Light / Sepia / Dark, PDF 인쇄) 디자인 시스템으로 `ver 3.0/manuscript/*.md` 전권 17편을
  * 단일 오프라인 HTML로 컴파일한다.
  *
@@ -3752,8 +3752,7 @@ function build() {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css">
-  <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
-  <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <style>
     /* =========================================================================
        게임 기획자, 보드게임을 출시하다 — Modern Sans-Serif Editorial Design System
@@ -3872,25 +3871,19 @@ function build() {
       --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.20) 26%, rgba(0, 0, 0, 0.48) 49%, rgba(255, 255, 255, 0.05) 52%, rgba(0, 0, 0, 0.18) 76%, transparent 100%);
     }
 
-    html[data-font="serif"] {
-      --font-prose: "Hahmlet", "Batang", "AppleMyungjo", Georgia, serif;
-    }
-    html[data-font="sans"] {
-      --font-prose: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    :root {
+      --font-prose: "Pretendard Variable", "Pretendard", "SUIT", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-display: "SUIT", "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-ui: "Pretendard Variable", "Pretendard", "SUIT", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sidebar-w: 292px;
+      --topbar-h: 58px;
     }
 
     html[data-size="sm"] { --prose-size: 15.5px; --prose-lh: 1.82; }
     html[data-size="md"] { --prose-size: 17px; --prose-lh: 1.86; }
     html[data-size="lg"] { --prose-size: 19px; --prose-lh: 1.88; }
     html[data-size="xl"] { --prose-size: 21px; --prose-lh: 1.90; }
-
-    :root {
-      --font-display: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-      --font-ui: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-      --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --sidebar-w: 292px;
-      --topbar-h: 58px;
-    }
 
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -4316,7 +4309,7 @@ function build() {
     }
     .bk-spine-title {
       writing-mode: vertical-rl;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.1em;
@@ -4357,21 +4350,21 @@ function build() {
     }
     .bk-h1 {
       margin: 0;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: clamp(27px, 2.45vw, 33px);
-      font-weight: 600;
-      line-height: 1.32;
+      font-weight: 700;
+      line-height: 1.28;
       letter-spacing: -0.04em;
       color: var(--bk-cover-ink);
       word-break: keep-all;
     }
     .bk-h1-lead {
       display: block;
-      font-size: 0.8em;
-      font-weight: 400;
+      font-size: 0.78em;
+      font-weight: 500;
       letter-spacing: -0.025em;
-      margin-bottom: 3px;
-      opacity: 0.88;
+      margin-bottom: 4px;
+      opacity: 0.86;
     }
     .bk-comma {
       font-size: 0.82em;
@@ -4441,10 +4434,10 @@ function build() {
     /* Back Cover Copy & 5-Language Real Box Strip */
     .bk-pull {
       margin: 0 0 18px;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 14.5px;
       font-weight: 600;
-      line-height: 1.72;
+      line-height: 1.68;
       letter-spacing: -0.02em;
       color: var(--bk-cover-ink);
       padding-left: 13px;
@@ -4538,7 +4531,7 @@ function build() {
     }
     .bk-flap-name {
       margin: 0;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 19px;
       font-weight: 700;
       letter-spacing: -0.02em;
@@ -5131,10 +5124,10 @@ function build() {
     }
     .toc-h1 {
       margin: 0;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 25px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       color: var(--primary);
     }
     .toc-book-list {
@@ -5154,10 +5147,10 @@ function build() {
     .toc-part-title {
       margin: 0 0 4px;
       padding: 0 6px;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 14.5px;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       color: var(--paper-accent);
     }
     .toc-part-list {
@@ -5380,10 +5373,11 @@ function build() {
       top: 12px;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-title {
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: clamp(22px, 2.2vw, 27px);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.32;
+      letter-spacing: -0.03em;
       word-break: keep-all;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-lead {
@@ -5401,11 +5395,11 @@ function build() {
       break-after: avoid;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h1 {
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: clamp(20px, 1.9vw, 24px);
-      font-weight: 600;
-      line-height: 1.36;
-      letter-spacing: -0.025em;
+      font-weight: 700;
+      line-height: 1.34;
+      letter-spacing: -0.03em;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-meta {
       font-size: 11px;
@@ -5424,10 +5418,11 @@ function build() {
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h2 {
       margin: 1.45em 0 0.6em;
-      font-family: "MaruBuri", "Hahmlet", serif;
+      font-family: var(--font-display);
       font-size: 1.13em;
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.42;
+      letter-spacing: -0.02em;
       break-after: avoid;
       -webkit-column-break-after: avoid;
     }
@@ -5889,11 +5884,11 @@ function build() {
       background: linear-gradient(90deg, var(--border), transparent);
     }
     .coldopen-body {
-      font-family: "Hahmlet", "Batang", "AppleMyungjo", Georgia, serif;
-      font-size: 0.99em;
-      line-height: 1.92;
+      font-family: var(--font-prose);
+      font-size: 0.98em;
+      line-height: 1.88;
       color: var(--primary);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
     .coldopen-p {
       margin: 0 0 1em;
@@ -6551,7 +6546,6 @@ function build() {
 
       <div class="topbar-controls">
         <button type="button" id="layout-toggle-btn" class="ctrl-mini" title="보기 방식 전환 (2쪽 펼침 / 세로 스크롤)">2쪽</button>
-        <button type="button" id="font-toggle-btn" class="ctrl-mini hide-xs" title="본문 글꼴 전환 (고딕/명조)">고딕</button>
         <div class="pill-group hide-xs" role="group" aria-label="글자 크기">
           <button type="button" id="size-dec-btn" class="pill-btn" title="글자 작게">A-</button>
           <button type="button" id="size-inc-btn" class="pill-btn" title="글자 크게">A+</button>
@@ -6968,14 +6962,12 @@ function build() {
       function loadPrefs() {
         try {
           const theme = localStorage.getItem(STORAGE_PREFIX + "theme") || "light";
-          const font = localStorage.getItem(STORAGE_PREFIX + "font") || "sans";
           const size = localStorage.getItem(STORAGE_PREFIX + "size") || "md";
           const layout = localStorage.getItem(STORAGE_PREFIX + "layout") || "book";
           const lastSlug = localStorage.getItem(STORAGE_PREFIX + "lastSlug");
           const savedRead = JSON.parse(localStorage.getItem(STORAGE_PREFIX + "read") || "[]");
           savedRead.forEach((s) => state.readSet.add(s));
           applyTheme(theme, false);
-          applyFont(font, false);
           applySize(size, false);
           applyLayout(layout, false);
           if (lastSlug && CHAPTERS.some((c) => c.slug === lastSlug)) {
@@ -7001,18 +6993,6 @@ function build() {
           btn.setAttribute("aria-pressed", btn.dataset.setTheme === mode ? "true" : "false");
         });
         if (persist) savePref("theme", mode);
-      }
-
-      function applyFont(mode, persist = true) {
-        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
-        document.documentElement.setAttribute("data-font", mode);
-        $("#font-toggle-btn").textContent = mode === "serif" ? "명조" : "고딕";
-        if (persist) savePref("font", mode);
-        if (isBookReaderActive()) {
-          requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
-        } else if (state.layout === "book") {
-          requestAnimationFrame(() => measureAllBookPages(true));
-        }
       }
 
       function applySize(sz, persist = true) {
@@ -7921,11 +7901,6 @@ function build() {
           goBookFlow(dx < 0 ? 1 : -1);
         }
       }, { passive: true });
-
-      $("#font-toggle-btn").addEventListener("click", () => {
-        const cur = document.documentElement.getAttribute("data-font");
-        applyFont(cur === "serif" ? "sans" : "serif");
-      });
 
       $("#size-dec-btn").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-size");
