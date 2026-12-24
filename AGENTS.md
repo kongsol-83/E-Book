@@ -1,66 +1,94 @@
-# E-Book 집필 워크스페이스 (AGENTS.md)
+# E-Book 집필 · 감독 워크스페이스 (`AGENTS.md`)
 
-이 저장소는 **공솔(孔솔)**의 제작기형 전자책 본문을 빠르게 쓰고 다듬는 작업실이다.
-지금 최우선 목표는 **전자책 본문 완성도와 집필 이터레이션 속도**다. 출판(EPUB/PDF 렌더링·표지·상세페이지·ARC)과 과거 헤드리스 자동화 테스트는 본문을 마친 뒤 다룬다.
+이 저장소는 **공솔(孔솔)**의 보드게임 제작기 전자책 **〈게임 기획자, 보드게임을 출시하다〉**(`ver 3.0/`, 4부 16편 + 권말 FAQ 부록 1편 = 총 17편)의 본문 집필·개정·다중 감독·전자책 배포 작업실이다.
 
-## 절대 경계 (항상 적용)
+---
 
-1. **사실 경계 (Hard Gate)**: 확인된 원고·메모·검증 자료 밖의 사실, 수치, 날짜, 장면, 타인 발언, 성과를 만들지 않는다. 자료가 비면 지어내지 말고 비었다고 적는다.
-2. **공솔 말맛 P0 + 보호선(Protect-List)**: 문장·말맛이 구조·각주·표기보다 먼저다. 번역투와 AI 상투어("단순한 A가 아니라 B", 1문장 토막 단락 연타, 교훈 결말, 3인칭 평론 어조)는 걷어내되, 저자 고유 리듬(`일단·근데·사실·어차피`, **3~5문장 묵직한 산문 블록과 성찰 호흡**, 민망함을 덮지 않는 솔직함, 현장 업계어, 의도적 시제 혼합)은 평탄화하지 않는다.
-3. **한국어 네이티브 사고**: 설계·메모·프롬프트·본문 모두 처음부터 한국어로 생각하고 쓴다. 영어식 추상명사 주어와 번역투를 피한다.
-4. **묵독 1차**: 책은 눈으로 읽는다. 머릿속에서 되뇌었을 때 주어·인과·장면이 바로 서는지가 1차 기준이고, 소리 내어 읽기는 보조다.
-5. **독자 본문 순수성**: 원고 파일에는 H1 하나, 독자 본문, 필요한 각주 정의만 둔다. `이 장에서는`, `다음 장`, `챕터` 같은 구조 메타와 `ㅋㅋ·ㅎㅎ·~욤` 메신저 표기, 내부 작업 메모를 넣지 않는다.
+## 1. 절대 경계 (6대 Hard Gates — 항상 적용)
 
-## 고속 본문 이터레이션 루프
+1. **사실 · 원천 · 룰북 경계 (Zero Fabrication)**:
+   - 확인된 1차 원천(`ver 2.0/`, `ver 1.0/training/linkedin/Shares.csv`, `blog-crosscheck-report.md`, `external-factcheck-report.md`, `bgg-forum-source.md`, 공식 한국어 룰북 20p) 밖의 사실·수치·날짜·대사·물리 행동·소품·신체 안무(`손이 갔다`, `눈이 뻑뻑했다`, `메모를 열었더니` 등)를 절대 창작하지 않는다. 자료가 비면 지어내지 말고 `[저자 확인 필요]`로 남긴다.
+   - 인물 호칭(`오승환` vs `김영호님`·`손영익 대표님`·`염주원 대리님`, `이상민 부장님→본부장님`), **외부 일러스트레이터 완전 익명**(성씨·이니셜 0건), 계약서 비공개 수치·개인정보 보호, 공식 IR 회사명(`코그`, `엔씨`, `넷마블엔투`, `펍지 스튜디오`, `크래프톤`, `블루홀스튜디오`)을 엄수한다.
+2. **분량 · 구조 보존 (No Silent Compression)**:
+   - 개정·탈AI 작업 중 H1~H3 목차 구조, 에피소드 순서, 시각자료(`:::coldopen` · 도판 5 · 비교 5 · 실물 이미지), 고유 각주 99/99, 저자·베타 확정 앵커를 임의로 삭제·재배치하지 않는다.
+   - **AI 티 제거를 명분으로 분량을 줄이지 않는다.** 기본 유지(`HEAD` 대비 `≥ 100%`), 보강·확장 시 `103%~118%`를 지향하되, 허구 사족이 아닌 **비대 복문 해체와 1차 원천 장면·판단의 결 체류**로 늘린다.
+3. **베스트셀러 자연 한국어 문체 (Structure Over Word-Policing)**:
+   - 단일 문체 정본은 [bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md)다. 단어 치환 땜질이나 기계적 어휘 할당량(`의` 비율, 에세이 어미 %, 1인칭 횟수, 억지 사자성어 주입 등 과거 v3~v9 룰)을 적용하지 않는다.
+   - **구조적 호흡**: 평균 문장 **40~48자**, `>90자` 비대 복문 **0건**, 벽돌 문단(170~330자) 편중 해소와 동시에 스타카토 단문 연타(5연타+)·웹소설식 1~2문장 단락 남발(22%+)을 함께 차단한다.
+   - **AI 구조 지문 제거 + 공솔 육성 보호**: 추상 감정 라벨(`실감이 났다`, `감회가 남달랐다`, `목이 메는 듯한` 등), 장·소절 끝 예고 배턴, 펀치라인 해설 사족, 반복 A4 바닥 몽타주, 올드 수필체(`~지 않은가`, `~법이다`, `~마련이다`, `~노릇이다`, `~할 리 없다`)를 걷어내고, 공솔 특유의 **건조한 위트·담백한 실무 판단·민망함을 덮지 않는 솔직함**을 살린다.
+4. **묵독 1차**: 책은 눈으로 읽는다. 머릿속에서 되뇌었을 때 주어·인과·장면·감정의 낙차가 걸림 없이 서는지가 1차 기준이다.
+5. **독자 본문 순수성**: 원고 `.md` 파일에는 H1 1개, 독자 본문, 시각 태그, 해당 장 각주 정의만 둔다. 구조 메타(`이 장에서는`, `다음 장`, `챕터`), 메신저 표기(`ㅋㅋ`, `ㅎㅎ`, `~욤`), 인라인 백틱(`` ` ``), 내부 작업 메모를 넣지 않는다.
+6. **작업 위생 & 자동 빌드·배포**: 요청된 수정과 검증을 마치면 재확인 없이 관련 변경 파일만 스테이징해 커밋·`git push`까지 완료한다. (`ver 3.0/ebook/`·`ver 3.0/manuscript/`·`ver 3.0/PATCH-NOTES.md` 변경 시 푸시 전 `build-ebook.mjs` 동기화 + `verify-ebook.mjs` 검증 필수.) 푸시 성공 직후에만 [ver 2.0/docs/work-log.md](ver%202.0/docs/work-log.md) 최상단에 기록을 남긴다. (검증 실패·중단 상태이거나 사용자가 푸시 보류를 명시한 경우 제외.)
 
-거대한 직렬 파이프라인 대신 **작고 빠른 3단계 루프**로 돌린다. 버전 관리와 롤백은 Git에 맡긴다.
+---
 
-1. **집필 / 개정**: 해당 장의 사실·목표만 확인하고 원고를 직접 수정한다.
-2. **독립 비평 1회 (선택·권장)**: 새 컨텍스트의 독립 서브에이전트([.agents/agents/critic.md](.agents/agents/critic.md))로 묵독·말맛·AI 티·사실 보존을 점검하고 영향이 큰 1~3개만 반영한다.
-3. **0.1초 린트**: 수정 직후 아래 결정론 검사를 돌려 각주·메타·AI 신호·분량을 즉시 확인한다.
+## 2. 규모 적응형 집필 · 감독 워크플로우
 
-## 0.1초 도구 명령
+작업 크기에 맞춰 불필요한 오버헤드를 줄이되, 품질 게이트는 타협하지 않는다.
+
+### A. 국소 수정 (1~2장 · 피드백 반영 · 교열)
+1. **직접 수정**: `bestseller-prose-charter.md`와 해당 장 원천 사실만 확인해 수정한다.
+2. **0.1초 결정론 린트**: `node .agents/scripts/lint-manuscript.mjs "<파일>" --compare-head`로 Hard Error 0건·분량 축소 없음·`>90자` 0건을 확인한다.
+3. **표적 독립 검증 (선택·권장)**: 수정 성격에 맞는 독립 감독관(AI 문체 / 사실·분량 / 독자 몰입) 1~3인을 병렬 호출해 `PASS` 확인 후 반영한다.
+4. **빌드·검증·배포**: `build-ebook.mjs` → `verify-ebook.mjs` → 커밋·푸시·`work-log.md` 기록.
+
+### B. 대규모 · 전권 개편 (3장 이상 · 전권 17편)
+1. **배타 스쿼드 병렬 집필**: 대상 장을 겹치지 않는 구역(전권 시 5개 스쿼드: `00~03`, `04~06`, `07~09`, `10~12`, `13·14·99·부록`)으로 나눠 집필 전담([writer.md](.agents/agents/writer.md))을 병렬 실행한다.
+2. **3축 독립 적대 감독 게이트**: 구역마다 읽기 전용 3축 감독관을 병렬 배치한다.
+   - [ai-prose-supervisor.md](.agents/agents/ai-prose-supervisor.md) — AI 구조 지문 · 자연 한국어 호흡
+   - [fact-volume-auditor.md](.agents/agents/fact-volume-auditor.md) — 7대 Hard Gate (분량 · 무창작 · 사실 · 룰북 · 앵커 · 익명 · 각주)
+   - [reader-immersion-supervisor.md](.agents/agents/reader-immersion-supervisor.md) — 묵독 몰입 · 장면 체류 · 감정선 · 유머 · 여운
+3. **전원 `PASS` 마감 루프**: 3축 중 1명이라도 `REVISE`/`FAIL`을 내면 해당 구역 작가에게 핀셋 재수정 지시 후 재검수해 **전편 3/3 `PASS`**를 달성한다.
+4. **전권 통합 감사 & 릴리스**: `lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head` + 스쿼드 경계 이음매 확인 → `PATCH-NOTES.md` 갱신 → `build-ebook.mjs` → `verify-ebook.mjs` → 커밋·푸시·`work-log.md`.
+
+---
+
+## 3. 0.1초 도구 명령
 
 ```powershell
-# 단일 챕터 즉시 린트
-node .agents/scripts/lint-manuscript.mjs "ver 2.0/manuscript/도그파이트_2/01-ch01.md"
+# 단일 챕터 즉시 린트 (HEAD 대비 분량 보존 + 호흡 + 무결성)
+node .agents/scripts/lint-manuscript.mjs "ver 3.0/manuscript/01-ch01.md" --compare-head
 
-# 권 전체 린트 (권 단위 각주 중복·순서·AI 신호·분량 편차 포함)
-node .agents/scripts/lint-manuscript.mjs --dir "ver 2.0/manuscript/도그파이트_2"
+# 전권 17편 통합 린트 (각주 99/99 전역 정합성 · 분량 · 호흡 · 익명 · 메타 일괄 검사)
+node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head
 
-# 연속성 원장(분량표·각주 레지스트리) 자동 동기화
-node .agents/scripts/sync-ledger.mjs --dir "ver 2.0/manuscript/도그파이트_2"
+# 전자책 빌드 + GitHub Pages(docs/index.html) 동기화 + 컴파일 무결성 검증
+node "ver 3.0/ebook/build-ebook.mjs" && node .agents/scripts/verify-ebook.mjs
 ```
 
-## 온디맨드 스킬 (`.agents/skills/`)
+- **Windows 셸 위생**: 여러 줄 `git commit`은 단일 `-m` 또는 `-m "제목" -m "본문"`을 사용한다.
 
-필요한 작업에 맞는 스킬만 꺼내 쓴다. (세부 절차는 각 `SKILL.md`에 둔다.)
+---
 
-| 작업 | 스킬 | 용도 |
-|------|------|------|
-| 장 기획·재배치 | `chapter-plan` | 1페이지 장면 카드, 앞뒤 인계, 사실 경계 고정 |
-| 초안 집필·보강 | `draft-chapter` | 메모/사실 기반 한국어 네이티브 초안·확장 |
-| 말맛 퇴고·탈AI | `voice-polish` | 보호선 잠금 + 한국어 AI-slop 7대 패턴 표적 제거 |
-| 비교검토·비평 | `compare-review` | `git diff HEAD` 대조, 묵독 1차 리뷰, 독립 비평 |
-| 권 전체 감사 | `book-continuity` | 연대기·용어·각주·분량 편차 병렬 감사 + 원장 갱신 |
-| 각주 작성·정리 | `footnote-craft` | 권 전체 첫 등장 1회, 본문 등장 순, 최소 의미 정의문 |
-| 출판 준비(후순위) | `publish-later` | 본문 완성 후 판면·Studio·출판 패키지·베타 검수 |
+## 4. 온디맨드 스킬 (`.agents/skills/` · 4종) & 에이전트 롤 카드 (`.agents/agents/` · 4종)
 
-## 핵심 정본 경로
+| 스킬 | 용도 |
+|------|------|
+| `manuscript-craft` | 장 기획(장면 카드), 초안 집필, 장면 중심 분량 확장, 베스트셀러 자연 문체 퇴고·탈AI 통합 |
+| `supervise-review` | `git diff HEAD` 비교검토, 3축 독립 감독 루프, 전권 연속성·경계 이음매·무결성 감사 |
+| `footnote-craft` | Markdown 각주 추가·정리 (권 전체 첫 등장 1회, 본문 등장 순, 최소 의미 정의문) |
+| `ebook-release` | `PATCH-NOTES.md` 갱신, `build-ebook.mjs` 빌드, `verify-ebook.mjs` 검수, 배포 및 출판 체크리스트 |
 
-- **현행 작업 루트**: [ver 2.0/AGENTS.md](ver%202.0/AGENTS.md) (`ver 1.0/`은 아카이브, 수정 금지)
-- **북극성 원고(음성·호흡 앵커)**: [00-prologue.md](ver%202.0/manuscript/dogfight/00-prologue.md) (문장 복붙 금지, 판단 순서·온도만 관찰)
-- **전권 목차·문단 마스터 설계**: [master-blueprint.md](ver%202.0/docs/master-blueprint.md) (4부 16편 목차, 독자 경로, 장별 소절·문단 블록 설계)
-- **살아있는 연속성 원장**: [book-ledger.md](ver%202.0/docs/book-ledger.md)
-- **저자 아이덴티티**: [gongsol-identity.md](ver%202.0/docs/gongsol-identity.md)
-- **사실 교차 검증**: [blog-crosscheck-report.md](ver%202.0/docs/blog-crosscheck-report.md)
-- **보드게임 용어집**: [boardgame-community-terminology.md](ver%202.0/docs/boardgame-community-terminology.md)
-- **디지털북 레퍼런스 분석**: [editorial-reference-analysis.md](ver%202.0/docs/editorial-reference-analysis.md) (채택할 문단 호흡·정정의 궤적·수미상관 마감 vs 차단할 3인칭 칼럼 어조)
-- **리메이크 아키텍처**: [remake-architecture.md](ver%202.0/docs/remake-architecture.md)
+| 에이전트 롤 카드 | 권한 | 담당 축 |
+|---|---|---|
+| [.agents/agents/writer.md](.agents/agents/writer.md) | 쓰기 | 본문 집필 · 장면 보강 · 핀셋 재수정 (`bestseller-prose-charter.md` 준수) |
+| [.agents/agents/ai-prose-supervisor.md](.agents/agents/ai-prose-supervisor.md) | 읽기 전용 | AI 구조 지문 · 문장/단락 호흡 · 공솔 육성 · 톤 일관성 판정 |
+| [.agents/agents/fact-volume-auditor.md](.agents/agents/fact-volume-auditor.md) | 읽기 전용 | 7대 Hard Gate (분량 보존 · 무창작 · 사실 · 룰북 20p · 익명 · 각주 99/99) |
+| [.agents/agents/reader-immersion-supervisor.md](.agents/agents/reader-immersion-supervisor.md) | 읽기 전용 | 묵독 몰입 · 장면감 · 감정 전환점 체류 · 유머 타이밍 · 여운 판정 |
 
-## 작업 위생
+---
 
-- **작업 완료 시 자동 커밋·푸시**: 요청된 수정과 검증(빌드·린트·동작 확인)을 마치면 사용자에게 재확인하지 않고 바로 관련 변경 파일만 스테이징해 커밋·`git push`까지 완료한다. (`ver 3.0/ebook/`·`ver 3.0/manuscript/`·`ver 3.0/PATCH-NOTES.md` 변경 시에는 푸시 전 `node "ver 3.0/ebook/build-ebook.mjs"`로 `ver 3.0/ebook/index.html`과 `docs/index.html` 동기화 포함.) 단, 검증 실패·작업 중단 상태이거나 사용자가 푸시 보류를 명시한 경우에는 푸시하지 않는다.
-- **Windows 셸**: 여러 줄 `git commit`은 단일 `-m` 또는 `-m "제목" -m "본문"`을 써서 재시도를 줄인다.
-- **푸시 후 작업 기록**: `git push`가 성공한 직후에만 [ver 2.0/docs/work-log.md](ver%202.0/docs/work-log.md) 상단(`<!-- 아래에 최신 항목부터 추가 -->` 바로 아래)에 날짜·브랜치·커밋 해시·한 줄 요약·변경 요약을 남긴다.
-- **레거시 격리**: `ver 2.0/loop/`, `ver 2.0/tests/`, `ver 2.0/studio/`는 보관용·후순위 자산이다. 사용자가 명시적으로 요청하지 않는 한 본문 작업 중 건드리지 않는다.
+## 5. 핵심 정본 경로 & 아카이브 격리
+
+- **현행 정본 원고 (17편)**: [ver 3.0/manuscript/](ver%203.0/manuscript/00-prologue.md) (`00-prologue.md` ~ `14-ch14.md`, `99-epilogue.md`, `appendix-bgg-faq.md`)
+- **단일 문체 헌장**: [ver 3.0/editorial/bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md) *(구 `author-voice-calibration-v3~v9.md`는 이력 보관용)*
+- **전권 고도화 감사 리포트**: [ver 3.0/editorial/bestseller-de-ai-overhaul-report.md](ver%203.0/editorial/bestseller-de-ai-overhaul-report.md)
+- **전자책 빌더 & 패치노트**: [ver 3.0/ebook/build-ebook.mjs](ver%203.0/ebook/build-ebook.mjs) · [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) · [docs/index.html](docs/index.html)
+- **사실 · 룰북 · 용어 검증 원천**:
+  - [ver 2.0/docs/blog-crosscheck-report.md](ver%202.0/docs/blog-crosscheck-report.md) (블로그 53+4편 사실 교차 검증)
+  - [ver 1.0/training/linkedin/Shares.csv](ver%201.0/training/linkedin/Shares.csv) (LinkedIn 1차 원문)
+  - [ver 3.0/editorial/external-factcheck-report.md](ver%203.0/editorial/external-factcheck-report.md) · [ver 3.0/editorial/continuity-audit.md](ver%203.0/editorial/continuity-audit.md) · [ver 3.0/editorial/bgg-forum-source.md](ver%203.0/editorial/bgg-forum-source.md)
+  - [ver 2.0/docs/boardgame-community-terminology.md](ver%202.0/docs/boardgame-community-terminology.md) · [ver 2.0/docs/gongsol-identity.md](ver%202.0/docs/gongsol-identity.md)
+- **북극성 저자 육성 원천 (관찰용, 복붙 금지)**: [ver 2.0/manuscript/dogfight/00-prologue.md](ver%202.0/manuscript/dogfight/00-prologue.md) · [ver 1.0/manuscript/dogfight/ch01.hand.md](ver%201.0/manuscript/dogfight/ch01.hand.md)
+- **작업 이력**: [ver 2.0/docs/work-log.md](ver%202.0/docs/work-log.md)
+- **아카이브 격리 (수정 금지)**: `ver 1.0/`, `ver 2.0/manuscript/`, `ver 2.0/loop/`, `ver 2.0/tests/`, `ver 2.0/studio/`는 보관용 자산이다. 명시적 요청 없이 수정하지 않는다.
