@@ -4862,14 +4862,35 @@ function build() {
     }
 
     /* =========================================================================
-       SHARED ANALOG 2-PAGE SPREAD DESK & BOOK FRAME (TOC + READER)
+       SHARED ANALOG 2-PAGE SPREAD DESK & BOOK FRAME (COVER + TOC + READER)
        ========================================================================= */
+    @keyframes bookFlipNext {
+      from { opacity: 0.68; transform: translate3d(34px, 0, 0); }
+      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+    }
+    @keyframes bookFlipPrev {
+      from { opacity: 0.68; transform: translate3d(-34px, 0, 0); }
+      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+    }
+    .is-book-flip-next {
+      animation: bookFlipNext 230ms cubic-bezier(0.22, 0.85, 0.36, 1);
+    }
+    .is-book-flip-prev {
+      animation: bookFlipPrev 230ms cubic-bezier(0.22, 0.85, 0.36, 1);
+    }
+
     html[data-layout="book"] .cover-view .book-turn-cue-wrap {
       display: none;
     }
     html[data-layout="book"] .cover-view {
       justify-content: center;
-      padding-bottom: 36px;
+      padding: 18px 16px 24px;
+      min-height: calc(100dvh - var(--topbar-h) - 3px);
+      gap: 0;
+    }
+    html[data-layout="book"] .cover-view .book-spread-wrap {
+      max-width: min(1140px, calc(100vw - 124px));
+      margin: 0;
     }
 
     .book-desk-stage {
@@ -4879,49 +4900,42 @@ function build() {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 10px;
       position: relative;
     }
 
     .book-edge-btn {
       width: 44px;
-      height: 76px;
-      border-radius: 10px;
+      height: 88px;
+      border-radius: 999px;
       flex-shrink: 0;
       display: inline-flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
       color: var(--ink-muted);
-      background: rgba(128, 128, 128, 0.07);
-      border: 1px solid var(--paper-border);
-      transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, opacity 150ms ease-out;
+      background: transparent;
+      border: 1px solid transparent;
+      opacity: 0.42;
+      transition: opacity 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
     }
     .book-edge-btn:hover:not(:disabled) {
-      background: var(--paper-bg);
+      opacity: 1;
+      background: rgba(128, 128, 128, 0.10);
       color: var(--primary);
-      border-color: var(--paper-brass);
-      box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.16);
     }
     .book-edge-btn:active:not(:disabled) {
-      transform: scale(0.96);
+      transform: scale(0.92);
     }
-    .book-edge-btn:disabled {
-      opacity: 0.24;
+    .book-edge-btn:disabled,
+    .book-edge-btn.is-spacer {
+      opacity: 0;
+      pointer-events: none;
       cursor: default;
     }
     .book-edge-chevron {
-      font-size: 24px;
+      font-size: 32px;
       line-height: 1;
-      font-weight: 300;
-    }
-    .book-edge-hint {
-      font-size: 10px;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-      opacity: 0.85;
+      font-weight: 200;
     }
 
     .book-spread-frame {
@@ -6534,7 +6548,6 @@ function build() {
         <button type="button" class="nav-tab" data-open-view="cover" id="nav-cover">표지</button>
         <button type="button" class="nav-tab" data-open-view="toc" id="nav-toc">차례</button>
         <button type="button" class="nav-tab" data-open-view="reader" id="nav-reader">본문</button>
-        <button type="button" class="nav-tab hide-xs" data-open-view="full" id="nav-full">전체 펼치기</button>
       </nav>
 
       <div class="topbar-controls">
@@ -6556,8 +6569,10 @@ function build() {
 
   <!-- VIEW 1: ANALOG BOOK JACKET SPREAD (BACK · SPINE · FRONT · FRONT FLAP) -->
   <section id="view-cover" class="cover-view" data-slug="cover">
-    <div class="book-spread-wrap">
-      <div class="book-spread" role="region" aria-label="단행본 표지 전개도">
+    <div class="book-desk-stage">
+      <button type="button" class="book-edge-btn is-spacer" disabled aria-hidden="true" tabindex="-1"></button>
+      <div class="book-spread-wrap">
+        <div id="cover-book-spread" class="book-spread" role="region" aria-label="단행본 표지 전개도">
         <!-- Panel 1: Back Cover (Book Intro + 5-Language Strip + Obi Back) -->
         <div class="bk-panel bk-back" aria-label="뒷표지 · 책 소개">
           <div class="bk-back-main">
@@ -6644,14 +6659,12 @@ function build() {
             </div>
           </div>
         </aside>
+        </div>
       </div>
 
-      <!-- Clean Reading Actions below Book Spread -->
-      <div class="cover-actions-bar">
-        <button type="button" class="btn-primary" data-open-chapter="00-prologue">프롤로그부터 읽기</button>
-        <button type="button" id="resume-btn" class="btn-secondary" hidden>이어 읽기</button>
-        <button type="button" class="btn-secondary" data-open-view="toc">차례 살펴보기</button>
-      </div>
+      <button type="button" id="cover-next-btn" class="book-edge-btn" data-book-flow="1" aria-label="차례로 넘기기" title="차례로 넘기기 (→ / 휠 아래)">
+        <span class="book-edge-chevron" aria-hidden="true">›</span>
+      </button>
     </div>
 
     <div class="book-turn-cue-wrap">
@@ -6668,12 +6681,11 @@ function build() {
   <!-- VIEW 2: TABLE OF CONTENTS (ANALOG 2-PAGE SPREAD) -->
   <section id="view-toc" class="toc-view" hidden>
     <div class="book-desk-stage">
-      <button type="button" class="book-edge-btn" data-open-view="cover" aria-label="표지로 돌아가기" title="표지">
+      <button type="button" class="book-edge-btn" data-book-flow="-1" aria-label="표지로 돌아가기" title="표지 (← / 휠 위)">
         <span class="book-edge-chevron" aria-hidden="true">‹</span>
-        <span class="book-edge-hint">표지</span>
       </button>
 
-      <div class="book-spread-frame toc-spread-frame" role="region" aria-label="차례 펼침면">
+      <div id="toc-spread-frame" class="book-spread-frame toc-spread-frame" role="region" aria-label="차례 펼침면">
         <div class="book-gutter" aria-hidden="true"></div>
         <div class="book-running-head" aria-hidden="true">
           <span class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
@@ -6706,14 +6718,13 @@ function build() {
         </div>
 
         <div class="toc-mobile-foot">
-          <button type="button" class="book-mobile-nav-btn" data-open-view="cover">← 표지</button>
-          <button type="button" class="book-mobile-nav-btn" data-open-chapter="00-prologue">프롤로그 →</button>
+          <button type="button" class="book-mobile-nav-btn" data-book-flow="-1">‹ 표지</button>
+          <button type="button" class="book-mobile-nav-btn" data-book-flow="1">프롤로그 ›</button>
         </div>
       </div>
 
-      <button type="button" class="book-edge-btn" data-open-chapter="00-prologue" aria-label="프롤로그 읽기" title="프롤로그">
+      <button type="button" class="book-edge-btn" data-book-flow="1" aria-label="프롤로그 읽기" title="프롤로그 (→ / 휠 아래)">
         <span class="book-edge-chevron" aria-hidden="true">›</span>
-        <span class="book-edge-hint">프롤로그</span>
       </button>
     </div>
   </section>
@@ -6746,9 +6757,8 @@ function build() {
       </button>
 
       <div class="book-desk-stage">
-        <button type="button" id="book-prev-btn" class="book-edge-btn" aria-label="이전 쪽" title="이전 쪽 (←)">
+        <button type="button" id="book-prev-btn" class="book-edge-btn" aria-label="이전 쪽" title="이전 쪽 (← / 휠 위)">
           <span class="book-edge-chevron" aria-hidden="true">‹</span>
-          <span class="book-edge-hint" id="book-prev-hint">이전</span>
         </button>
 
         <div id="book-spread-frame" class="book-spread-frame reader-spread-frame">
@@ -6780,9 +6790,8 @@ function build() {
           </div>
         </div>
 
-        <button type="button" id="book-next-btn" class="book-edge-btn" aria-label="다음 쪽" title="다음 쪽 (→)">
+        <button type="button" id="book-next-btn" class="book-edge-btn" aria-label="다음 쪽" title="다음 쪽 (→ / 휠 아래)">
           <span class="book-edge-chevron" aria-hidden="true">›</span>
-          <span class="book-edge-hint" id="book-next-hint">다음</span>
         </button>
       </div>
 
@@ -6845,7 +6854,11 @@ function build() {
         colGap: 72,
         colPitch: 532,
         spreadStep: 1064,
-        lastWheelTurnAt: 0,
+        wheelAccum: 0,
+        wheelDir: 0,
+        wheelLastAt: 0,
+        wheelLockedUntil: 0,
+        wheelGestureStart: 0,
         touchStartX: null,
         touchStartY: null,
         resizeTimer: null,
@@ -6914,6 +6927,8 @@ function build() {
       const drawerBackdrop = $("#drawer-backdrop");
       const resumeBtn = $("#resume-btn");
       const layoutToggleBtn = $("#layout-toggle-btn");
+      const coverBookSpread = $("#cover-book-spread");
+      const tocSpreadFrame = $("#toc-spread-frame");
       const bookSpreadFrame = $("#book-spread-frame");
       const bookViewport = $("#book-viewport");
       const bookHeadLeft = $("#book-head-left");
@@ -6925,8 +6940,6 @@ function build() {
       const bookScrubberFill = $("#book-scrubber-fill");
       const bookPrevBtn = $("#book-prev-btn");
       const bookNextBtn = $("#book-next-btn");
-      const bookPrevHint = $("#book-prev-hint");
-      const bookNextHint = $("#book-next-hint");
       const bookMobilePrev = $("#book-mobile-prev");
       const bookMobileNext = $("#book-mobile-next");
 
@@ -6936,6 +6949,19 @@ function build() {
           state.layout === "book" &&
           !readerMain.classList.contains("full-book-mode")
         );
+      }
+
+      function isBookFlowMode() {
+        return state.layout === "book" && state.view !== "full";
+      }
+
+      function animateBookFlip(el, delta) {
+        if (!el) return;
+        el.classList.remove("is-book-flip-next", "is-book-flip-prev");
+        void el.offsetWidth;
+        const cls = delta >= 0 ? "is-book-flip-next" : "is-book-flip-prev";
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 260);
       }
 
       // Load saved prefs
@@ -6954,10 +6980,12 @@ function build() {
           applyLayout(layout, false);
           if (lastSlug && CHAPTERS.some((c) => c.slug === lastSlug)) {
             state.slug = lastSlug;
-            const ch = CHAPTERS.find((c) => c.slug === lastSlug);
-            resumeBtn.textContent = "이어 읽기 (" + ch.badge + ")";
-            resumeBtn.hidden = false;
-            resumeBtn.onclick = () => openChapter(lastSlug);
+            if (resumeBtn) {
+              const ch = CHAPTERS.find((c) => c.slug === lastSlug);
+              resumeBtn.textContent = "이어 읽기 (" + ch.badge + ")";
+              resumeBtn.hidden = false;
+              resumeBtn.onclick = () => openChapter(lastSlug);
+            }
           }
           refreshReadDots();
         } catch (_) {}
@@ -7085,18 +7113,18 @@ function build() {
         }
 
         const prevLabel =
-          book.spreadIdx > 0 ? "이전" : ch.index > 0 ? "이전 편" : "차례";
+          book.spreadIdx > 0 ? "이전 쪽" : ch.index > 0 ? "이전 편" : "차례";
         const nextLabel =
           book.spreadIdx < book.totalSpreads - 1
-            ? "다음"
+            ? "다음 쪽"
             : ch.index < CHAPTERS.length - 1
             ? "다음 편"
             : "표지";
 
-        if (bookPrevHint) bookPrevHint.textContent = prevLabel;
-        if (bookNextHint) bookNextHint.textContent = nextLabel;
-        if (bookMobilePrev) bookMobilePrev.textContent = "‹ " + prevLabel;
-        if (bookMobileNext) bookMobileNext.textContent = nextLabel + " ›";
+        if (bookPrevBtn) bookPrevBtn.setAttribute("title", prevLabel + " (← / 휠 위)");
+        if (bookNextBtn) bookNextBtn.setAttribute("title", nextLabel + " (→ / 휠 아래)");
+        if (bookMobilePrev) bookMobilePrev.textContent = "‹ " + (book.spreadIdx > 0 ? "이전" : ch.index > 0 ? "이전 편" : "차례");
+        if (bookMobileNext) bookMobileNext.textContent = (book.spreadIdx < book.totalSpreads - 1 ? "다음" : ch.index < CHAPTERS.length - 1 ? "다음 편" : "표지") + " ›";
       }
 
       function setBookSpreadIndex(idx, instant = false) {
@@ -7227,15 +7255,44 @@ function build() {
         if (delta > 0) {
           if (ch.index < CHAPTERS.length - 1) {
             openChapter(CHAPTERS[ch.index + 1].slug, null, false, false);
+            animateBookFlip(bookSpreadFrame, 1);
           } else {
             openView("cover");
+            animateBookFlip(coverBookSpread, 1);
           }
         } else if (delta < 0) {
           if (ch.index > 0) {
             openChapter(CHAPTERS[ch.index - 1].slug, null, false, true);
+            animateBookFlip(bookSpreadFrame, -1);
           } else {
             openView("toc");
+            animateBookFlip(tocSpreadFrame, -1);
           }
+        }
+      }
+
+      // Unified linear e-book flow across Cover <-> TOC <-> Chapters (p.1..N)
+      function goBookFlow(delta) {
+        if (!isBookFlowMode() || !delta) return;
+        if (state.view === "cover") {
+          if (delta > 0) {
+            openView("toc");
+            animateBookFlip(tocSpreadFrame, 1);
+          }
+          return;
+        }
+        if (state.view === "toc") {
+          if (delta > 0) {
+            openChapter("00-prologue", null, false, false);
+            animateBookFlip(bookSpreadFrame, 1);
+          } else {
+            openView("cover");
+            animateBookFlip(coverBookSpread, -1);
+          }
+          return;
+        }
+        if (state.view === "reader") {
+          goBookSpread(delta);
         }
       }
 
@@ -7451,9 +7508,11 @@ function build() {
         savePref("read", JSON.stringify(Array.from(state.readSet)));
         refreshReadDots();
 
-        resumeBtn.textContent = "이어 읽기 (" + ch.badge + ")";
-        resumeBtn.hidden = false;
-        resumeBtn.onclick = () => openChapter(slug);
+        if (resumeBtn) {
+          resumeBtn.textContent = "이어 읽기 (" + ch.badge + ")";
+          resumeBtn.hidden = false;
+          resumeBtn.onclick = () => openChapter(slug);
+        }
 
         setTopNavActive("reader");
         viewCover.hidden = true;
@@ -7614,6 +7673,13 @@ function build() {
           return;
         }
 
+        const flowBtn = e.target.closest("[data-book-flow]");
+        if (flowBtn) {
+          const dir = Number(flowBtn.dataset.bookFlow) || 0;
+          if (dir) goBookFlow(dir);
+          return;
+        }
+
         const viewBtn = e.target.closest("[data-open-view]");
         if (viewBtn) {
           openView(viewBtn.dataset.openView);
@@ -7733,30 +7799,29 @@ function build() {
         }, true);
       }
 
-      if (bookSpreadFrame) {
-        bookSpreadFrame.addEventListener("touchstart", (e) => {
-          if (!isBookReaderActive() || !e.touches || e.touches.length !== 1) return;
-          if (isPageTurnBlocked(e.target)) {
-            book.touchStartX = null;
-            book.touchStartY = null;
-            return;
-          }
-          book.touchStartX = e.touches[0].clientX;
-          book.touchStartY = e.touches[0].clientY;
-        }, { passive: true });
-
-        bookSpreadFrame.addEventListener("touchend", (e) => {
-          if (!isBookReaderActive() || book.touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
-          const dx = e.changedTouches[0].clientX - book.touchStartX;
-          const dy = e.changedTouches[0].clientY - book.touchStartY;
+      // Unified horizontal touch swipe across Cover <-> TOC <-> Reader in book mode
+      document.addEventListener("touchstart", (e) => {
+        if (!isBookFlowMode() || !e.touches || e.touches.length !== 1) return;
+        if (isBookInputBlocked(e.target)) {
           book.touchStartX = null;
           book.touchStartY = null;
-          if (isPageTurnBlocked(e.target)) return;
-          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-            goBookSpread(dx < 0 ? 1 : -1);
-          }
-        }, { passive: true });
-      }
+          return;
+        }
+        book.touchStartX = e.touches[0].clientX;
+        book.touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      document.addEventListener("touchend", (e) => {
+        if (!isBookFlowMode() || book.touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - book.touchStartX;
+        const dy = e.changedTouches[0].clientY - book.touchStartY;
+        book.touchStartX = null;
+        book.touchStartY = null;
+        if (isBookInputBlocked(e.target)) return;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          goBookFlow(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
 
       $("#font-toggle-btn").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-font");
@@ -7885,40 +7950,32 @@ function build() {
           const isNeutralSpace =
             e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role"));
 
-          if (isBookReaderActive()) {
-            if (!isPageTurnBlocked(document.activeElement)) {
-              if (!e.shiftKey && (e.key === "ArrowRight" || e.key === "PageDown" || isNeutralSpace)) {
+          if (isBookFlowMode()) {
+            if (!isBookInputBlocked(document.activeElement)) {
+              if (!e.shiftKey && e.key === "ArrowRight") {
                 e.preventDefault();
-                goBookSpread(1);
+                goBookFlow(1);
                 return;
               }
-              if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.shiftKey && isNeutralSpace)) {
+              if (e.key === "ArrowLeft") {
                 e.preventDefault();
-                goBookSpread(-1);
+                goBookFlow(-1);
+                return;
+              }
+              const isDownNext = !e.shiftKey && (e.key === "ArrowDown" || e.key === "PageDown" || isNeutralSpace);
+              const isUpPrev = e.key === "ArrowUp" || e.key === "PageUp" || (e.shiftKey && isNeutralSpace);
+              if (isDownNext && (state.view === "reader" || isAtPageBottom(10))) {
+                e.preventDefault();
+                goBookFlow(1);
+                return;
+              }
+              if (isUpPrev && (state.view === "reader" || isAtPageTop(10))) {
+                e.preventDefault();
+                goBookFlow(-1);
                 return;
               }
             }
             return;
-          }
-
-          if (state.layout === "book" && !isPageTurnBlocked(document.activeElement)) {
-            if (state.view === "cover" && e.key === "ArrowRight") {
-              e.preventDefault();
-              openView("toc");
-              return;
-            }
-            if (state.view === "toc") {
-              if (e.key === "ArrowLeft") {
-                e.preventDefault();
-                openView("cover");
-                return;
-              }
-              if (e.key === "ArrowRight") {
-                e.preventDefault();
-                openChapter("00-prologue");
-                return;
-              }
-            }
           }
 
           if (!e.shiftKey) {
@@ -8281,24 +8338,87 @@ function build() {
         return false;
       }
 
-      window.addEventListener("wheel", (e) => {
-        if (e.ctrlKey || e.metaKey) return;
+      function isBookInputBlocked(eventTarget) {
+        if (viewReader.classList.contains("drawer-open")) return true;
+        if (
+          document.querySelector(
+            "#hl-comp-backdrop:not([hidden]), #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
+          )
+        ) {
+          return true;
+        }
+        if (
+          eventTarget &&
+          eventTarget.closest &&
+          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .img-lightbox, .patch-drawer")
+        ) {
+          return true;
+        }
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return true;
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return true;
+        return false;
+      }
 
-        // In 2-page book spread mode, wheel turns spreads cleanly with debounce
-        if (isBookReaderActive()) {
-          if (isPageTurnBlocked(e.target)) return;
-          const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          if (Math.abs(dominant) < 6) return;
-          e.preventDefault();
-          const nowTs = Date.now();
-          if (nowTs - book.lastWheelTurnAt < 340) return;
-          book.lastWheelTurnAt = nowTs;
-          goBookSpread(dominant > 0 ? 1 : -1);
+      function handleBookWheelTurn(delta, mag) {
+        const now = Date.now();
+        const gap = now - book.wheelLastAt;
+        if (gap > 160) {
+          book.wheelAccum = 0;
+        }
+        if (delta !== book.wheelDir) {
+          book.wheelAccum = 0;
+          book.wheelDir = delta;
+          book.wheelLockedUntil = 0;
+        }
+        book.wheelLastAt = now;
+
+        if (now < book.wheelLockedUntil) {
+          // Absorb trailing trackpad momentum stream without skipping a second spread
+          if (gap < 85 && now - book.wheelGestureStart < 650) {
+            book.wheelLockedUntil = Math.max(book.wheelLockedUntil, now + 110);
+          }
           return;
         }
 
-        // Disable vertical scroll auto-turn on cover/toc when in book mode
-        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
+        book.wheelAccum += mag;
+        if (book.wheelAccum >= 20) {
+          book.wheelAccum = 0;
+          book.wheelGestureStart = now;
+          book.wheelLockedUntil = now + 340;
+          goBookFlow(delta);
+        }
+      }
+
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+
+        // Unified e-book mode: vertical & horizontal wheel turns pages left/right across Cover <-> TOC <-> Reader
+        if (isBookFlowMode()) {
+          if (isBookInputBlocked(e.target)) return;
+          const normScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+          const dx = e.deltaX * normScale;
+          const dy = e.deltaY * normScale;
+          const isHoriz = Math.abs(dx) > Math.abs(dy) * 1.15;
+          const dominant = isHoriz ? dx : dy;
+          if (Math.abs(dominant) < 2) return;
+          const delta = dominant > 0 ? 1 : -1;
+
+          // If Cover or TOC overflows vertically on smaller/tablet viewports, scroll to edge first before turning
+          if (!isHoriz && (state.view === "cover" || state.view === "toc")) {
+            const docEl = document.documentElement;
+            const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+            if (maxScroll > 14) {
+              if (delta > 0 && window.scrollY < maxScroll - 6) return;
+              if (delta < 0 && window.scrollY > 6) return;
+            }
+          }
+
+          e.preventDefault();
+          handleBookWheelTurn(delta, Math.abs(dominant));
+          return;
+        }
 
         // Normalize mouse-line / page wheel units into pixel-equivalent deltaY
         const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
