@@ -897,8 +897,8 @@ function build() {
       </div>`;
   }
 
-  // Render Book-style Single-Column TOC
-  const tocPartsHtml = PARTS.map((part) => {
+  // Render Book-style TOC (split Left/Right pages for analog 2-page spread)
+  const renderTocPartBlock = (part) => {
     const items = part.chapters
       .map((f) => {
         const ch = chapters.find((c) => c.fileName === f);
@@ -923,7 +923,9 @@ function build() {
         <h2 class="toc-part-title">${escapeHtml(part.title)}</h2>
         <ol class="toc-part-list">${items}</ol>
       </section>`;
-  }).join("\n");
+  };
+  const tocLeftHtml = PARTS.slice(0, 2).map(renderTocPartBlock).join("\n");
+  const tocRightHtml = PARTS.slice(2).map(renderTocPartBlock).join("\n");
 
   // Render Sidebar TOC
   const sidebarPartsHtml = PARTS.map((part) => {
@@ -3006,7 +3008,11 @@ function build() {
           const mark = container.querySelector('mark[data-hl-id="' + item.id + '"]');
           const target = mark || (item.pid ? container.querySelector('[data-pid="' + item.pid + '"]') : null);
           if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (!isCover && typeof jumpToBookElement === "function" && typeof isBookReaderActive === "function" && isBookReaderActive()) {
+              jumpToBookElement(target, false);
+            } else {
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
             target.classList.remove("hl-flash");
             void target.offsetWidth;
             target.classList.add("hl-flash");
@@ -3780,6 +3786,16 @@ function build() {
       --hl-review-bg: rgba(59, 130, 246, 0.20);
       --hl-review-hover: rgba(59, 130, 246, 0.34);
       --hl-review-border: #2563EB;
+      /* Unified Analog Book Desk & Spread Paper Tokens */
+      --desk-bg: #E5E7E3;
+      --paper-bg: #FAF9F5;
+      --paper-edge: #EAE7DF;
+      --paper-border: rgba(19, 49, 40, 0.14);
+      --paper-rule: rgba(19, 49, 40, 0.12);
+      --paper-accent: #133128;
+      --paper-brass: #B58E4C;
+      --paper-shadow: 0 28px 64px -20px rgba(18, 26, 22, 0.28), 0 6px 18px -6px rgba(18, 26, 22, 0.12);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(18, 26, 22, 0.04) 24%, rgba(18, 26, 22, 0.11) 48%, rgba(255, 255, 255, 0.35) 51%, rgba(18, 26, 22, 0.05) 74%, transparent 100%);
     }
 
     html[data-theme="sepia"] {
@@ -3808,6 +3824,15 @@ function build() {
       --hl-review-bg: rgba(37, 99, 235, 0.16);
       --hl-review-hover: rgba(37, 99, 235, 0.28);
       --hl-review-border: #2563EB;
+      --desk-bg: #E5DCC9;
+      --paper-bg: #F6EFE0;
+      --paper-edge: #E9DEC6;
+      --paper-border: rgba(99, 35, 18, 0.16);
+      --paper-rule: rgba(99, 35, 18, 0.13);
+      --paper-accent: #632312;
+      --paper-brass: #9E422C;
+      --paper-shadow: 0 28px 64px -20px rgba(58, 43, 28, 0.28), 0 6px 18px -6px rgba(58, 43, 28, 0.14);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(58, 43, 28, 0.05) 24%, rgba(58, 43, 28, 0.12) 48%, rgba(255, 250, 240, 0.28) 51%, rgba(58, 43, 28, 0.06) 74%, transparent 100%);
     }
 
     html[data-theme="dark"] {
@@ -3837,6 +3862,15 @@ function build() {
       --hl-review-bg: rgba(96, 165, 250, 0.22);
       --hl-review-hover: rgba(96, 165, 250, 0.36);
       --hl-review-border: #60A5FA;
+      --desk-bg: #0E1015;
+      --paper-bg: #171A21;
+      --paper-edge: #111319;
+      --paper-border: rgba(246, 244, 238, 0.11);
+      --paper-rule: rgba(246, 244, 238, 0.10);
+      --paper-accent: #B0C7F1;
+      --paper-brass: #7EA6E0;
+      --paper-shadow: 0 34px 72px -18px rgba(0, 0, 0, 0.72), 0 8px 22px -6px rgba(0, 0, 0, 0.45);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.20) 26%, rgba(0, 0, 0, 0.48) 49%, rgba(255, 255, 255, 0.05) 52%, rgba(0, 0, 0, 0.18) 76%, transparent 100%);
     }
 
     html[data-font="serif"] {
@@ -3865,6 +3899,7 @@ function build() {
       scroll-behavior: smooth;
       background: var(--bg);
       color: var(--ink);
+      overflow-x: clip;
     }
 
     body {
@@ -3876,6 +3911,7 @@ function build() {
       text-rendering: optimizeLegibility;
       transition: background-color 160ms ease-out, color 160ms ease-out;
       min-height: 100vh;
+      overflow-x: clip;
     }
 
     @media (pointer: coarse) {
@@ -4826,55 +4862,290 @@ function build() {
     }
 
     /* =========================================================================
-       VIEW 2: TABLE OF CONTENTS (ANALOG BOOK SINGLE-COLUMN LIST)
+       SHARED ANALOG 2-PAGE SPREAD DESK & BOOK FRAME (TOC + READER)
        ========================================================================= */
-    .toc-view {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 48px 24px 80px;
+    html[data-layout="book"] .cover-view .book-turn-cue-wrap {
+      display: none;
+    }
+    html[data-layout="book"] .cover-view {
+      justify-content: center;
+      padding-bottom: 36px;
+    }
+
+    .book-desk-stage {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .book-edge-btn {
+      width: 44px;
+      height: 76px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink-muted);
+      background: rgba(128, 128, 128, 0.07);
+      border: 1px solid var(--paper-border);
+      transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, opacity 150ms ease-out;
+    }
+    .book-edge-btn:hover:not(:disabled) {
+      background: var(--paper-bg);
+      color: var(--primary);
+      border-color: var(--paper-brass);
+      box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.16);
+    }
+    .book-edge-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .book-edge-btn:disabled {
+      opacity: 0.24;
+      cursor: default;
+    }
+    .book-edge-chevron {
+      font-size: 24px;
+      line-height: 1;
+      font-weight: 300;
+    }
+    .book-edge-hint {
+      font-size: 10px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0.85;
+    }
+
+    .book-spread-frame {
+      position: relative;
+      width: min(1140px, calc(100vw - 132px));
+      height: min(716px, calc(100dvh - var(--topbar-h) - 66px));
+      min-height: 460px;
+      background: var(--paper-bg);
+      border: 1px solid var(--paper-border);
+      border-radius: 3px;
+      box-shadow:
+        var(--paper-shadow),
+        -4px 0 0 -1px var(--paper-edge),
+        -5px 0 0 -1px var(--paper-border),
+        4px 0 0 -1px var(--paper-edge),
+        5px 0 0 -1px var(--paper-border);
       display: flex;
       flex-direction: column;
-      gap: 32px;
+      overflow: hidden;
+    }
+
+    /* Cool obsidian inner surfaces inside Dark book spread & TOC */
+    html[data-theme="dark"] .toc-view,
+    html[data-theme="dark"] .reader-shell.is-book-mode:not(.is-full-mode) {
+      --bg-low: #1D212B;
+      --bg-card: #232834;
+      --bg-container: #2A303E;
+      --border: rgba(246, 244, 238, 0.13);
+      --border-soft: rgba(246, 244, 238, 0.08);
+    }
+
+    /* Keep floating pills clear of the open book paper */
+    body.is-book-view .fab-stack-left,
+    body.is-book-view .fab-stack {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    body.is-book-view .patch-fab,
+    body.is-book-view .notes-fab,
+    body.is-book-view .review-fab {
+      padding: 6px 11px;
+      font-size: 11.5px;
+    }
+
+    .book-gutter {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      transform: translateX(-50%);
+      background: var(--gutter-shadow);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .book-running-head {
+      height: 40px;
+      flex-shrink: 0;
+      padding: 14px 44px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 72px;
+      align-items: center;
+      font-family: "SUIT", var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: var(--ink-muted);
+      opacity: 0.78;
+      position: relative;
+      z-index: 12;
+      user-select: none;
+    }
+    .book-head-left {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-head-right {
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-running-foot {
+      height: 44px;
+      flex-shrink: 0;
+      padding: 0 44px 10px;
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr) 80px;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      position: relative;
+      z-index: 12;
+      user-select: none;
+    }
+    .book-page-num-l { text-align: left; font-variant-numeric: tabular-nums; }
+    .book-page-num-r { text-align: right; font-variant-numeric: tabular-nums; }
+    .book-foot-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .book-scrubber-wrap {
+      flex: 0 1 220px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .book-scrubber-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--paper-rule);
+      overflow: hidden;
+      position: relative;
+    }
+    .book-scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--paper-brass);
+      border-radius: 999px;
+      transition: width 180ms ease-out;
+    }
+    .book-page-status {
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .book-mobile-nav-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--paper-border);
+      background: var(--bg-low);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .book-mobile-nav-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* =========================================================================
+       VIEW 2: TABLE OF CONTENTS (ANALOG 2-PAGE SPREAD ON DESK)
+       ========================================================================= */
+    .toc-view {
+      position: relative;
+      background: var(--desk-bg);
+      min-height: calc(100dvh - var(--topbar-h) - 3px);
+      padding: 20px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .toc-spread-frame {
+      height: auto;
+      min-height: min(670px, calc(100dvh - var(--topbar-h) - 48px));
+    }
+    .toc-spread-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 72px;
+      padding: 18px 44px 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .toc-page-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
     .toc-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 18px;
+      gap: 12px;
+      border-bottom: 1.5px solid var(--paper-accent);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
     }
     .toc-h1 {
       margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(28px, 3.2vw, 34px);
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 25px;
       font-weight: 600;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.02em;
       color: var(--primary);
     }
     .toc-book-list {
       display: flex;
       flex-direction: column;
-      gap: 34px;
+      gap: 18px;
     }
     .toc-part-block {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
     }
     .toc-part-block + .toc-part-block {
-      padding-top: 26px;
-      border-top: 1px solid var(--border-soft);
+      padding-top: 16px;
+      border-top: 1px solid var(--paper-rule);
     }
     .toc-part-title {
-      margin: 0 0 6px;
-      padding: 0 8px;
-      font-family: var(--font-display);
-      font-size: 16.5px;
-      font-weight: 700;
+      margin: 0 0 4px;
+      padding: 0 6px;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 14.5px;
+      font-weight: 600;
       letter-spacing: -0.015em;
-      color: var(--primary);
+      color: var(--paper-accent);
     }
     .toc-part-list {
       list-style: none;
@@ -4882,7 +5153,7 @@ function build() {
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .toc-item-btn {
       width: 100%;
@@ -4890,9 +5161,9 @@ function build() {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 10px;
-      border-radius: 6px;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
       border: 1px solid transparent;
       transition: background-color 140ms ease-out, border-color 140ms ease-out;
     }
@@ -4901,40 +5172,50 @@ function build() {
       border-color: var(--border-soft);
     }
     .toc-item-btn.is-current {
-      background: var(--bg-card);
-      border-color: var(--accent);
+      background: var(--bg-low);
+      border-color: var(--paper-brass);
     }
     .toc-item-left {
       display: flex;
       align-items: baseline;
-      gap: 14px;
+      gap: 10px;
       min-width: 0;
     }
     .toc-badge {
-      width: 56px;
+      width: 50px;
       flex-shrink: 0;
+      font-size: 11px;
       color: var(--accent-ink);
     }
     .toc-item-title {
-      font-size: 15.5px;
+      font-size: 14px;
       font-weight: 500;
-      line-height: 1.5;
+      line-height: 1.45;
       color: var(--ink);
       word-break: keep-all;
     }
     .toc-leader {
       flex: 1;
-      min-width: 18px;
+      min-width: 14px;
       border-bottom: 1px dotted var(--border);
       transform: translateY(-3px);
-      opacity: 0.7;
+      opacity: 0.65;
     }
     .toc-item-meta {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--ink-muted);
       flex-shrink: 0;
+    }
+    .toc-mobile-foot {
+      display: none;
+      width: 100%;
+      padding: 14px 20px 18px;
+      border-top: 1px solid var(--paper-rule);
+      justify-content: space-between;
+      gap: 10px;
     }
     .read-dot, .side-read-dot {
       width: 6px;
@@ -4948,7 +5229,7 @@ function build() {
     }
 
     /* =========================================================================
-       VIEW 3: READER LAYOUT (COLLAPSIBLE SIDEBAR + SERIF READING COLUMN)
+       VIEW 3: READER LAYOUT (BOOK 2-PAGE SPREAD DEFAULT + SCROLL MODE TOGGLE)
        ========================================================================= */
     .reader-shell {
       max-width: 1360px;
@@ -4956,6 +5237,269 @@ function build() {
       display: flex;
       align-items: flex-start;
       min-height: calc(100vh - var(--topbar-h) - 3px);
+    }
+
+    /* Scroll / Full-book mode collapses book-spread wrappers cleanly */
+    .reader-shell:not(.is-book-mode) .book-desk-stage,
+    .reader-shell:not(.is-book-mode) .book-spread-frame,
+    .reader-shell:not(.is-book-mode) .book-viewport-wrap,
+    .reader-shell:not(.is-book-mode) .book-viewport,
+    .reader-shell.is-full-mode .book-desk-stage,
+    .reader-shell.is-full-mode .book-spread-frame,
+    .reader-shell.is-full-mode .book-viewport-wrap,
+    .reader-shell.is-full-mode .book-viewport {
+      display: contents;
+    }
+    .reader-shell:not(.is-book-mode) .book-edge-btn,
+    .reader-shell:not(.is-book-mode) .book-gutter,
+    .reader-shell:not(.is-book-mode) .book-running-head,
+    .reader-shell:not(.is-book-mode) .book-running-foot,
+    .reader-shell.is-full-mode .book-edge-btn,
+    .reader-shell.is-full-mode .book-gutter,
+    .reader-shell.is-full-mode .book-running-head,
+    .reader-shell.is-full-mode .book-running-foot {
+      display: none !important;
+    }
+
+    /* Book 2-Page Spread Mode (Default Reader Experience) */
+    .reader-shell.is-book-mode:not(.is-full-mode) {
+      max-width: none;
+      width: 100%;
+      height: calc(100vh - var(--topbar-h) - 3px);
+      height: calc(100dvh - var(--topbar-h) - 3px);
+      min-height: 0;
+      overflow: hidden;
+      background: var(--desk-bg);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 70;
+      box-shadow: var(--shadow-ambient);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode):not(.drawer-open) .sidebar {
+      display: none;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode).drawer-open .sidebar {
+      display: flex;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+      width: 100%;
+      height: 100%;
+      padding: 16px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .page-turn-cue,
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-sec-nav,
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-footer-nav {
+      display: none !important;
+    }
+
+    .book-viewport-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      padding: 12px 44px 8px;
+      display: flex;
+    }
+    .book-viewport {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Multi-column paged article inside book spread */
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article {
+      display: block;
+      width: var(--vp-w, 100%);
+      height: var(--vp-h, 100%);
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      column-width: var(--col-w, 460px);
+      column-count: auto;
+      column-gap: var(--col-g, 72px);
+      column-fill: auto;
+      transform: translate3d(calc(var(--spread-idx, 0) * var(--spread-step, 0) * -1px), 0, 0);
+      transition: transform 280ms cubic-bezier(0.22, 0.85, 0.36, 1);
+      will-change: transform;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article.is-no-anim {
+      transition: none !important;
+    }
+
+    /* Book-proportion typography refinements in 2-page spread mode */
+    html[data-size="sm"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 14px; line-height: 1.76; }
+    html[data-size="md"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 15.3px; line-height: 1.80; }
+    html[data-size="lg"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 17px; line-height: 1.82; }
+    html[data-size="xl"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 19px; line-height: 1.84; }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider {
+      height: calc(var(--vp-h, 580px) - 2px);
+      margin: 0;
+      padding: 36px 24px 32px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      break-inside: avoid;
+      break-after: column;
+      -webkit-column-break-after: always;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-svg {
+      opacity: 0.48;
+      width: 220px;
+      height: 220px;
+      right: -14px;
+      top: 12px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-title {
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: clamp(22px, 2.2vw, 27px);
+      font-weight: 600;
+      line-height: 1.32;
+      word-break: keep-all;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-lead {
+      font-family: var(--font-prose);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-header {
+      padding: 4px 0 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--paper-rule);
+      gap: 7px;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h1 {
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: clamp(20px, 1.9vw, 24px);
+      font-weight: 600;
+      line-height: 1.36;
+      letter-spacing: -0.025em;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-meta {
+      font-size: 11px;
+    }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .prose-p {
+      margin: 0 0 0.92em;
+      orphans: 2;
+      widows: 2;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose > :last-child {
+      margin-bottom: 0;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .prose-bridge {
+      margin: 1.1em 0;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h2 {
+      margin: 1.45em 0 0.6em;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 1.13em;
+      font-weight: 600;
+      line-height: 1.42;
+      break-after: avoid;
+      -webkit-column-break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .faq-q {
+      margin: 1.2em 0 0.55em;
+      padding: 10px 12px;
+      font-size: 0.92em;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-quote {
+      margin: 1em 0;
+      padding: 12px 16px;
+      font-size: 0.96em;
+      line-height: 1.72;
+      break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-stage {
+      margin: 2px 0 0;
+      padding: 18px 20px;
+      border-radius: 6px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-body {
+      font-size: 0.95em;
+      line-height: 1.82;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-p {
+      margin: 0 0 0.85em;
+      orphans: 2;
+      widows: 2;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-cut {
+      margin: 18px 0 16px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-figure,
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-diagram,
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-compare {
+      margin: 12px 0 14px;
+      padding: 10px 11px;
+      border-radius: 8px;
+      break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .figure-frame img {
+      max-height: calc(var(--vp-h, 560px) * 0.44);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-frame img {
+      max-height: calc(var(--vp-h, 560px) * 0.28);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-stage {
+      padding: 6px;
+      overflow: hidden;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-stage svg {
+      max-height: calc(var(--vp-h, 560px) * 0.44);
+      width: 100%;
+      height: auto;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-head,
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-head {
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-title,
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-title {
+      font-size: 13px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .figure-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.52;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-footnotes {
+      margin-top: 20px;
+      padding-top: 14px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .fn-section-head {
+      padding: 9px 12px;
+      break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .fn-item {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      break-inside: avoid;
     }
 
     .sidebar {
@@ -5778,7 +6322,85 @@ function build() {
       max-width: 720px;
     }
 
+    /* Responsive Book Spread: Single Page on < 960px */
+    @media (max-width: 959px) {
+      .book-gutter { display: none; }
+      .book-edge-btn { display: none; }
+      .book-spread-frame {
+        width: min(700px, calc(100vw - 24px));
+        height: calc(100dvh - var(--topbar-h) - 24px);
+        min-height: 440px;
+        box-shadow: var(--paper-shadow);
+      }
+      .book-running-head {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 12px 24px 0;
+        height: 34px;
+      }
+      .book-head-left { display: none; }
+      .book-head-right { text-align: left; }
+      .book-viewport-wrap {
+        padding: 10px 24px 8px;
+      }
+      .book-running-foot {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 0 18px 10px;
+        height: 46px;
+        gap: 10px;
+      }
+      .book-page-num-l,
+      .book-page-num-r { display: none; }
+      .book-mobile-nav-btn { display: inline-flex; }
+      .book-scrubber-wrap { flex: 1 1 auto; }
+
+      .toc-view {
+        padding: 16px 12px 28px;
+        justify-content: flex-start;
+      }
+      .toc-spread-frame {
+        height: auto;
+        min-height: auto;
+      }
+      .toc-spread-body {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        padding: 16px 20px 18px;
+      }
+      .toc-spread-frame .book-running-foot { display: none; }
+      .toc-mobile-foot { display: flex; }
+      .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+        padding: 10px 12px 12px;
+      }
+      body.is-book-reader .fab-stack-left { display: none; }
+      body.is-book-reader .fab-stack {
+        bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+        right: 12px;
+      }
+    }
+
     @media (max-width: 720px) {
+      .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+        padding: 0;
+      }
+      .reader-shell.is-book-mode:not(.is-full-mode) .book-spread-frame {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        min-height: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .book-running-head { padding: 10px 18px 0; height: 30px; }
+      .book-viewport-wrap { padding: 8px 18px 6px; }
+      .book-running-foot { padding: 0 14px 8px; height: 44px; }
+      .topbar-inner { padding: 0 8px; gap: 4px; }
+      .topbar-left, .topbar-nav, .topbar-controls { gap: 3px; }
+      .icon-btn { width: 32px; height: 32px; }
+      .nav-tab { padding: 4px 6px; font-size: 11.5px; }
+      .ctrl-mini { padding: 4px 7px; font-size: 11px; }
+      .pill-btn { padding: 4px 5px; font-size: 10.5px; }
       .cover-view { padding: 14px 12px 44px; gap: 18px; }
       .book-spread {
         grid-template-columns: minmax(0, 1fr);
@@ -5803,10 +6425,7 @@ function build() {
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
       .brand-context, .brand-sep, .hide-xs { display: none; }
-      .topbar-inner { padding: 0 10px; gap: 6px; }
       .brand-title { font-size: 13px; max-width: 112px; }
-      .nav-tab { padding: 5px 7px; font-size: 12px; }
-      .pill-btn { padding: 4px 6px; font-size: 11px; }
       .reader-main { padding: 28px 18px 72px; }
       .coldopen-stage { padding: 20px 18px 22px; }
       .coldopen-cut { margin: 26px 0 24px; }
@@ -5816,7 +6435,7 @@ function build() {
     }
 
     @media (max-width: 560px) {
-      .brand-title { display: none; }
+      .brand-btn { display: none; }
     }
 
     /* Print / Save-as-PDF Stylesheet (All 17 Chapters Sequentially) */
@@ -5826,9 +6445,27 @@ function build() {
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
       .book-turn-footer, .book-turn-cue-wrap, .toc-turn-footer, .page-turn-cue,
+      .book-edge-btn, .book-gutter, .book-running-head, .book-running-foot, .toc-mobile-foot,
       .book-paths-section, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
       .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .fab-stack-left, .patch-fab, .patch-backdrop, .patch-drawer, .notes-fab, .review-fab, .side-feedback-tip,
       .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
+      .book-desk-stage, .book-spread-frame, .book-viewport-wrap, .book-viewport, .toc-spread-body {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .reader-shell.is-book-mode .chapter-article {
+        column-width: auto !important;
+        column-count: 1 !important;
+        transform: none !important;
+        width: 100% !important;
+        height: auto !important;
+      }
       .hl-mark, .hl-review-mark {
         background: transparent !important;
         border-bottom: none !important;
@@ -5901,6 +6538,7 @@ function build() {
       </nav>
 
       <div class="topbar-controls">
+        <button type="button" id="layout-toggle-btn" class="ctrl-mini" title="보기 방식 전환 (2쪽 펼침 / 세로 스크롤)">2쪽</button>
         <button type="button" id="font-toggle-btn" class="ctrl-mini hide-xs" title="본문 글꼴 전환 (고딕/명조)">고딕</button>
         <div class="pill-group hide-xs" role="group" aria-label="글자 크기">
           <button type="button" id="size-dec-btn" class="pill-btn" title="글자 작게">A-</button>
@@ -6027,51 +6665,61 @@ function build() {
     </div>
   </section>
 
-  <!-- VIEW 2: TABLE OF CONTENTS -->
+  <!-- VIEW 2: TABLE OF CONTENTS (ANALOG 2-PAGE SPREAD) -->
   <section id="view-toc" class="toc-view" hidden>
-    <button type="button" class="page-turn-cue page-turn-cue-top" data-page-turn-cue="toc-prev" data-pt-dir="prev" aria-live="polite">
-      <span class="page-turn-cue-row">
-        <span class="page-turn-cue-target" data-pt-target>← 이전 · 표지</span>
-        <span class="page-turn-cue-status" data-pt-status>위로 더 올리면 이전</span>
-      </span>
-      <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
-    </button>
-    <div class="toc-head">
-      <h1 class="toc-h1">차례</h1>
-      <div class="mono-label muted-text">
-        4부 16편 · 부록 1편 · 약 ${hours}시간 ${mins}분
+    <div class="book-desk-stage">
+      <button type="button" class="book-edge-btn" data-open-view="cover" aria-label="표지로 돌아가기" title="표지">
+        <span class="book-edge-chevron" aria-hidden="true">‹</span>
+        <span class="book-edge-hint">표지</span>
+      </button>
+
+      <div class="book-spread-frame toc-spread-frame" role="region" aria-label="차례 펼침면">
+        <div class="book-gutter" aria-hidden="true"></div>
+        <div class="book-running-head" aria-hidden="true">
+          <span class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
+          <span class="book-head-right">차례 · 4부 16편 · 부록 1편</span>
+        </div>
+
+        <div class="toc-spread-body">
+          <div class="toc-page-col">
+            <div class="toc-head">
+              <h1 class="toc-h1">차례</h1>
+              <span class="mono-label muted-text">약 ${hours}시간 ${mins}분</span>
+            </div>
+            <div class="toc-book-list">
+              ${tocLeftHtml}
+            </div>
+          </div>
+          <div class="toc-page-col">
+            <div class="toc-book-list">
+              ${tocRightHtml}
+            </div>
+          </div>
+        </div>
+
+        <div class="book-running-foot" aria-hidden="true">
+          <span class="book-page-num-l">ii</span>
+          <div class="book-foot-center">
+            <span class="book-page-status">${totalChars.toLocaleString("ko-KR")}자 · 17편</span>
+          </div>
+          <span class="book-page-num-r">iii</span>
+        </div>
+
+        <div class="toc-mobile-foot">
+          <button type="button" class="book-mobile-nav-btn" data-open-view="cover">← 표지</button>
+          <button type="button" class="book-mobile-nav-btn" data-open-chapter="00-prologue">프롤로그 →</button>
+        </div>
       </div>
-    </div>
-    <div class="toc-book-list">
-      ${tocPartsHtml}
-    </div>
-    <div class="toc-turn-footer">
-      <nav class="chapter-footer-nav" aria-label="차례 하단 페이지 이동">
-        <div class="nav-slot nav-prev">
-          <button type="button" class="nav-card-btn" data-open-view="cover">
-            <span class="mono-label muted-text">← 표지로 돌아가기</span>
-            <span class="nav-card-title">게임 기획자, 보드게임을 출시하다</span>
-          </button>
-        </div>
-        <div class="nav-slot nav-next">
-          <button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="00-prologue">
-            <span class="mono-label">다음 페이지 →</span>
-            <span class="nav-card-title">${escapeHtml(chapters[0].fullTitle)}</span>
-          </button>
-        </div>
-      </nav>
-      <button type="button" class="page-turn-cue" data-page-turn-cue="toc" data-pt-dir="next" aria-live="polite">
-        <span class="page-turn-cue-row">
-          <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
-          <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
-        </span>
-        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+
+      <button type="button" class="book-edge-btn" data-open-chapter="00-prologue" aria-label="프롤로그 읽기" title="프롤로그">
+        <span class="book-edge-chevron" aria-hidden="true">›</span>
+        <span class="book-edge-hint">프롤로그</span>
       </button>
     </div>
   </section>
 
   <!-- VIEW 3: CHAPTER READER / FULL BOOK -->
-  <div id="view-reader" class="reader-shell" hidden>
+  <div id="view-reader" class="reader-shell is-book-mode" hidden>
     <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
 
     <aside id="sidebar" class="sidebar" aria-label="책 전체 목차 및 검색">
@@ -6096,7 +6744,48 @@ function build() {
         </span>
         <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
       </button>
-      ${chaptersHtml}
+
+      <div class="book-desk-stage">
+        <button type="button" id="book-prev-btn" class="book-edge-btn" aria-label="이전 쪽" title="이전 쪽 (←)">
+          <span class="book-edge-chevron" aria-hidden="true">‹</span>
+          <span class="book-edge-hint" id="book-prev-hint">이전</span>
+        </button>
+
+        <div id="book-spread-frame" class="book-spread-frame reader-spread-frame">
+          <div class="book-gutter" aria-hidden="true"></div>
+          <div class="book-running-head" aria-hidden="true">
+            <span id="book-head-left" class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
+            <span id="book-head-right" class="book-head-right">프롤로그</span>
+          </div>
+
+          <div class="book-viewport-wrap">
+            <div id="book-viewport" class="book-viewport">
+              ${chaptersHtml}
+            </div>
+          </div>
+
+          <div class="book-running-foot">
+            <button type="button" id="book-mobile-prev" class="book-mobile-nav-btn" aria-label="이전 쪽">‹ 이전</button>
+            <span id="book-page-left" class="book-page-num-l" aria-hidden="true">1</span>
+            <div class="book-foot-center">
+              <div id="book-scrubber" class="book-scrubber-wrap" role="slider" tabindex="0" aria-label="이 편 페이지 이동" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+                <div class="book-scrubber-track">
+                  <div id="book-scrubber-fill" class="book-scrubber-fill"></div>
+                </div>
+              </div>
+              <span id="book-page-status" class="book-page-status">1–2 / 2쪽</span>
+            </div>
+            <span id="book-page-right" class="book-page-num-r" aria-hidden="true">2</span>
+            <button type="button" id="book-mobile-next" class="book-mobile-nav-btn" aria-label="다음 쪽">다음 ›</button>
+          </div>
+        </div>
+
+        <button type="button" id="book-next-btn" class="book-edge-btn" aria-label="다음 쪽" title="다음 쪽 (→)">
+          <span class="book-edge-chevron" aria-hidden="true">›</span>
+          <span class="book-edge-hint" id="book-next-hint">다음</span>
+        </button>
+      </div>
+
       <button type="button" class="page-turn-cue" data-page-turn-cue="reader" data-pt-dir="next" aria-live="polite" hidden>
         <span class="page-turn-cue-row">
           <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
@@ -6140,10 +6829,26 @@ function build() {
 
       const state = {
         view: "cover", // cover | toc | reader | full
+        layout: "book", // book | scroll
         slug: "00-prologue",
         readSet: new Set(),
         activeFnBtn: null,
         popoverScrollY: 0,
+      };
+
+      const book = {
+        spreadIdx: 0,
+        totalCols: 1,
+        totalSpreads: 1,
+        pagesPerSpread: 2,
+        colW: 460,
+        colGap: 72,
+        colPitch: 532,
+        spreadStep: 1064,
+        lastWheelTurnAt: 0,
+        touchStartX: null,
+        touchStartY: null,
+        resizeTimer: null,
       };
 
       function safeReplaceHash(hash) {
@@ -6208,6 +6913,30 @@ function build() {
       const searchResults = $("#search-results");
       const drawerBackdrop = $("#drawer-backdrop");
       const resumeBtn = $("#resume-btn");
+      const layoutToggleBtn = $("#layout-toggle-btn");
+      const bookSpreadFrame = $("#book-spread-frame");
+      const bookViewport = $("#book-viewport");
+      const bookHeadLeft = $("#book-head-left");
+      const bookHeadRight = $("#book-head-right");
+      const bookPageLeft = $("#book-page-left");
+      const bookPageRight = $("#book-page-right");
+      const bookPageStatus = $("#book-page-status");
+      const bookScrubber = $("#book-scrubber");
+      const bookScrubberFill = $("#book-scrubber-fill");
+      const bookPrevBtn = $("#book-prev-btn");
+      const bookNextBtn = $("#book-next-btn");
+      const bookPrevHint = $("#book-prev-hint");
+      const bookNextHint = $("#book-next-hint");
+      const bookMobilePrev = $("#book-mobile-prev");
+      const bookMobileNext = $("#book-mobile-next");
+
+      function isBookReaderActive() {
+        return (
+          state.view === "reader" &&
+          state.layout === "book" &&
+          !readerMain.classList.contains("full-book-mode")
+        );
+      }
 
       // Load saved prefs
       function loadPrefs() {
@@ -6215,12 +6944,14 @@ function build() {
           const theme = localStorage.getItem(STORAGE_PREFIX + "theme") || "light";
           const font = localStorage.getItem(STORAGE_PREFIX + "font") || "sans";
           const size = localStorage.getItem(STORAGE_PREFIX + "size") || "md";
+          const layout = localStorage.getItem(STORAGE_PREFIX + "layout") || "book";
           const lastSlug = localStorage.getItem(STORAGE_PREFIX + "lastSlug");
           const savedRead = JSON.parse(localStorage.getItem(STORAGE_PREFIX + "read") || "[]");
           savedRead.forEach((s) => state.readSet.add(s));
           applyTheme(theme, false);
           applyFont(font, false);
           applySize(size, false);
+          applyLayout(layout, false);
           if (lastSlug && CHAPTERS.some((c) => c.slug === lastSlug)) {
             state.slug = lastSlug;
             const ch = CHAPTERS.find((c) => c.slug === lastSlug);
@@ -6245,14 +6976,267 @@ function build() {
       }
 
       function applyFont(mode, persist = true) {
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         document.documentElement.setAttribute("data-font", mode);
         $("#font-toggle-btn").textContent = mode === "serif" ? "명조" : "고딕";
         if (persist) savePref("font", mode);
+        if (isBookReaderActive()) {
+          requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        }
       }
 
       function applySize(sz, persist = true) {
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         document.documentElement.setAttribute("data-size", sz);
         if (persist) savePref("size", sz);
+        if (isBookReaderActive()) {
+          requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        }
+      }
+
+      function clearBookArticleVars() {
+        $$(".chapter-article").forEach((art) => {
+          art.style.removeProperty("--vp-w");
+          art.style.removeProperty("--vp-h");
+          art.style.removeProperty("--col-w");
+          art.style.removeProperty("--col-g");
+          art.style.removeProperty("--spread-step");
+          art.style.removeProperty("--spread-idx");
+          art.classList.remove("is-no-anim");
+        });
+      }
+
+      function syncLayoutButtonLabel() {
+        if (!layoutToggleBtn) return;
+        if (state.layout === "book") {
+          layoutToggleBtn.textContent = window.innerWidth >= 960 ? "2쪽" : "1쪽";
+          layoutToggleBtn.setAttribute("title", "현재 책 펼침 모드 · 누르면 세로 스크롤로 전환");
+        } else {
+          layoutToggleBtn.textContent = "스크롤";
+          layoutToggleBtn.setAttribute("title", "현재 세로 스크롤 모드 · 누르면 책 펼침으로 전환");
+        }
+      }
+
+      function syncBodyBookClasses() {
+        const isBookReader = isBookReaderActive();
+        const isBookView =
+          isBookReader ||
+          (state.layout === "book" && (state.view === "cover" || state.view === "toc"));
+        document.body.classList.toggle("is-book-view", isBookView);
+        document.body.classList.toggle("is-book-reader", isBookReader);
+      }
+
+      function applyLayout(mode, persist = true) {
+        state.layout = mode === "scroll" ? "scroll" : "book";
+        document.documentElement.setAttribute("data-layout", state.layout);
+        viewReader.classList.toggle("is-book-mode", state.layout === "book");
+        syncLayoutButtonLabel();
+        syncBodyBookClasses();
+        if (persist) savePref("layout", state.layout);
+        closeMobileDrawer();
+        closePopover();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
+
+        if (state.layout === "scroll") {
+          clearBookArticleVars();
+          updateProgress();
+        } else if (state.view === "reader" && !readerMain.classList.contains("full-book-mode")) {
+          scrollTopInstant();
+          requestAnimationFrame(() => recalcBookLayout({ instant: true }));
+        }
+      }
+
+      function getActiveChapterArticle() {
+        return document.getElementById("ch-" + state.slug);
+      }
+
+      function syncBookChrome() {
+        if (!isBookReaderActive()) return;
+        const ch = CHAPTERS.find((c) => c.slug === state.slug);
+        if (!ch) return;
+
+        if (bookHeadLeft) bookHeadLeft.textContent = "게임 기획자, 보드게임을 출시하다";
+        if (bookHeadRight) bookHeadRight.textContent = ch.fullTitle;
+
+        const pLeft = book.spreadIdx * book.pagesPerSpread + 1;
+        const pRight = Math.min(book.totalCols, pLeft + book.pagesPerSpread - 1);
+
+        if (bookPageLeft) bookPageLeft.textContent = String(pLeft);
+        if (bookPageRight) {
+          bookPageRight.textContent =
+            book.pagesPerSpread === 2 && pLeft < book.totalCols ? String(pRight) : "";
+        }
+        if (bookPageStatus) {
+          bookPageStatus.textContent =
+            book.pagesPerSpread === 2 && pRight > pLeft
+              ? pLeft + "–" + pRight + " / " + book.totalCols + "쪽"
+              : pLeft + " / " + book.totalCols + "쪽";
+        }
+
+        const pct =
+          book.totalSpreads <= 1
+            ? 100
+            : Math.round((book.spreadIdx / (book.totalSpreads - 1)) * 100);
+        if (bookScrubberFill) bookScrubberFill.style.width = pct + "%";
+        if (bookScrubber) {
+          bookScrubber.setAttribute("aria-valuemax", String(book.totalSpreads));
+          bookScrubber.setAttribute("aria-valuenow", String(book.spreadIdx + 1));
+        }
+
+        const prevLabel =
+          book.spreadIdx > 0 ? "이전" : ch.index > 0 ? "이전 편" : "차례";
+        const nextLabel =
+          book.spreadIdx < book.totalSpreads - 1
+            ? "다음"
+            : ch.index < CHAPTERS.length - 1
+            ? "다음 편"
+            : "표지";
+
+        if (bookPrevHint) bookPrevHint.textContent = prevLabel;
+        if (bookNextHint) bookNextHint.textContent = nextLabel;
+        if (bookMobilePrev) bookMobilePrev.textContent = "‹ " + prevLabel;
+        if (bookMobileNext) bookMobileNext.textContent = nextLabel + " ›";
+      }
+
+      function setBookSpreadIndex(idx, instant = false) {
+        const art = getActiveChapterArticle();
+        if (!art) return;
+        const clamped = Math.max(0, Math.min(book.totalSpreads - 1, idx));
+        book.spreadIdx = clamped;
+        if (instant) art.classList.add("is-no-anim");
+        art.style.setProperty("--spread-idx", String(clamped));
+        if (instant) {
+          void art.offsetWidth;
+          art.classList.remove("is-no-anim");
+        }
+        syncBookChrome();
+        updateProgress();
+      }
+
+      function jumpToBookElement(el, instant = false) {
+        if (!isBookReaderActive() || !el) return;
+        const art = getActiveChapterArticle();
+        if (!art || !art.contains(el)) return;
+        const artRect = art.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const relX = elRect.left - artRect.left;
+        const colIdx = Math.max(0, Math.floor((relX + 4) / book.colPitch));
+        const targetSpread = Math.floor(colIdx / book.pagesPerSpread);
+        setBookSpreadIndex(targetSpread, instant);
+      }
+
+      function recalcBookLayout(opts = {}) {
+        if (!isBookReaderActive() || !bookViewport) return;
+        const art = getActiveChapterArticle();
+        if (!art || art.hidden) return;
+
+        const vpW = Math.floor(bookViewport.clientWidth);
+        const vpH = Math.floor(bookViewport.clientHeight);
+        if (vpW < 100 || vpH < 100) return;
+
+        const pagesPerSpread = window.innerWidth >= 960 ? 2 : 1;
+        let colW;
+        let colGap;
+        if (pagesPerSpread === 2) {
+          const targetGap = vpW >= 920 ? 80 : 64;
+          colW = Math.floor((vpW - targetGap) / 2);
+          colGap = vpW - colW * 2;
+        } else {
+          colW = vpW;
+          colGap = 32;
+        }
+        const colPitch = colW + colGap;
+        const spreadStep = colPitch * pagesPerSpread;
+
+        book.pagesPerSpread = pagesPerSpread;
+        book.colW = colW;
+        book.colGap = colGap;
+        book.colPitch = colPitch;
+        book.spreadStep = spreadStep;
+
+        art.classList.add("is-no-anim");
+        art.style.setProperty("--vp-w", vpW + "px");
+        art.style.setProperty("--vp-h", vpH + "px");
+        art.style.setProperty("--col-w", colW + "px");
+        art.style.setProperty("--col-g", colGap + "px");
+        art.style.setProperty("--spread-step", String(spreadStep));
+        art.style.setProperty("--spread-idx", "0");
+        void art.offsetWidth;
+
+        const rawCols = Math.max(1, Math.round((art.scrollWidth + colGap) / colPitch));
+        // Trim accidental empty trailing column from collapsed trailing margins
+        let contentCols = rawCols;
+        try {
+          const artLeft = art.getBoundingClientRect().left;
+          let maxRight = 0;
+          const blocks = art.querySelectorAll(".part-divider, .chapter-header, .chapter-prose > *, .chapter-footnotes");
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            if (b.hidden) continue;
+            const rects = b.getClientRects();
+            for (let j = 0; j < rects.length; j++) {
+              const r = rects[j];
+              if (r.width > 0.5 && r.height > 0.5) {
+                const relR = r.right - artLeft;
+                if (relR > maxRight) maxRight = relR;
+              }
+            }
+          }
+          if (maxRight > 4) {
+            const measuredCols = Math.max(1, Math.ceil((maxRight - 2) / colPitch));
+            if (measuredCols < rawCols) contentCols = measuredCols;
+          }
+        } catch (_) {}
+
+        book.totalCols = Math.max(1, contentCols);
+        book.totalSpreads = Math.max(1, Math.ceil(book.totalCols / pagesPerSpread));
+
+        let nextSpread = book.spreadIdx;
+        if (opts.anchorEl && art.contains(opts.anchorEl)) {
+          const artLeft = art.getBoundingClientRect().left;
+          const elLeft = opts.anchorEl.getBoundingClientRect().left;
+          const colIdx = Math.max(0, Math.floor((elLeft - artLeft + 4) / colPitch));
+          nextSpread = Math.floor(colIdx / pagesPerSpread);
+        } else if (opts.atEnd) {
+          nextSpread = book.totalSpreads - 1;
+        } else if (typeof opts.ratio === "number") {
+          nextSpread = Math.round(opts.ratio * (book.totalSpreads - 1));
+        } else if (typeof opts.spreadIdx === "number") {
+          nextSpread = opts.spreadIdx;
+        }
+
+        setBookSpreadIndex(nextSpread, opts.instant !== false);
+      }
+
+      function goBookSpread(delta) {
+        if (!isBookReaderActive()) return;
+        closePopover();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
+
+        const nextIdx = book.spreadIdx + delta;
+        if (nextIdx >= 0 && nextIdx < book.totalSpreads) {
+          setBookSpreadIndex(nextIdx, false);
+          return;
+        }
+
+        const ch = CHAPTERS.find((c) => c.slug === state.slug);
+        if (!ch) return;
+
+        if (delta > 0) {
+          if (ch.index < CHAPTERS.length - 1) {
+            openChapter(CHAPTERS[ch.index + 1].slug, null, false, false);
+          } else {
+            openView("cover");
+          }
+        } else if (delta < 0) {
+          if (ch.index > 0) {
+            openChapter(CHAPTERS[ch.index - 1].slug, null, false, true);
+          } else {
+            openView("toc");
+          }
+        }
       }
 
       function refreshReadDots() {
@@ -6285,6 +7269,15 @@ function build() {
       function updateProgress() {
         if (state.view === "cover" || state.view === "toc") {
           const pct = Math.round((state.readSet.size / CHAPTERS.length) * 100);
+          progressFill.style.width = pct + "%";
+          progressTrack.setAttribute("aria-valuenow", String(pct));
+          return;
+        }
+        if (isBookReaderActive()) {
+          const pct =
+            book.totalSpreads <= 1
+              ? 100
+              : Math.round((book.spreadIdx / (book.totalSpreads - 1)) * 100);
           progressFill.style.width = pct + "%";
           progressTrack.setAttribute("aria-valuenow", String(pct));
           return;
@@ -6406,7 +7399,9 @@ function build() {
         viewReader.hidden = viewName !== "reader" && viewName !== "full";
 
         if (viewName === "full") {
+          viewReader.classList.add("is-full-mode");
           readerMain.classList.add("full-book-mode");
+          clearBookArticleVars();
           $$(".chapter-article").forEach((a) => (a.hidden = false));
           topbarContext.textContent = "전체 펼쳐 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
           document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
@@ -6415,6 +7410,7 @@ function build() {
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else if (viewName === "reader") {
+          viewReader.classList.remove("is-full-mode");
           readerMain.classList.remove("full-book-mode");
           openChapter(state.slug, null, skipHash);
           return;
@@ -6434,10 +7430,11 @@ function build() {
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
         resetPageTurnState(280);
+        syncBodyBookClasses();
         updateProgress();
       }
 
-      function openChapter(slug, secId = null, skipHash = false) {
+      function openChapter(slug, secId = null, skipHash = false, startAtEnd = false) {
         const ch = CHAPTERS.find((c) => c.slug === slug);
         if (!ch) return;
         closePopover();
@@ -6462,6 +7459,7 @@ function build() {
         viewCover.hidden = true;
         viewToc.hidden = true;
         viewReader.hidden = false;
+        viewReader.classList.remove("is-full-mode");
         readerMain.classList.remove("full-book-mode");
 
         $$(".chapter-article").forEach((art) => {
@@ -6483,13 +7481,32 @@ function build() {
         if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
 
-        if (secId) {
+        if (isBookReaderActive()) {
+          scrollTopInstant();
+          const anchorEl = secId ? document.getElementById(secId) : null;
+          recalcBookLayout({
+            spreadIdx: 0,
+            atEnd: Boolean(startAtEnd && !anchorEl),
+            anchorEl,
+            instant: true,
+          });
+          // Re-measure one frame later in case webfonts or images settled
+          requestAnimationFrame(() => {
+            recalcBookLayout({
+              spreadIdx: startAtEnd && !anchorEl ? undefined : book.spreadIdx,
+              atEnd: Boolean(startAtEnd && !anchorEl),
+              anchorEl,
+              instant: true,
+            });
+          });
+        } else if (secId) {
           const target = document.getElementById(secId);
           if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
           scrollTopInstant();
         }
         resetPageTurnState(280);
+        syncBodyBookClasses();
         updateProgress();
       }
 
@@ -6618,14 +7635,20 @@ function build() {
         const scrollSec = e.target.closest("[data-scroll-sec]");
         if (scrollSec) {
           const target = document.getElementById(scrollSec.dataset.scrollSec);
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (target) {
+            if (isBookReaderActive()) jumpToBookElement(target, false);
+            else target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
           return;
         }
 
         const backRef = e.target.closest("[data-back-ref]");
         if (backRef) {
           const target = document.getElementById(backRef.dataset.backRef);
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (target) {
+            if (isBookReaderActive()) jumpToBookElement(target, false);
+            else target.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
           return;
         }
 
@@ -6643,7 +7666,7 @@ function build() {
         if (state.view !== "reader" && state.view !== "full") {
           openChapter(state.slug);
         }
-        if (window.innerWidth <= 1024) {
+        if (isBookReaderActive() || window.innerWidth <= 1024) {
           const open = viewReader.classList.toggle("drawer-open");
           drawerBackdrop.hidden = !open;
         } else {
@@ -6652,6 +7675,88 @@ function build() {
       });
 
       drawerBackdrop.addEventListener("click", closeMobileDrawer);
+
+      if (layoutToggleBtn) {
+        layoutToggleBtn.addEventListener("click", () => {
+          applyLayout(state.layout === "book" ? "scroll" : "book", true);
+        });
+      }
+
+      if (bookPrevBtn) bookPrevBtn.addEventListener("click", () => goBookSpread(-1));
+      if (bookNextBtn) bookNextBtn.addEventListener("click", () => goBookSpread(1));
+      if (bookMobilePrev) bookMobilePrev.addEventListener("click", () => goBookSpread(-1));
+      if (bookMobileNext) bookMobileNext.addEventListener("click", () => goBookSpread(1));
+
+      if (bookScrubber) {
+        bookScrubber.addEventListener("click", (e) => {
+          if (!isBookReaderActive() || book.totalSpreads <= 1) return;
+          const rect = bookScrubber.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          const idx = Math.round(ratio * (book.totalSpreads - 1));
+          setBookSpreadIndex(idx, false);
+        });
+      }
+
+      // Repaginate automatically on resize, font load, image load, and endnotes toggle
+      window.addEventListener("resize", () => {
+        syncLayoutButtonLabel();
+        if (!isBookReaderActive()) return;
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+        if (book.resizeTimer) clearTimeout(book.resizeTimer);
+        book.resizeTimer = setTimeout(() => {
+          book.resizeTimer = null;
+          recalcBookLayout({ ratio, instant: true });
+        }, 90);
+      });
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (isBookReaderActive()) {
+            const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+            recalcBookLayout({ ratio, instant: true });
+          }
+        });
+      }
+
+      if (bookViewport) {
+        bookViewport.addEventListener("load", (e) => {
+          if (e.target && e.target.tagName === "IMG" && isBookReaderActive()) {
+            const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+            recalcBookLayout({ ratio, instant: true });
+          }
+        }, true);
+
+        bookViewport.addEventListener("toggle", (e) => {
+          if (e.target && e.target.classList && e.target.classList.contains("chapter-footnotes") && isBookReaderActive()) {
+            recalcBookLayout({ spreadIdx: book.spreadIdx, instant: true });
+          }
+        }, true);
+      }
+
+      if (bookSpreadFrame) {
+        bookSpreadFrame.addEventListener("touchstart", (e) => {
+          if (!isBookReaderActive() || !e.touches || e.touches.length !== 1) return;
+          if (isPageTurnBlocked(e.target)) {
+            book.touchStartX = null;
+            book.touchStartY = null;
+            return;
+          }
+          book.touchStartX = e.touches[0].clientX;
+          book.touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        bookSpreadFrame.addEventListener("touchend", (e) => {
+          if (!isBookReaderActive() || book.touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - book.touchStartX;
+          const dy = e.changedTouches[0].clientY - book.touchStartY;
+          book.touchStartX = null;
+          book.touchStartY = null;
+          if (isPageTurnBlocked(e.target)) return;
+          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            goBookSpread(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
 
       $("#font-toggle-btn").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-font");
@@ -6767,13 +7872,55 @@ function build() {
         if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
         if (e.key === "/" && (state.view === "reader" || state.view === "full")) {
           e.preventDefault();
-          viewReader.classList.remove("sidebar-collapsed");
+          if (isBookReaderActive() || window.innerWidth <= 1024) {
+            viewReader.classList.add("drawer-open");
+            drawerBackdrop.hidden = false;
+          } else {
+            viewReader.classList.remove("sidebar-collapsed");
+          }
           searchInput.focus();
           return;
         }
         if (!e.metaKey && !e.ctrlKey && !e.altKey) {
           const isNeutralSpace =
             e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role"));
+
+          if (isBookReaderActive()) {
+            if (!isPageTurnBlocked(document.activeElement)) {
+              if (!e.shiftKey && (e.key === "ArrowRight" || e.key === "PageDown" || isNeutralSpace)) {
+                e.preventDefault();
+                goBookSpread(1);
+                return;
+              }
+              if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.shiftKey && isNeutralSpace)) {
+                e.preventDefault();
+                goBookSpread(-1);
+                return;
+              }
+            }
+            return;
+          }
+
+          if (state.layout === "book" && !isPageTurnBlocked(document.activeElement)) {
+            if (state.view === "cover" && e.key === "ArrowRight") {
+              e.preventDefault();
+              openView("toc");
+              return;
+            }
+            if (state.view === "toc") {
+              if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                openView("cover");
+                return;
+              }
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                openChapter("00-prologue");
+                return;
+              }
+            }
+          }
+
           if (!e.shiftKey) {
             const isDownKey = e.key === "ArrowDown" || e.key === "PageDown" || isNeutralSpace;
             if (isDownKey && handleEdgeKey("next")) {
@@ -7137,6 +8284,22 @@ function build() {
       window.addEventListener("wheel", (e) => {
         if (e.ctrlKey || e.metaKey) return;
 
+        // In 2-page book spread mode, wheel turns spreads cleanly with debounce
+        if (isBookReaderActive()) {
+          if (isPageTurnBlocked(e.target)) return;
+          const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (Math.abs(dominant) < 6) return;
+          e.preventDefault();
+          const nowTs = Date.now();
+          if (nowTs - book.lastWheelTurnAt < 340) return;
+          book.lastWheelTurnAt = nowTs;
+          goBookSpread(dominant > 0 ? 1 : -1);
+          return;
+        }
+
+        // Disable vertical scroll auto-turn on cover/toc when in book mode
+        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
+
         // Normalize mouse-line / page wheel units into pixel-equivalent deltaY
         const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
         if (Math.abs(rawDy) < 1) return;
@@ -7193,9 +8356,11 @@ function build() {
             }
           }, 900);
         }
-      }, { passive: true });
+      }, { passive: false });
 
       window.addEventListener("touchstart", (e) => {
+        if (isBookReaderActive()) return;
+        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
         if (!e.touches || e.touches.length !== 1) return;
         if (isPageTurnBlocked(e.target)) {
           pt.touchStartY = null;

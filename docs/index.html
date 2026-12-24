@@ -59,6 +59,16 @@
       --hl-review-bg: rgba(59, 130, 246, 0.20);
       --hl-review-hover: rgba(59, 130, 246, 0.34);
       --hl-review-border: #2563EB;
+      /* Unified Analog Book Desk & Spread Paper Tokens */
+      --desk-bg: #E5E7E3;
+      --paper-bg: #FAF9F5;
+      --paper-edge: #EAE7DF;
+      --paper-border: rgba(19, 49, 40, 0.14);
+      --paper-rule: rgba(19, 49, 40, 0.12);
+      --paper-accent: #133128;
+      --paper-brass: #B58E4C;
+      --paper-shadow: 0 28px 64px -20px rgba(18, 26, 22, 0.28), 0 6px 18px -6px rgba(18, 26, 22, 0.12);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(18, 26, 22, 0.04) 24%, rgba(18, 26, 22, 0.11) 48%, rgba(255, 255, 255, 0.35) 51%, rgba(18, 26, 22, 0.05) 74%, transparent 100%);
     }
 
     html[data-theme="sepia"] {
@@ -87,6 +97,15 @@
       --hl-review-bg: rgba(37, 99, 235, 0.16);
       --hl-review-hover: rgba(37, 99, 235, 0.28);
       --hl-review-border: #2563EB;
+      --desk-bg: #E5DCC9;
+      --paper-bg: #F6EFE0;
+      --paper-edge: #E9DEC6;
+      --paper-border: rgba(99, 35, 18, 0.16);
+      --paper-rule: rgba(99, 35, 18, 0.13);
+      --paper-accent: #632312;
+      --paper-brass: #9E422C;
+      --paper-shadow: 0 28px 64px -20px rgba(58, 43, 28, 0.28), 0 6px 18px -6px rgba(58, 43, 28, 0.14);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(58, 43, 28, 0.05) 24%, rgba(58, 43, 28, 0.12) 48%, rgba(255, 250, 240, 0.28) 51%, rgba(58, 43, 28, 0.06) 74%, transparent 100%);
     }
 
     html[data-theme="dark"] {
@@ -116,6 +135,15 @@
       --hl-review-bg: rgba(96, 165, 250, 0.22);
       --hl-review-hover: rgba(96, 165, 250, 0.36);
       --hl-review-border: #60A5FA;
+      --desk-bg: #0E1015;
+      --paper-bg: #171A21;
+      --paper-edge: #111319;
+      --paper-border: rgba(246, 244, 238, 0.11);
+      --paper-rule: rgba(246, 244, 238, 0.10);
+      --paper-accent: #B0C7F1;
+      --paper-brass: #7EA6E0;
+      --paper-shadow: 0 34px 72px -18px rgba(0, 0, 0, 0.72), 0 8px 22px -6px rgba(0, 0, 0, 0.45);
+      --gutter-shadow: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.20) 26%, rgba(0, 0, 0, 0.48) 49%, rgba(255, 255, 255, 0.05) 52%, rgba(0, 0, 0, 0.18) 76%, transparent 100%);
     }
 
     html[data-font="serif"] {
@@ -144,6 +172,7 @@
       scroll-behavior: smooth;
       background: var(--bg);
       color: var(--ink);
+      overflow-x: clip;
     }
 
     body {
@@ -155,6 +184,7 @@
       text-rendering: optimizeLegibility;
       transition: background-color 160ms ease-out, color 160ms ease-out;
       min-height: 100vh;
+      overflow-x: clip;
     }
 
     @media (pointer: coarse) {
@@ -1105,55 +1135,290 @@
     }
 
     /* =========================================================================
-       VIEW 2: TABLE OF CONTENTS (ANALOG BOOK SINGLE-COLUMN LIST)
+       SHARED ANALOG 2-PAGE SPREAD DESK & BOOK FRAME (TOC + READER)
        ========================================================================= */
-    .toc-view {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 48px 24px 80px;
+    html[data-layout="book"] .cover-view .book-turn-cue-wrap {
+      display: none;
+    }
+    html[data-layout="book"] .cover-view {
+      justify-content: center;
+      padding-bottom: 36px;
+    }
+
+    .book-desk-stage {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .book-edge-btn {
+      width: 44px;
+      height: 76px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink-muted);
+      background: rgba(128, 128, 128, 0.07);
+      border: 1px solid var(--paper-border);
+      transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, opacity 150ms ease-out;
+    }
+    .book-edge-btn:hover:not(:disabled) {
+      background: var(--paper-bg);
+      color: var(--primary);
+      border-color: var(--paper-brass);
+      box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.16);
+    }
+    .book-edge-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .book-edge-btn:disabled {
+      opacity: 0.24;
+      cursor: default;
+    }
+    .book-edge-chevron {
+      font-size: 24px;
+      line-height: 1;
+      font-weight: 300;
+    }
+    .book-edge-hint {
+      font-size: 10px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0.85;
+    }
+
+    .book-spread-frame {
+      position: relative;
+      width: min(1140px, calc(100vw - 132px));
+      height: min(716px, calc(100dvh - var(--topbar-h) - 66px));
+      min-height: 460px;
+      background: var(--paper-bg);
+      border: 1px solid var(--paper-border);
+      border-radius: 3px;
+      box-shadow:
+        var(--paper-shadow),
+        -4px 0 0 -1px var(--paper-edge),
+        -5px 0 0 -1px var(--paper-border),
+        4px 0 0 -1px var(--paper-edge),
+        5px 0 0 -1px var(--paper-border);
       display: flex;
       flex-direction: column;
-      gap: 32px;
+      overflow: hidden;
+    }
+
+    /* Cool obsidian inner surfaces inside Dark book spread & TOC */
+    html[data-theme="dark"] .toc-view,
+    html[data-theme="dark"] .reader-shell.is-book-mode:not(.is-full-mode) {
+      --bg-low: #1D212B;
+      --bg-card: #232834;
+      --bg-container: #2A303E;
+      --border: rgba(246, 244, 238, 0.13);
+      --border-soft: rgba(246, 244, 238, 0.08);
+    }
+
+    /* Keep floating pills clear of the open book paper */
+    body.is-book-view .fab-stack-left,
+    body.is-book-view .fab-stack {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    body.is-book-view .patch-fab,
+    body.is-book-view .notes-fab,
+    body.is-book-view .review-fab {
+      padding: 6px 11px;
+      font-size: 11.5px;
+    }
+
+    .book-gutter {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      transform: translateX(-50%);
+      background: var(--gutter-shadow);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .book-running-head {
+      height: 40px;
+      flex-shrink: 0;
+      padding: 14px 44px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 72px;
+      align-items: center;
+      font-family: "SUIT", var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: var(--ink-muted);
+      opacity: 0.78;
+      position: relative;
+      z-index: 12;
+      user-select: none;
+    }
+    .book-head-left {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-head-right {
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-running-foot {
+      height: 44px;
+      flex-shrink: 0;
+      padding: 0 44px 10px;
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr) 80px;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      position: relative;
+      z-index: 12;
+      user-select: none;
+    }
+    .book-page-num-l { text-align: left; font-variant-numeric: tabular-nums; }
+    .book-page-num-r { text-align: right; font-variant-numeric: tabular-nums; }
+    .book-foot-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .book-scrubber-wrap {
+      flex: 0 1 220px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .book-scrubber-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--paper-rule);
+      overflow: hidden;
+      position: relative;
+    }
+    .book-scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--paper-brass);
+      border-radius: 999px;
+      transition: width 180ms ease-out;
+    }
+    .book-page-status {
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .book-mobile-nav-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--paper-border);
+      background: var(--bg-low);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .book-mobile-nav-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* =========================================================================
+       VIEW 2: TABLE OF CONTENTS (ANALOG 2-PAGE SPREAD ON DESK)
+       ========================================================================= */
+    .toc-view {
+      position: relative;
+      background: var(--desk-bg);
+      min-height: calc(100dvh - var(--topbar-h) - 3px);
+      padding: 20px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .toc-spread-frame {
+      height: auto;
+      min-height: min(670px, calc(100dvh - var(--topbar-h) - 48px));
+    }
+    .toc-spread-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 72px;
+      padding: 18px 44px 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .toc-page-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
     .toc-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 18px;
+      gap: 12px;
+      border-bottom: 1.5px solid var(--paper-accent);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
     }
     .toc-h1 {
       margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(28px, 3.2vw, 34px);
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 25px;
       font-weight: 600;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.02em;
       color: var(--primary);
     }
     .toc-book-list {
       display: flex;
       flex-direction: column;
-      gap: 34px;
+      gap: 18px;
     }
     .toc-part-block {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
     }
     .toc-part-block + .toc-part-block {
-      padding-top: 26px;
-      border-top: 1px solid var(--border-soft);
+      padding-top: 16px;
+      border-top: 1px solid var(--paper-rule);
     }
     .toc-part-title {
-      margin: 0 0 6px;
-      padding: 0 8px;
-      font-family: var(--font-display);
-      font-size: 16.5px;
-      font-weight: 700;
+      margin: 0 0 4px;
+      padding: 0 6px;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 14.5px;
+      font-weight: 600;
       letter-spacing: -0.015em;
-      color: var(--primary);
+      color: var(--paper-accent);
     }
     .toc-part-list {
       list-style: none;
@@ -1161,7 +1426,7 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
     .toc-item-btn {
       width: 100%;
@@ -1169,9 +1434,9 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 10px;
-      border-radius: 6px;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
       border: 1px solid transparent;
       transition: background-color 140ms ease-out, border-color 140ms ease-out;
     }
@@ -1180,40 +1445,50 @@
       border-color: var(--border-soft);
     }
     .toc-item-btn.is-current {
-      background: var(--bg-card);
-      border-color: var(--accent);
+      background: var(--bg-low);
+      border-color: var(--paper-brass);
     }
     .toc-item-left {
       display: flex;
       align-items: baseline;
-      gap: 14px;
+      gap: 10px;
       min-width: 0;
     }
     .toc-badge {
-      width: 56px;
+      width: 50px;
       flex-shrink: 0;
+      font-size: 11px;
       color: var(--accent-ink);
     }
     .toc-item-title {
-      font-size: 15.5px;
+      font-size: 14px;
       font-weight: 500;
-      line-height: 1.5;
+      line-height: 1.45;
       color: var(--ink);
       word-break: keep-all;
     }
     .toc-leader {
       flex: 1;
-      min-width: 18px;
+      min-width: 14px;
       border-bottom: 1px dotted var(--border);
       transform: translateY(-3px);
-      opacity: 0.7;
+      opacity: 0.65;
     }
     .toc-item-meta {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      font-size: 11px;
       color: var(--ink-muted);
       flex-shrink: 0;
+    }
+    .toc-mobile-foot {
+      display: none;
+      width: 100%;
+      padding: 14px 20px 18px;
+      border-top: 1px solid var(--paper-rule);
+      justify-content: space-between;
+      gap: 10px;
     }
     .read-dot, .side-read-dot {
       width: 6px;
@@ -1227,7 +1502,7 @@
     }
 
     /* =========================================================================
-       VIEW 3: READER LAYOUT (COLLAPSIBLE SIDEBAR + SERIF READING COLUMN)
+       VIEW 3: READER LAYOUT (BOOK 2-PAGE SPREAD DEFAULT + SCROLL MODE TOGGLE)
        ========================================================================= */
     .reader-shell {
       max-width: 1360px;
@@ -1235,6 +1510,269 @@
       display: flex;
       align-items: flex-start;
       min-height: calc(100vh - var(--topbar-h) - 3px);
+    }
+
+    /* Scroll / Full-book mode collapses book-spread wrappers cleanly */
+    .reader-shell:not(.is-book-mode) .book-desk-stage,
+    .reader-shell:not(.is-book-mode) .book-spread-frame,
+    .reader-shell:not(.is-book-mode) .book-viewport-wrap,
+    .reader-shell:not(.is-book-mode) .book-viewport,
+    .reader-shell.is-full-mode .book-desk-stage,
+    .reader-shell.is-full-mode .book-spread-frame,
+    .reader-shell.is-full-mode .book-viewport-wrap,
+    .reader-shell.is-full-mode .book-viewport {
+      display: contents;
+    }
+    .reader-shell:not(.is-book-mode) .book-edge-btn,
+    .reader-shell:not(.is-book-mode) .book-gutter,
+    .reader-shell:not(.is-book-mode) .book-running-head,
+    .reader-shell:not(.is-book-mode) .book-running-foot,
+    .reader-shell.is-full-mode .book-edge-btn,
+    .reader-shell.is-full-mode .book-gutter,
+    .reader-shell.is-full-mode .book-running-head,
+    .reader-shell.is-full-mode .book-running-foot {
+      display: none !important;
+    }
+
+    /* Book 2-Page Spread Mode (Default Reader Experience) */
+    .reader-shell.is-book-mode:not(.is-full-mode) {
+      max-width: none;
+      width: 100%;
+      height: calc(100vh - var(--topbar-h) - 3px);
+      height: calc(100dvh - var(--topbar-h) - 3px);
+      min-height: 0;
+      overflow: hidden;
+      background: var(--desk-bg);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 70;
+      box-shadow: var(--shadow-ambient);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode):not(.drawer-open) .sidebar {
+      display: none;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode).drawer-open .sidebar {
+      display: flex;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+      width: 100%;
+      height: 100%;
+      padding: 16px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .page-turn-cue,
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-sec-nav,
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-footer-nav {
+      display: none !important;
+    }
+
+    .book-viewport-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      padding: 12px 44px 8px;
+      display: flex;
+    }
+    .book-viewport {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Multi-column paged article inside book spread */
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article {
+      display: block;
+      width: var(--vp-w, 100%);
+      height: var(--vp-h, 100%);
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      column-width: var(--col-w, 460px);
+      column-count: auto;
+      column-gap: var(--col-g, 72px);
+      column-fill: auto;
+      transform: translate3d(calc(var(--spread-idx, 0) * var(--spread-step, 0) * -1px), 0, 0);
+      transition: transform 280ms cubic-bezier(0.22, 0.85, 0.36, 1);
+      will-change: transform;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-article.is-no-anim {
+      transition: none !important;
+    }
+
+    /* Book-proportion typography refinements in 2-page spread mode */
+    html[data-size="sm"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 14px; line-height: 1.76; }
+    html[data-size="md"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 15.3px; line-height: 1.80; }
+    html[data-size="lg"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 17px; line-height: 1.82; }
+    html[data-size="xl"] .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose { font-size: 19px; line-height: 1.84; }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider {
+      height: calc(var(--vp-h, 580px) - 2px);
+      margin: 0;
+      padding: 36px 24px 32px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      break-inside: avoid;
+      break-after: column;
+      -webkit-column-break-after: always;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-svg {
+      opacity: 0.48;
+      width: 220px;
+      height: 220px;
+      right: -14px;
+      top: 12px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-title {
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: clamp(22px, 2.2vw, 27px);
+      font-weight: 600;
+      line-height: 1.32;
+      word-break: keep-all;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-lead {
+      font-family: var(--font-prose);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-header {
+      padding: 4px 0 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--paper-rule);
+      gap: 7px;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h1 {
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: clamp(20px, 1.9vw, 24px);
+      font-weight: 600;
+      line-height: 1.36;
+      letter-spacing: -0.025em;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-meta {
+      font-size: 11px;
+    }
+
+    .reader-shell.is-book-mode:not(.is-full-mode) .prose-p {
+      margin: 0 0 0.92em;
+      orphans: 2;
+      widows: 2;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-prose > :last-child {
+      margin-bottom: 0;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .prose-bridge {
+      margin: 1.1em 0;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h2 {
+      margin: 1.45em 0 0.6em;
+      font-family: "MaruBuri", "Hahmlet", serif;
+      font-size: 1.13em;
+      font-weight: 600;
+      line-height: 1.42;
+      break-after: avoid;
+      -webkit-column-break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .faq-q {
+      margin: 1.2em 0 0.55em;
+      padding: 10px 12px;
+      font-size: 0.92em;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-quote {
+      margin: 1em 0;
+      padding: 12px 16px;
+      font-size: 0.96em;
+      line-height: 1.72;
+      break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-stage {
+      margin: 2px 0 0;
+      padding: 18px 20px;
+      border-radius: 6px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-body {
+      font-size: 0.95em;
+      line-height: 1.82;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-p {
+      margin: 0 0 0.85em;
+      orphans: 2;
+      widows: 2;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .coldopen-cut {
+      margin: 18px 0 16px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-figure,
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-diagram,
+    .reader-shell.is-book-mode:not(.is-full-mode) .editorial-compare {
+      margin: 12px 0 14px;
+      padding: 10px 11px;
+      border-radius: 8px;
+      break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .figure-frame img {
+      max-height: calc(var(--vp-h, 560px) * 0.44);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-frame img {
+      max-height: calc(var(--vp-h, 560px) * 0.28);
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-stage {
+      padding: 6px;
+      overflow: hidden;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-stage svg {
+      max-height: calc(var(--vp-h, 560px) * 0.44);
+      width: 100%;
+      height: auto;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-head,
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-head {
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-title,
+    .reader-shell.is-book-mode:not(.is-full-mode) .compare-title {
+      font-size: 13px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .figure-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.52;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-footnotes {
+      margin-top: 20px;
+      padding-top: 14px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .fn-section-head {
+      padding: 9px 12px;
+      break-inside: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .fn-item {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      break-inside: avoid;
     }
 
     .sidebar {
@@ -2057,7 +2595,85 @@
       max-width: 720px;
     }
 
+    /* Responsive Book Spread: Single Page on < 960px */
+    @media (max-width: 959px) {
+      .book-gutter { display: none; }
+      .book-edge-btn { display: none; }
+      .book-spread-frame {
+        width: min(700px, calc(100vw - 24px));
+        height: calc(100dvh - var(--topbar-h) - 24px);
+        min-height: 440px;
+        box-shadow: var(--paper-shadow);
+      }
+      .book-running-head {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 12px 24px 0;
+        height: 34px;
+      }
+      .book-head-left { display: none; }
+      .book-head-right { text-align: left; }
+      .book-viewport-wrap {
+        padding: 10px 24px 8px;
+      }
+      .book-running-foot {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding: 0 18px 10px;
+        height: 46px;
+        gap: 10px;
+      }
+      .book-page-num-l,
+      .book-page-num-r { display: none; }
+      .book-mobile-nav-btn { display: inline-flex; }
+      .book-scrubber-wrap { flex: 1 1 auto; }
+
+      .toc-view {
+        padding: 16px 12px 28px;
+        justify-content: flex-start;
+      }
+      .toc-spread-frame {
+        height: auto;
+        min-height: auto;
+      }
+      .toc-spread-body {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+        padding: 16px 20px 18px;
+      }
+      .toc-spread-frame .book-running-foot { display: none; }
+      .toc-mobile-foot { display: flex; }
+      .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+        padding: 10px 12px 12px;
+      }
+      body.is-book-reader .fab-stack-left { display: none; }
+      body.is-book-reader .fab-stack {
+        bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+        right: 12px;
+      }
+    }
+
     @media (max-width: 720px) {
+      .reader-shell.is-book-mode:not(.is-full-mode) .reader-main {
+        padding: 0;
+      }
+      .reader-shell.is-book-mode:not(.is-full-mode) .book-spread-frame {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        min-height: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .book-running-head { padding: 10px 18px 0; height: 30px; }
+      .book-viewport-wrap { padding: 8px 18px 6px; }
+      .book-running-foot { padding: 0 14px 8px; height: 44px; }
+      .topbar-inner { padding: 0 8px; gap: 4px; }
+      .topbar-left, .topbar-nav, .topbar-controls { gap: 3px; }
+      .icon-btn { width: 32px; height: 32px; }
+      .nav-tab { padding: 4px 6px; font-size: 11.5px; }
+      .ctrl-mini { padding: 4px 7px; font-size: 11px; }
+      .pill-btn { padding: 4px 5px; font-size: 10.5px; }
       .cover-view { padding: 14px 12px 44px; gap: 18px; }
       .book-spread {
         grid-template-columns: minmax(0, 1fr);
@@ -2082,10 +2698,7 @@
       .compare-grid { grid-template-columns: 1fr; }
       .editorial-figure, .editorial-diagram, .editorial-compare { padding: 12px; margin: 22px 0 26px; }
       .brand-context, .brand-sep, .hide-xs { display: none; }
-      .topbar-inner { padding: 0 10px; gap: 6px; }
       .brand-title { font-size: 13px; max-width: 112px; }
-      .nav-tab { padding: 5px 7px; font-size: 12px; }
-      .pill-btn { padding: 4px 6px; font-size: 11px; }
       .reader-main { padding: 28px 18px 72px; }
       .coldopen-stage { padding: 20px 18px 22px; }
       .coldopen-cut { margin: 26px 0 24px; }
@@ -2095,7 +2708,7 @@
     }
 
     @media (max-width: 560px) {
-      .brand-title { display: none; }
+      .brand-btn { display: none; }
     }
 
     /* Print / Save-as-PDF Stylesheet (All 17 Chapters Sequentially) */
@@ -2105,9 +2718,27 @@
       .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
       .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
       .book-turn-footer, .book-turn-cue-wrap, .toc-turn-footer, .page-turn-cue,
+      .book-edge-btn, .book-gutter, .book-running-head, .book-running-foot, .toc-mobile-foot,
       .book-paths-section, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
       .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .fab-stack-left, .patch-fab, .patch-backdrop, .patch-drawer, .notes-fab, .review-fab, .side-feedback-tip,
       .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
+      .book-desk-stage, .book-spread-frame, .book-viewport-wrap, .book-viewport, .toc-spread-body {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .reader-shell.is-book-mode .chapter-article {
+        column-width: auto !important;
+        column-count: 1 !important;
+        transform: none !important;
+        width: 100% !important;
+        height: auto !important;
+      }
       .hl-mark, .hl-review-mark {
         background: transparent !important;
         border-bottom: none !important;
@@ -3228,6 +3859,7 @@
       </nav>
 
       <div class="topbar-controls">
+        <button type="button" id="layout-toggle-btn" class="ctrl-mini" title="보기 방식 전환 (2쪽 펼침 / 세로 스크롤)">2쪽</button>
         <button type="button" id="font-toggle-btn" class="ctrl-mini hide-xs" title="본문 글꼴 전환 (고딕/명조)">고딕</button>
         <div class="pill-group hide-xs" role="group" aria-label="글자 크기">
           <button type="button" id="size-dec-btn" class="pill-btn" title="글자 작게">A-</button>
@@ -3390,23 +4022,29 @@
     </div>
   </section>
 
-  <!-- VIEW 2: TABLE OF CONTENTS -->
+  <!-- VIEW 2: TABLE OF CONTENTS (ANALOG 2-PAGE SPREAD) -->
   <section id="view-toc" class="toc-view" hidden>
-    <button type="button" class="page-turn-cue page-turn-cue-top" data-page-turn-cue="toc-prev" data-pt-dir="prev" aria-live="polite">
-      <span class="page-turn-cue-row">
-        <span class="page-turn-cue-target" data-pt-target>← 이전 · 표지</span>
-        <span class="page-turn-cue-status" data-pt-status>위로 더 올리면 이전</span>
-      </span>
-      <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
-    </button>
-    <div class="toc-head">
-      <h1 class="toc-h1">차례</h1>
-      <div class="mono-label muted-text">
-        4부 16편 · 부록 1편 · 약 3시간 59분
-      </div>
-    </div>
-    <div class="toc-book-list">
-      
+    <div class="book-desk-stage">
+      <button type="button" class="book-edge-btn" data-open-view="cover" aria-label="표지로 돌아가기" title="표지">
+        <span class="book-edge-chevron" aria-hidden="true">‹</span>
+        <span class="book-edge-hint">표지</span>
+      </button>
+
+      <div class="book-spread-frame toc-spread-frame" role="region" aria-label="차례 펼침면">
+        <div class="book-gutter" aria-hidden="true"></div>
+        <div class="book-running-head" aria-hidden="true">
+          <span class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
+          <span class="book-head-right">차례 · 4부 16편 · 부록 1편</span>
+        </div>
+
+        <div class="toc-spread-body">
+          <div class="toc-page-col">
+            <div class="toc-head">
+              <h1 class="toc-h1">차례</h1>
+              <span class="mono-label muted-text">약 3시간 59분</span>
+            </div>
+            <div class="toc-book-list">
+              
       <section class="toc-part-block">
         <h2 class="toc-part-title">1부. 종이 위의 첫 프로토타입</h2>
         <ol class="toc-part-list">
@@ -3507,7 +4145,11 @@
             </button>
           </li></ol>
       </section>
-
+            </div>
+          </div>
+          <div class="toc-page-col">
+            <div class="toc-book-list">
+              
       <section class="toc-part-block">
         <h2 class="toc-part-title">3부. 공장 발주에서 파주슈필까지</h2>
         <ol class="toc-part-list">
@@ -3647,34 +4289,33 @@
             </button>
           </li></ol>
       </section>
-    </div>
-    <div class="toc-turn-footer">
-      <nav class="chapter-footer-nav" aria-label="차례 하단 페이지 이동">
-        <div class="nav-slot nav-prev">
-          <button type="button" class="nav-card-btn" data-open-view="cover">
-            <span class="mono-label muted-text">← 표지로 돌아가기</span>
-            <span class="nav-card-title">게임 기획자, 보드게임을 출시하다</span>
-          </button>
+            </div>
+          </div>
         </div>
-        <div class="nav-slot nav-next">
-          <button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="00-prologue">
-            <span class="mono-label">다음 페이지 →</span>
-            <span class="nav-card-title">프롤로그. 디지털 게임 기획자의 아날로그 프로토타입</span>
-          </button>
+
+        <div class="book-running-foot" aria-hidden="true">
+          <span class="book-page-num-l">ii</span>
+          <div class="book-foot-center">
+            <span class="book-page-status">119,243자 · 17편</span>
+          </div>
+          <span class="book-page-num-r">iii</span>
         </div>
-      </nav>
-      <button type="button" class="page-turn-cue" data-page-turn-cue="toc" data-pt-dir="next" aria-live="polite">
-        <span class="page-turn-cue-row">
-          <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
-          <span class="page-turn-cue-target" data-pt-target>다음 · 프롤로그 →</span>
-        </span>
-        <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
+
+        <div class="toc-mobile-foot">
+          <button type="button" class="book-mobile-nav-btn" data-open-view="cover">← 표지</button>
+          <button type="button" class="book-mobile-nav-btn" data-open-chapter="00-prologue">프롤로그 →</button>
+        </div>
+      </div>
+
+      <button type="button" class="book-edge-btn" data-open-chapter="00-prologue" aria-label="프롤로그 읽기" title="프롤로그">
+        <span class="book-edge-chevron" aria-hidden="true">›</span>
+        <span class="book-edge-hint">프롤로그</span>
       </button>
     </div>
   </section>
 
   <!-- VIEW 3: CHAPTER READER / FULL BOOK -->
-  <div id="view-reader" class="reader-shell" hidden>
+  <div id="view-reader" class="reader-shell is-book-mode" hidden>
     <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
 
     <aside id="sidebar" class="sidebar" aria-label="책 전체 목차 및 검색">
@@ -3854,7 +4495,23 @@
         </span>
         <span class="page-turn-bar" aria-hidden="true"><span class="page-turn-bar-fill" data-pt-fill></span></span>
       </button>
-      
+
+      <div class="book-desk-stage">
+        <button type="button" id="book-prev-btn" class="book-edge-btn" aria-label="이전 쪽" title="이전 쪽 (←)">
+          <span class="book-edge-chevron" aria-hidden="true">‹</span>
+          <span class="book-edge-hint" id="book-prev-hint">이전</span>
+        </button>
+
+        <div id="book-spread-frame" class="book-spread-frame reader-spread-frame">
+          <div class="book-gutter" aria-hidden="true"></div>
+          <div class="book-running-head" aria-hidden="true">
+            <span id="book-head-left" class="book-head-left">게임 기획자, 보드게임을 출시하다</span>
+            <span id="book-head-right" class="book-head-right">프롤로그</span>
+          </div>
+
+          <div class="book-viewport-wrap">
+            <div id="book-viewport" class="book-viewport">
+              
       <article class="chapter-article" id="ch-00-prologue" data-slug="00-prologue" data-index="0" hidden>
         
         <header class="chapter-header">
@@ -6523,6 +7180,31 @@
           </div>
         </nav>
       </article>
+            </div>
+          </div>
+
+          <div class="book-running-foot">
+            <button type="button" id="book-mobile-prev" class="book-mobile-nav-btn" aria-label="이전 쪽">‹ 이전</button>
+            <span id="book-page-left" class="book-page-num-l" aria-hidden="true">1</span>
+            <div class="book-foot-center">
+              <div id="book-scrubber" class="book-scrubber-wrap" role="slider" tabindex="0" aria-label="이 편 페이지 이동" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+                <div class="book-scrubber-track">
+                  <div id="book-scrubber-fill" class="book-scrubber-fill"></div>
+                </div>
+              </div>
+              <span id="book-page-status" class="book-page-status">1–2 / 2쪽</span>
+            </div>
+            <span id="book-page-right" class="book-page-num-r" aria-hidden="true">2</span>
+            <button type="button" id="book-mobile-next" class="book-mobile-nav-btn" aria-label="다음 쪽">다음 ›</button>
+          </div>
+        </div>
+
+        <button type="button" id="book-next-btn" class="book-edge-btn" aria-label="다음 쪽" title="다음 쪽 (→)">
+          <span class="book-edge-chevron" aria-hidden="true">›</span>
+          <span class="book-edge-hint" id="book-next-hint">다음</span>
+        </button>
+      </div>
+
       <button type="button" class="page-turn-cue" data-page-turn-cue="reader" data-pt-dir="next" aria-live="polite" hidden>
         <span class="page-turn-cue-row">
           <span class="page-turn-cue-status" data-pt-status>아래로 더 내리면 다음</span>
@@ -6551,8 +7233,8 @@
     </div>
   </div>
 
-  <div class="fab-stack-left"><button type="button" id="patch-fab" class="patch-fab" aria-haspopup="dialog" aria-controls="patch-drawer" aria-expanded="false" title="피드백 반영 패치노트 보기"><span class="patch-fab-dot" aria-hidden="true"></span><span>피드백 반영</span><span class="patch-fab-ver">v1.3.1</span></button></div>
-  <div id="patch-backdrop" class="patch-backdrop" hidden></div><aside id="patch-drawer" class="side-drawer side-drawer-left patch-drawer" role="dialog" aria-modal="true" aria-label="피드백 반영 패치노트" hidden><div class="side-drawer-head"><div><span class="mono-label accent-text">업데이트 기록</span><h3 class="side-drawer-title">피드백 반영 내역</h3></div><button type="button" id="patch-drawer-close" class="fn-popover-close" aria-label="패치노트 닫기">✕</button></div><div class="side-drawer-bar patch-drawer-bar"><span class="hl-privacy-note">베타 피드백 반영 기록입니다.</span><div class="patch-filter-row" role="tablist" aria-label="패치노트 버전 필터"><button type="button" class="patch-ver-chip is-active" data-patch-filter="all" role="tab" aria-selected="true">전체 (7)</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.3.1" role="tab" aria-selected="false">v1.3.1</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.3.0" role="tab" aria-selected="false">v1.3.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.2" role="tab" aria-selected="false">v1.2.2</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.1" role="tab" aria-selected="false">v1.2.1</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.0" role="tab" aria-selected="false">v1.2.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.1.0" role="tab" aria-selected="false">v1.1.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.0.0" role="tab" aria-selected="false">v1.0.0</button></div></div><div id="patch-drawer-list" class="side-drawer-list patch-drawer-list"><details class="patch-release" data-patch-ver="v1.3.1"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.3.1</span><span class="patch-latest-pill">LATEST</span><span class="mono-label muted-text">2026-12-24</span></div><div class="patch-release-title">아날로그 단행본 규격(신국판) 표지 전개도 개편</div><div class="patch-release-summary">웹 랜딩페이지형 표지 구성을 걷어 내고, 실제 신국판(152×225mm) 단행본 전개도(뒷표지 · 책등 · 앞표지 · 앞날개 + 연속 띠지)와 현대 명조(<code class="inline-code">MaruBuri</code>)·산세리프(<code class="inline-code">SUIT</code>) 조판으로 표지를 전면 재설계했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">신국판 단행본 전개도 표지 · 책날개 지은이 · 뒷표지 책 소개 개편</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">데스크톱에서는 <strong>뒷표지(책 소개 · 5개 언어 정식판 실물 5종) · 책등(세로쓰기 제목 · 하단 <code class="inline-code">공솔 지음</code>) · 앞표지(제목 · 정식 일러스트 공간 · 띠지) · 앞날개(산문형 지은이 소개)</strong> 4면 전개도로 펼쳐지고, 태블릿에서는 2쪽 펼침, 모바일에서는 세로 스택(<code class="inline-code">앞표지 → 책 소개 → 지은이</code>)으로 전환되도록 재조판했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">라이트·세피아 모드는 알라바스터 화이트 × 브리티시 레이싱 그린 × 브라스 골드, 다크 모드는 매트 옵시디언 × 로열 인디고 띠지 × 포슬린 앞날개 배색으로 테마별 대비를 정비하고, 전 면에 겹치던 중복 문구와 하단 중복 이동 카드를 걷어 냈습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.3.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.3.0</span><span class="mono-label muted-text">2026-12-24</span></div><div class="patch-release-title">3차 피드백 반영 — 표지 · 목차 · UI 과설명 다이어트, 아날로그 단행본형 1단 목차, 프롤로그 · 전권 정비</div><div class="patch-release-summary">AI 특유의 과한 밀도와 과설명을 걷어 내고, 아날로그 단행본 감각에 맞는 상식적인 1단 목차와 담백한 표지·본문 호흡으로 전면 정비했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 4</span><span class="patch-mini-stat is-improve">IMPROVE 3</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 7건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">표지·차례·UI 과설명 제거 및 아날로그 단행본형 1단 목차 개편</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 상단 메타 각인(<code class="inline-code">전자책 · 보드게임 제작기</code>), 하단 스크롤 큐(<code class="inline-code">책 소개 · 언어별 박스 · 지은이 ↓</code>), 구분선 라벨(<code class="inline-code">속표지 · 책 소개</code>), <code class="inline-code">언어별 박스 앞면</code> 키커, 책 소개의 과설명 헤드라인과 성과 중복 반복을 전면 삭제했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 부제를 일반 독자도 직관적으로 읽을 수 있는 <strong><code class="inline-code">A4 용지 한 장에서 5개 언어 출시까지, 〈도그파이트: 1917〉 제작기</code></strong>로 교체하고, 띠지에서 불필요한 <code class="inline-code">· 미팅 10분 계약</code>을 덜어 냈으며 지은이 소개를 <strong><code class="inline-code">KTDA 이사로도 활동하고 있으며,</code></strong>로 담백하게 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 하단의 웹앱형 <code class="inline-code">상황에 맞는 읽는 순서</code>(코스 01~04 카드·상단 안내 바)를 철거하고, 차례(<code class="inline-code">#view-toc</code>)의 2×2 대시보드 카드와 장황한 요약문을 제거해 아날로그 종이책 기준의 정갈한 <strong>1단 세로 목차 레이아웃</strong>으로 재조판했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">전 화면 상·하단 페이지 넘김 바와 패치노트·사이드바의 긴 조작 설명서를 짧은 안내로 경량화했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그·2장 피드백 반영 &amp; 전권 17편 과설명 제거·전환점 감정선 보강</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text"><code class="inline-code">들어가며</code> 콜드오픈을 본업 제작 리더십과 프로덕션 역량을 스스로 증명하려던 열망·버킷리스트의 결실 서사로 전면 교체하고, 1절 소제목(<code class="inline-code">종이 위에 나타내본 핵심 경험</code>)과 첫 문장을 저자 육성 그대로 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text"><code class="inline-code">‘니가와’</code> 표현을 출판물 격에 맞게 정갈한 수비 대치 표현 중심으로 다듬고 업계 은어만 가볍게 병기했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button><button type="button" class="patch-jump-chip" data-patch-jump="06-ch06" title="기록 06. 아트에 재능 없는 기획자의 디자인 바로가기">기록 06</button><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">각주·선행 장과 겹치던 중복 괄호 풀이와 모범생식 정리 꼬리를 전권에서 걷어 내고, 베타리더 총평을 반영해 주요 전환점 5곳(3장 첫 시연, 6장 협업 무산, 8장 공모전 수상, 9장 첫 실물 상자, 12장 해외 판본)의 감정선을 담백하게 보강했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.2"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.2</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">프롤로그 서두를 분리 레이아웃 ‘들어가며’ 콜드오픈으로 개편</div><div class="patch-release-summary">표지와 겹치던 프롤로그 도입부(‘일단 결과부터’)의 이력·성과 요약을 걷어 내고, 본문과 시각적으로 분리된 ‘들어가며’ 콜드오픈 4문장으로 재구성했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그 ‘들어가며’ 콜드오픈 개편 &amp; 미국판 세팅 컷 재배치</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지의 주요 기록·지은이 이력과 중복되던 <code class="inline-code">일단 결과부터</code> 절(회사 이력·뒷장 스포일러 요약)을 삭제하고, 15년 차 디지털 게임 기획자의 출발 동기와 5개 언어 출시까지의 궤적을 4문장으로 압축한 분리 레이아웃 <strong><code class="inline-code">들어가며</code></strong> 콜드오픈으로 교체했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">프롤로그에 있던 미국 정식판 실물 세팅 사진(출처: Arcane Wonders)을 실제 북미 출시를 다루는 12장 본문으로 옮겨 흐름을 맞췄습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.1"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.1</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">2차 베타 드래그 코멘트 반영 &amp; 코리아보드게임즈 공식 인터뷰 보강</div><div class="patch-release-summary">v1.2.0 공개 직후 들어온 베타리더 드래그 코멘트(프롤로그·1장 표현 및 강조)를 반영하고, 2025년 5월 코리아보드게임즈 공식 매거진 서면 작가 인터뷰 내용을 본문 곳곳에 녹여 보강했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 3</span><span class="patch-mini-stat is-fix">FIX 1</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 4건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그·1장 베타 피드백 반영 &amp; 공식 작가 인터뷰 보강</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">낯설거나 어색하게 들리던 <code class="inline-code">결과 영수증</code> 표현을 전량 걷어 내고 소제목과 도입 문장을 <strong>‘일단 결과부터’</strong>(글쓴이 소개와 결과 안내)로 담백하게 고쳤습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button></span><span class="patch-item-text">독자 의견을 반영해 프롤로그의 <strong>‘공개 선언 효과’</strong>와 1장의 핵심 축 문장(<strong>‘훗날 정식 제품이 될 때까지 이 다섯 키워드에서 벗어난 건 하나도 없었다.’</strong>)에 강조 표기를 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="11-ch11" title="기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 바로가기">기록 11</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button></span><span class="patch-item-text">2025년 5월 26일 코리아보드게임즈 공식 매거진 서면 작가 인터뷰 내용을 본문 5편에 보강했습니다(1장 파티·패밀리 게임과의 결 차이, 4장 경력 감각 기반 밸런싱·장고 방지·기동 답답함 의도, 10장 정식판 카톤 박스 첫 개봉과 내부 트레이·카드 소감, 11장 서면 인터뷰 회고와 페스타·파주슈필 온도차, 에필로그 2차 대전 확장 구상).</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">지은이 크래프톤 이력 표기 정렬</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 지은이 말머리 이력의 크래프톤 3행에 <code class="inline-code">AI Div.</code>를 추가해 앞선 두 프로젝트 행과 스타일을 맞췄습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.0</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">2차 베타 피드백 반영 — 전자책 표지 · 서두 개편, 5개 언어 박스, 양방향 자동 페이지 넘김</div><div class="patch-release-summary">‘이 책이 왜 필요한지 서두에 선명하게 보여 주되, 표지는 웹페이지가 아니라 전자책답게 정리하고, 딱딱한 용어를 일상어로 풀어 쓰며, 화면 상·하단에서 자연스럽게 페이지를 넘길 수 있게 하자’는 2차 베타 피드백을 반영했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-feature">FEATURE 2</span><span class="patch-mini-stat is-new">NEW 2</span><span class="patch-mini-stat is-improve">IMPROVE 4</span><span class="patch-mini-stat is-fix">FIX 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 10건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-feature">FEATURE</span><span class="patch-group-title">전 화면 상·하단 2단계 자동 페이지 넘김 &amp; 표지·차례 하단 이동 카드</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지·차례·본문 모든 화면의 하단에서 아래로, 상단에서 위로 추가 스크롤·휠·터치 당김·키보드 입력이 들어오면 다음·이전 페이지로 자동 이동합니다. 조작 실수로 확 넘어가지 않도록 <strong>화면 끝에서 먼저 한 번 멈춰 관성을 흡수한 뒤, 준비 표시가 켜진 상태에서 한 번 더 입력할 때만 넘기는</strong> 양방향 2단계 안전장치를 적용했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지(<code class="inline-code">#view-cover</code>)와 차례(<code class="inline-code">#view-toc</code>) 맨 아래에도 본문과 동일한 페이지 이동 카드를 배치해, 끝까지 내려 읽은 뒤 다시 맨 위로 올라오지 않고 바로 프롤로그로 이어 갈 수 있게 개선했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-new">NEW</span><span class="patch-group-title">전자책 판면형 표지 · 언어별 박스 앞면 5종 · 해외 정식판 실물 비교 컷</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지(<code class="inline-code">#view-cover</code>)를 책상 위 한 권의 전자책 판면(<code class="inline-code">.book-sheet</code>)으로 재편해 <strong>앞표지·띠지 → 책 소개 및 주요 기록 → 언어별 박스 앞면 5종 → 지은이 2열 이력 → 상황에 맞는 읽는 순서 → 하단 이동 카드</strong> 구조로 정리했습니다. 5개 언어 정식판(한국어·영어·러시아어·체코어·헝가리어) 출처를 모두 명기하고, 링크 공유 미리보기(OG/Twitter)에도 핵심 성과와 대표 썸네일을 연결했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">프롤로그 맨 앞에 2023년 집 프린터 A4 헥스 맵 ↔ 2026년 미국 정식판 실물 세팅 전·후 비교 카드(출처: Arcane Wonders)를, 12장에 체코어판 〈Rytíři nebes: 1917〉 실물 세팅 컷(출처: Old Dawg)과 5개 언어 정식판 합본 이미지(출처: 각 출판사·유통사 공식 페이지)를 추가했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그 서두 개편 · 일상 용어 정비 · 공식 IR 회사명 및 2열 이력 통일</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">프롤로그 맨 앞에 글쓴이 소개와 주요 성과(15년 차 본업 이력·5개 언어 출시·월간 판매율 3위·슈필 에센·BGG·강연 5회)를 먼저 제시한 뒤 2023년 9월 A4 용지 바닥으로 반전하는 구조로 개편했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">표지 지은이 소개를 공식 IR 기준 회사명·프로젝트명·직함 2열 말머리 이력(코그 〈엘소드〉, 엔씨 <code class="inline-code">ORCA</code>, 넷마블엔투 〈모두의마블〉, 펍지 스튜디오 〈PUBG: 배틀그라운드〉, 크래프톤 <code class="inline-code">Project BIRINGAM</code>·<code class="inline-code">Project Big</code>·<code class="inline-code">AI Div.</code> AI 게임디자인 어드바이저, 한국보드게임작가협회 이사, 현 블루홀스튜디오 크리에이티브 디렉터)으로 정리하고, 본문 회사명도 공식 사명으로 통일했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지·차례·본문 UI의 딱딱한 출판·영문 표기(<code class="inline-code">글로벌 판본 도판</code> → <code class="inline-code">언어별 박스 앞면</code>, <code class="inline-code">디지털 단행본</code> → <code class="inline-code">전자책</code>, <code class="inline-code">제작 궤적</code> → <code class="inline-code">주요 기록</code>, <code class="inline-code">독서 안내</code> → <code class="inline-code">어디부터 읽을까</code>, <code class="inline-code">BEFORE / AFTER</code> → <code class="inline-code">전 · 후 비교</code>, <code class="inline-code">DIAGRAM</code> → <code class="inline-code">그림</code>, <code class="inline-code">TABLE OF CONTENTS</code> → <code class="inline-code">차례</code>, <code class="inline-code">PATCH NOTES</code> → <code class="inline-code">업데이트 기록</code>)와 과장 문구를 담백한 일상어로 교체했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">공모전 2차 심사와 제품화 계약 대목의 과잉 겸손 표현을 준비와 운의 균형이 맞도록 보정하고, 12장에 러시아어판(〈Догфайт 1917〉)·체코어판(〈Rytíři nebes: 1917〉)·헝가리어판(〈Légicsata 1917〉) 공식 현지 제목을 반영했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">연차·직함 통일 · 표지 이미지 깨짐 방지 · 마우스 휠 멈춤 버그 수정</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">표지·OG·본문 경력 연차를 <strong>15년 차</strong>로, 한국보드게임작가협회 직함을 <strong>이사</strong>로 통일했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">단독 HTML 뷰어에서도 표지 5개 언어 박스 이미지가 깨지지 않도록 Base64 내장(<code class="inline-code">decoding=&quot;sync&quot;</code>)과 본문 이미지 공개 URL 폴백을 적용하고, 화면 끝에서 마우스 휠 연속 스크롤 시 1차 멈춤 타이머가 무한 연장되던 버그와 표지 중첩 스크롤을 수정했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.1.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.1.0</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">1차 베타 피드백 대규모 반영 &amp; 6단계 시각 자료 추가</div><div class="patch-release-summary">초판 공개 직후 보내 주신 베타리더분들의 꼼꼼한 의견(본문 드래그 코멘트, 업계 동료·보드게이머·비업계 지인·일반 독자 피드백)을 한데 모아 문체·용어·구성·시각 자료를 전면 손보았습니다. 읽고 피드백 남겨 주신 모든 분께 감사드립니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-new">NEW 7</span><span class="patch-mini-stat is-improve">IMPROVE 7</span><span class="patch-mini-stat is-fix">FIX 4</span><span class="patch-mini-stat is-keep">KEEP 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 20건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-new">NEW</span><span class="patch-group-title">6단계 실물 작업물 &amp; 인라인 그림 5종 추가</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button></span><span class="patch-item-text">사각 격자(4방향 직각) vs 육각 격자(6방향 선회) 비교 그림과, 이전 개인 시제품 〈카이노소어〉 공룡 카드의 좌측 상단 3색 도형을 재활용해 알파 덱을 돌렸던 그림을 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text">Ver 1.0(구름 하늘 A4 헥스 맵·98% 축소 메모·긴 텍스트 카드) → Ver 2.0(아이콘 카드·첫 기체판) 전·후 비교 카드와, 전용 공격 카드 교착에서 ‘무료 사격 + 사격 후 1칸 전진’으로 바꾼 핵심 루프 그림을 넣었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button></span><span class="patch-item-text">2023 보드게임페스타 Ver 3.0의 실제 A4 4분할 고지도·ASL 격자 게임판과 아크릴 기체 4종·요약 규칙서 원고를 수록했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button></span><span class="patch-item-text">본편 4대 전투기 진영 지도, 솝위드 카멜의 270° 우회전 고증, 포커 Dr.I ‘슬립 턴’이 2D 헥스판에서 턴을 꼬이게 만든 원리를 한눈에 보는 그림을 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="06-ch06" title="기록 06. 아트에 재능 없는 기획자의 디자인 바로가기">기록 06</button></span><span class="patch-item-text">Ver 3.0 기체판(중복 안내 문구) ↔ Ver 4.0 PPT 개인판 비교 카드, 베르됭 모노톤 게임판·비행 카드, 자가출판 책박스 표지 실물을 담았습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button></span><span class="patch-item-text">재단선·3mm 도련(Bleed)·안전 영역 및 CMYK 검정 번짐 원리 그림과 함께, NFG 공장 보정 담당자가 정리해 준 실제 1/6 접선 도안·통합 토큰 칼선 도안을 실었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button></span><span class="patch-item-text">붉은 ‘PLACEHOLDER IMG’가 그대로 찍힌 자가출판 상자 뒷면, 그리고 자가출판 PPT 표지·개인판 ↔ 코리아보드게임즈 정식판 표지·전투기 보드 전·후 비교 카드 2종과 3D 미니어처 세팅 사진을 추가했습니다. 모든 실물 이미지는 클릭하면 크게 확대해 볼 수 있습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">문체 경량화 · 일반 독자 용어 풀이 · 약한 장 재구성</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">서두 첫 장 직후 저자의 성향(즉흥형 P, 제1차 세계대전 관심 0에서 시작, 버킷리스트 동기)을 전진 배치해 화자 캐릭터가 더 가깝게 느껴지도록 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button></span><span class="patch-item-text">비업계·일반 독자분들이 막히기 쉬웠던 습관성 업계어와 영문 약어(<code class="inline-code">UE</code>, <code class="inline-code">Log</code>, <code class="inline-code">QA</code>, 인쇄 지종·툴 약어 등)를 생활어로 풀어 쓰고, 전권 각주를 136개에서 99개로 경량화했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button></span><span class="patch-item-text">수필처럼 무겁거나 올드하게 들리던 종결 어미(<code class="inline-code">~지 않은가</code>, <code class="inline-code">~법이다</code>, <code class="inline-code">~마련이다</code>, <code class="inline-code">~노릇이다</code>, <code class="inline-code">~말이다</code>, 이중과거)를 전권에서 걷어 내고, 본연의 담백하고 편안한 제작기 호흡으로 균형을 맞췄습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button></span><span class="patch-item-text">본문 강조 문구였던 <strong>‘15분짜리 게이머스한 브릿지 게임’</strong>의 뜻을 일상어로 바로 풀이하고, 공정성 vs 공평성 고민과 Ver 2.0·3.0 시간 연결을 매끄럽게 보강했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">수치 나열·SNS 날짜 중계·강연 중복·보도자료 느낌이 강했던 네 개 장을 고민·실화·현장 체감 중심으로 재구성하고, 10~12장에 겹치던 세부 규칙 설명은 권말 부록으로 일원화했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button></span><span class="patch-item-text">2023 페스타 현장의 시연 분위기와 ‘살아 있는 인간 미플’ 오승환 에피소드를 보강하고, 9장에서 제작 완료된 자가출판 샘플 6상자 가운데 한 상자를 직접 안겨 주는 장면으로 인물 아크를 깔끔하게 회수했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">게임을 아직 펼쳐 보지 않은 독자를 위한 ‘이 부록 읽는 법’ 안내와 한 차례 3단계(시야 확보 → 상황 인식 → 교전) 요약을 서두에 덧붙였습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">도서명 · 문장 표현 · 사실 및 연대기 교정</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">도서명을 〈게임 기획자, 보드게임으로 출시하다〉에서 <strong>〈게임 기획자, 보드게임을 출시하다〉</strong>로 변경했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">프롤로그의 ‘만들었다고 생각한다.’ → ‘만들어왔다.’, ‘UE’ → ‘게임 개발 엔진’, ‘재미도 없고 남는 것도 없지 않은가.’ → ‘재미도 없고 남는 것도 별로 없다.’로 교정했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button></span><span class="patch-item-text">‘파랑 카드’ 재등장 회상 힌트 보강, 1장 끝문장·2장 첫 문단 호흡 정리, 불필요한 영문 약어 ‘WWI’ 제거, 3장 ‘한숨부터 나오더라.’ → ‘한숨부터 나왔다.’ 등 본문 드래그 코멘트 제안을 반영했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="11-ch11" title="기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 바로가기">기록 11</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">공모전 수상과 자가출판 발주 충돌 구조 명시, 정식판 2인·30분 사양 정리 배경 보강, 9장(부장님)→11장(본부장님) 직함 승진 반영, 12장 해외 판권 진출 징검다리 추가, 13장(15년 차)과 14장(십수 년 동안) 연차 표기 통일 등 전권 사실·연대기를 정밀 정렬했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-keep">KEEP</span><span class="patch-group-title">검토 후 의도를 살려 원형을 유지한 대목</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text">프로토타입 카드 슬리브 뒤에 명함을 받쳐 두었던 유쾌한 자조 대목은 독자 ‘좋아요’ 의견을 받아 그대로 보존했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button></span><span class="patch-item-text">친한 친구인 ‘오승환’과 인디 개발자 지인인 ‘김영호님’ 사이의 호칭 차이는 실제 거리감의 결을 살리기 위해 임의로 통일하지 않고 유지했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.0.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.0.0</span><span class="mono-label muted-text">2026-12-22</span></div><div class="patch-release-title">웹 전자책 초판 공개 &amp; 드래그 코멘트 오픈</div><div class="patch-release-summary">GitHub Pages 웹 전자책 초판을 공개하고, 베타리더분들이 본문 어느 문장이든 드래그해 비공개 피드백을 남길 수 있는 기능을 열었습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-feature">FEATURE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-feature">FEATURE</span><span class="patch-group-title">웹 전자책 리더 &amp; 드래그 코멘트 기능</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">4부 16편 + 권말 BGG 실전 규칙 FAQ 부록 1편(총 17편), 상황별 읽는 순서 4종, Light/Sepia/Dark 3테마, 고딕/명조·글자 크기 토글, 책 전체 검색(<code class="inline-code">/</code>) 및 PDF 인쇄 조판을 탑재했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">본문 문장을 드래그(모바일은 길게 눌러 선택)해 오탈자·의견·질문을 남길 수 있는 하이라이트 코멘트 기능과 접이식 장말 각주 패널을 적용했습니다.</span></li></ul></section></div></details></div></aside>
+  <div class="fab-stack-left"><button type="button" id="patch-fab" class="patch-fab" aria-haspopup="dialog" aria-controls="patch-drawer" aria-expanded="false" title="피드백 반영 패치노트 보기"><span class="patch-fab-dot" aria-hidden="true"></span><span>피드백 반영</span><span class="patch-fab-ver">v1.4.0</span></button></div>
+  <div id="patch-backdrop" class="patch-backdrop" hidden></div><aside id="patch-drawer" class="side-drawer side-drawer-left patch-drawer" role="dialog" aria-modal="true" aria-label="피드백 반영 패치노트" hidden><div class="side-drawer-head"><div><span class="mono-label accent-text">업데이트 기록</span><h3 class="side-drawer-title">피드백 반영 내역</h3></div><button type="button" id="patch-drawer-close" class="fn-popover-close" aria-label="패치노트 닫기">✕</button></div><div class="side-drawer-bar patch-drawer-bar"><span class="hl-privacy-note">베타 피드백 반영 기록입니다.</span><div class="patch-filter-row" role="tablist" aria-label="패치노트 버전 필터"><button type="button" class="patch-ver-chip is-active" data-patch-filter="all" role="tab" aria-selected="true">전체 (8)</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.4.0" role="tab" aria-selected="false">v1.4.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.3.1" role="tab" aria-selected="false">v1.3.1</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.3.0" role="tab" aria-selected="false">v1.3.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.2" role="tab" aria-selected="false">v1.2.2</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.1" role="tab" aria-selected="false">v1.2.1</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.2.0" role="tab" aria-selected="false">v1.2.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.1.0" role="tab" aria-selected="false">v1.1.0</button><button type="button" class="patch-ver-chip" data-patch-filter="v1.0.0" role="tab" aria-selected="false">v1.0.0</button></div></div><div id="patch-drawer-list" class="side-drawer-list patch-drawer-list"><details class="patch-release" data-patch-ver="v1.4.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.4.0</span><span class="patch-latest-pill">LATEST</span><span class="mono-label muted-text">2026-12-24</span></div><div class="patch-release-title">전 화면 아날로그 2쪽 펼침 전자책 리더 개편</div><div class="patch-release-summary">표지에서 차례·프롤로그·본문으로 넘어갈 때 웹 스크롤 문서로 뚝 끊기던 이질감을 없애고, 책상 위 단행본을 그대로 넘겨 읽는 2쪽 펼침(모바일 1쪽 넘김) 전자책 레이아웃으로 전면 재설계했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-feature">FEATURE 3</span><span class="patch-mini-stat is-improve">IMPROVE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 5건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-feature">FEATURE</span><span class="patch-group-title">아날로그 2쪽 펼침 본문·차례 리더 &amp; 페이지네이션 엔진</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지·차례·본문 전 화면이 동일한 책상 배경과 종이 질감(라이트 알라바스터 · 세피아 아이보리 · 다크 매트 옵시디언)을 공유하도록 통합하고, 차례(<code class="inline-code">#view-toc</code>)를 중앙 제본 음영·머리말·로마 숫자 쪽번호(<code class="inline-code">ii</code> / <code class="inline-code">iii</code>)가 있는 2쪽 펼침면으로 개편했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">본문(<code class="inline-code">#view-reader</code>) 기본 보기를 CSS 다단 기반 <strong>2쪽 펼침 페이지네이션</strong>(960px 미만 1쪽 넘김)으로 전환했습니다. 각 부의 시작(<code class="inline-code">1~4부</code>)은 왼쪽 면 단독 도비라 페이지로 배치되고 오른쪽 면에서 본문이 열리며, 그림·다이어그램·전후 비교 카드는 단절 없이 한 면 안에 정돈됩니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">좌·우 여백 화살표(<code class="inline-code">‹</code> / <code class="inline-code">›</code>), 키보드(<code class="inline-code">←</code>/<code class="inline-code">→</code>/<code class="inline-code">Space</code>/<code class="inline-code">PageUp</code>/<code class="inline-code">PageDown</code>), 마우스 휠, 모바일 좌·우 스와이프, 하단 진행 막대 클릭으로 자연스럽게 쪽을 넘기고 장 경계를 자동으로 오갈 수 있습니다. 상단 바의 <strong><code class="inline-code">2쪽</code> / <code class="inline-code">스크롤</code></strong> 토글로 기존 세로 스크롤 보기와 언제든 전환할 수 있습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">목차 오버레이 드로어 · 드래그 코멘트·각주·인쇄 완전 호환</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">2쪽 펼침 모드에서는 왼쪽 목차·검색 사이드바(<code class="inline-code">☰</code>, <code class="inline-code">/</code>)가 판면을 밀지 않는 오버레이 드로어로 열리며, 글꼴(<code class="inline-code">고딕</code>/<code class="inline-code">명조</code>)·글자 크기(<code class="inline-code">A-</code>/<code class="inline-code">A+</code>)·창 크기 변경·각주 펼침 시 현재 읽던 위치를 유지한 채 자동으로 쪽을 재계산합니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">기존 드래그 코멘트 하이라이트·저자 검토 점프, 각주 팝오버, 이미지 클릭 확대, <code class="inline-code">전체 펼치기</code>, PDF 인쇄 기능을 2쪽 펼침 레이아웃에서도 그대로 유지했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.3.1"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.3.1</span><span class="mono-label muted-text">2026-12-24</span></div><div class="patch-release-title">아날로그 단행본 규격(신국판) 표지 전개도 개편</div><div class="patch-release-summary">웹 랜딩페이지형 표지 구성을 걷어 내고, 실제 신국판(152×225mm) 단행본 전개도(뒷표지 · 책등 · 앞표지 · 앞날개 + 연속 띠지)와 현대 명조(<code class="inline-code">MaruBuri</code>)·산세리프(<code class="inline-code">SUIT</code>) 조판으로 표지를 전면 재설계했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">신국판 단행본 전개도 표지 · 책날개 지은이 · 뒷표지 책 소개 개편</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">데스크톱에서는 <strong>뒷표지(책 소개 · 5개 언어 정식판 실물 5종) · 책등(세로쓰기 제목 · 하단 <code class="inline-code">공솔 지음</code>) · 앞표지(제목 · 정식 일러스트 공간 · 띠지) · 앞날개(산문형 지은이 소개)</strong> 4면 전개도로 펼쳐지고, 태블릿에서는 2쪽 펼침, 모바일에서는 세로 스택(<code class="inline-code">앞표지 → 책 소개 → 지은이</code>)으로 전환되도록 재조판했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">라이트·세피아 모드는 알라바스터 화이트 × 브리티시 레이싱 그린 × 브라스 골드, 다크 모드는 매트 옵시디언 × 로열 인디고 띠지 × 포슬린 앞날개 배색으로 테마별 대비를 정비하고, 전 면에 겹치던 중복 문구와 하단 중복 이동 카드를 걷어 냈습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.3.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.3.0</span><span class="mono-label muted-text">2026-12-24</span></div><div class="patch-release-title">3차 피드백 반영 — 표지 · 목차 · UI 과설명 다이어트, 아날로그 단행본형 1단 목차, 프롤로그 · 전권 정비</div><div class="patch-release-summary">AI 특유의 과한 밀도와 과설명을 걷어 내고, 아날로그 단행본 감각에 맞는 상식적인 1단 목차와 담백한 표지·본문 호흡으로 전면 정비했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 4</span><span class="patch-mini-stat is-improve">IMPROVE 3</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 7건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">표지·차례·UI 과설명 제거 및 아날로그 단행본형 1단 목차 개편</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 상단 메타 각인(<code class="inline-code">전자책 · 보드게임 제작기</code>), 하단 스크롤 큐(<code class="inline-code">책 소개 · 언어별 박스 · 지은이 ↓</code>), 구분선 라벨(<code class="inline-code">속표지 · 책 소개</code>), <code class="inline-code">언어별 박스 앞면</code> 키커, 책 소개의 과설명 헤드라인과 성과 중복 반복을 전면 삭제했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 부제를 일반 독자도 직관적으로 읽을 수 있는 <strong><code class="inline-code">A4 용지 한 장에서 5개 언어 출시까지, 〈도그파이트: 1917〉 제작기</code></strong>로 교체하고, 띠지에서 불필요한 <code class="inline-code">· 미팅 10분 계약</code>을 덜어 냈으며 지은이 소개를 <strong><code class="inline-code">KTDA 이사로도 활동하고 있으며,</code></strong>로 담백하게 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 하단의 웹앱형 <code class="inline-code">상황에 맞는 읽는 순서</code>(코스 01~04 카드·상단 안내 바)를 철거하고, 차례(<code class="inline-code">#view-toc</code>)의 2×2 대시보드 카드와 장황한 요약문을 제거해 아날로그 종이책 기준의 정갈한 <strong>1단 세로 목차 레이아웃</strong>으로 재조판했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">전 화면 상·하단 페이지 넘김 바와 패치노트·사이드바의 긴 조작 설명서를 짧은 안내로 경량화했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그·2장 피드백 반영 &amp; 전권 17편 과설명 제거·전환점 감정선 보강</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text"><code class="inline-code">들어가며</code> 콜드오픈을 본업 제작 리더십과 프로덕션 역량을 스스로 증명하려던 열망·버킷리스트의 결실 서사로 전면 교체하고, 1절 소제목(<code class="inline-code">종이 위에 나타내본 핵심 경험</code>)과 첫 문장을 저자 육성 그대로 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text"><code class="inline-code">‘니가와’</code> 표현을 출판물 격에 맞게 정갈한 수비 대치 표현 중심으로 다듬고 업계 은어만 가볍게 병기했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button><button type="button" class="patch-jump-chip" data-patch-jump="06-ch06" title="기록 06. 아트에 재능 없는 기획자의 디자인 바로가기">기록 06</button><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">각주·선행 장과 겹치던 중복 괄호 풀이와 모범생식 정리 꼬리를 전권에서 걷어 내고, 베타리더 총평을 반영해 주요 전환점 5곳(3장 첫 시연, 6장 협업 무산, 8장 공모전 수상, 9장 첫 실물 상자, 12장 해외 판본)의 감정선을 담백하게 보강했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.2"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.2</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">프롤로그 서두를 분리 레이아웃 ‘들어가며’ 콜드오픈으로 개편</div><div class="patch-release-summary">표지와 겹치던 프롤로그 도입부(‘일단 결과부터’)의 이력·성과 요약을 걷어 내고, 본문과 시각적으로 분리된 ‘들어가며’ 콜드오픈 4문장으로 재구성했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그 ‘들어가며’ 콜드오픈 개편 &amp; 미국판 세팅 컷 재배치</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지의 주요 기록·지은이 이력과 중복되던 <code class="inline-code">일단 결과부터</code> 절(회사 이력·뒷장 스포일러 요약)을 삭제하고, 15년 차 디지털 게임 기획자의 출발 동기와 5개 언어 출시까지의 궤적을 4문장으로 압축한 분리 레이아웃 <strong><code class="inline-code">들어가며</code></strong> 콜드오픈으로 교체했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">프롤로그에 있던 미국 정식판 실물 세팅 사진(출처: Arcane Wonders)을 실제 북미 출시를 다루는 12장 본문으로 옮겨 흐름을 맞췄습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.1"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.1</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">2차 베타 드래그 코멘트 반영 &amp; 코리아보드게임즈 공식 인터뷰 보강</div><div class="patch-release-summary">v1.2.0 공개 직후 들어온 베타리더 드래그 코멘트(프롤로그·1장 표현 및 강조)를 반영하고, 2025년 5월 코리아보드게임즈 공식 매거진 서면 작가 인터뷰 내용을 본문 곳곳에 녹여 보강했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-improve">IMPROVE 3</span><span class="patch-mini-stat is-fix">FIX 1</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 4건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그·1장 베타 피드백 반영 &amp; 공식 작가 인터뷰 보강</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">낯설거나 어색하게 들리던 <code class="inline-code">결과 영수증</code> 표현을 전량 걷어 내고 소제목과 도입 문장을 <strong>‘일단 결과부터’</strong>(글쓴이 소개와 결과 안내)로 담백하게 고쳤습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button></span><span class="patch-item-text">독자 의견을 반영해 프롤로그의 <strong>‘공개 선언 효과’</strong>와 1장의 핵심 축 문장(<strong>‘훗날 정식 제품이 될 때까지 이 다섯 키워드에서 벗어난 건 하나도 없었다.’</strong>)에 강조 표기를 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="11-ch11" title="기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 바로가기">기록 11</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button></span><span class="patch-item-text">2025년 5월 26일 코리아보드게임즈 공식 매거진 서면 작가 인터뷰 내용을 본문 5편에 보강했습니다(1장 파티·패밀리 게임과의 결 차이, 4장 경력 감각 기반 밸런싱·장고 방지·기동 답답함 의도, 10장 정식판 카톤 박스 첫 개봉과 내부 트레이·카드 소감, 11장 서면 인터뷰 회고와 페스타·파주슈필 온도차, 에필로그 2차 대전 확장 구상).</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">지은이 크래프톤 이력 표기 정렬</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지 지은이 말머리 이력의 크래프톤 3행에 <code class="inline-code">AI Div.</code>를 추가해 앞선 두 프로젝트 행과 스타일을 맞췄습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.2.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.2.0</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">2차 베타 피드백 반영 — 전자책 표지 · 서두 개편, 5개 언어 박스, 양방향 자동 페이지 넘김</div><div class="patch-release-summary">‘이 책이 왜 필요한지 서두에 선명하게 보여 주되, 표지는 웹페이지가 아니라 전자책답게 정리하고, 딱딱한 용어를 일상어로 풀어 쓰며, 화면 상·하단에서 자연스럽게 페이지를 넘길 수 있게 하자’는 2차 베타 피드백을 반영했습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-feature">FEATURE 2</span><span class="patch-mini-stat is-new">NEW 2</span><span class="patch-mini-stat is-improve">IMPROVE 4</span><span class="patch-mini-stat is-fix">FIX 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 10건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-feature">FEATURE</span><span class="patch-group-title">전 화면 상·하단 2단계 자동 페이지 넘김 &amp; 표지·차례 하단 이동 카드</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지·차례·본문 모든 화면의 하단에서 아래로, 상단에서 위로 추가 스크롤·휠·터치 당김·키보드 입력이 들어오면 다음·이전 페이지로 자동 이동합니다. 조작 실수로 확 넘어가지 않도록 <strong>화면 끝에서 먼저 한 번 멈춰 관성을 흡수한 뒤, 준비 표시가 켜진 상태에서 한 번 더 입력할 때만 넘기는</strong> 양방향 2단계 안전장치를 적용했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지(<code class="inline-code">#view-cover</code>)와 차례(<code class="inline-code">#view-toc</code>) 맨 아래에도 본문과 동일한 페이지 이동 카드를 배치해, 끝까지 내려 읽은 뒤 다시 맨 위로 올라오지 않고 바로 프롤로그로 이어 갈 수 있게 개선했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-new">NEW</span><span class="patch-group-title">전자책 판면형 표지 · 언어별 박스 앞면 5종 · 해외 정식판 실물 비교 컷</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지(<code class="inline-code">#view-cover</code>)를 책상 위 한 권의 전자책 판면(<code class="inline-code">.book-sheet</code>)으로 재편해 <strong>앞표지·띠지 → 책 소개 및 주요 기록 → 언어별 박스 앞면 5종 → 지은이 2열 이력 → 상황에 맞는 읽는 순서 → 하단 이동 카드</strong> 구조로 정리했습니다. 5개 언어 정식판(한국어·영어·러시아어·체코어·헝가리어) 출처를 모두 명기하고, 링크 공유 미리보기(OG/Twitter)에도 핵심 성과와 대표 썸네일을 연결했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">프롤로그 맨 앞에 2023년 집 프린터 A4 헥스 맵 ↔ 2026년 미국 정식판 실물 세팅 전·후 비교 카드(출처: Arcane Wonders)를, 12장에 체코어판 〈Rytíři nebes: 1917〉 실물 세팅 컷(출처: Old Dawg)과 5개 언어 정식판 합본 이미지(출처: 각 출판사·유통사 공식 페이지)를 추가했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">프롤로그 서두 개편 · 일상 용어 정비 · 공식 IR 회사명 및 2열 이력 통일</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">프롤로그 맨 앞에 글쓴이 소개와 주요 성과(15년 차 본업 이력·5개 언어 출시·월간 판매율 3위·슈필 에센·BGG·강연 5회)를 먼저 제시한 뒤 2023년 9월 A4 용지 바닥으로 반전하는 구조로 개편했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">표지 지은이 소개를 공식 IR 기준 회사명·프로젝트명·직함 2열 말머리 이력(코그 〈엘소드〉, 엔씨 <code class="inline-code">ORCA</code>, 넷마블엔투 〈모두의마블〉, 펍지 스튜디오 〈PUBG: 배틀그라운드〉, 크래프톤 <code class="inline-code">Project BIRINGAM</code>·<code class="inline-code">Project Big</code>·<code class="inline-code">AI Div.</code> AI 게임디자인 어드바이저, 한국보드게임작가협회 이사, 현 블루홀스튜디오 크리에이티브 디렉터)으로 정리하고, 본문 회사명도 공식 사명으로 통일했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">표지·차례·본문 UI의 딱딱한 출판·영문 표기(<code class="inline-code">글로벌 판본 도판</code> → <code class="inline-code">언어별 박스 앞면</code>, <code class="inline-code">디지털 단행본</code> → <code class="inline-code">전자책</code>, <code class="inline-code">제작 궤적</code> → <code class="inline-code">주요 기록</code>, <code class="inline-code">독서 안내</code> → <code class="inline-code">어디부터 읽을까</code>, <code class="inline-code">BEFORE / AFTER</code> → <code class="inline-code">전 · 후 비교</code>, <code class="inline-code">DIAGRAM</code> → <code class="inline-code">그림</code>, <code class="inline-code">TABLE OF CONTENTS</code> → <code class="inline-code">차례</code>, <code class="inline-code">PATCH NOTES</code> → <code class="inline-code">업데이트 기록</code>)와 과장 문구를 담백한 일상어로 교체했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button></span><span class="patch-item-text">공모전 2차 심사와 제품화 계약 대목의 과잉 겸손 표현을 준비와 운의 균형이 맞도록 보정하고, 12장에 러시아어판(〈Догфайт 1917〉)·체코어판(〈Rytíři nebes: 1917〉)·헝가리어판(〈Légicsata 1917〉) 공식 현지 제목을 반영했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">연차·직함 통일 · 표지 이미지 깨짐 방지 · 마우스 휠 멈춤 버그 수정</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">표지·OG·본문 경력 연차를 <strong>15년 차</strong>로, 한국보드게임작가협회 직함을 <strong>이사</strong>로 통일했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">단독 HTML 뷰어에서도 표지 5개 언어 박스 이미지가 깨지지 않도록 Base64 내장(<code class="inline-code">decoding=&quot;sync&quot;</code>)과 본문 이미지 공개 URL 폴백을 적용하고, 화면 끝에서 마우스 휠 연속 스크롤 시 1차 멈춤 타이머가 무한 연장되던 버그와 표지 중첩 스크롤을 수정했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.1.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.1.0</span><span class="mono-label muted-text">2026-12-23</span></div><div class="patch-release-title">1차 베타 피드백 대규모 반영 &amp; 6단계 시각 자료 추가</div><div class="patch-release-summary">초판 공개 직후 보내 주신 베타리더분들의 꼼꼼한 의견(본문 드래그 코멘트, 업계 동료·보드게이머·비업계 지인·일반 독자 피드백)을 한데 모아 문체·용어·구성·시각 자료를 전면 손보았습니다. 읽고 피드백 남겨 주신 모든 분께 감사드립니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-new">NEW 7</span><span class="patch-mini-stat is-improve">IMPROVE 7</span><span class="patch-mini-stat is-fix">FIX 4</span><span class="patch-mini-stat is-keep">KEEP 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 20건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-new">NEW</span><span class="patch-group-title">6단계 실물 작업물 &amp; 인라인 그림 5종 추가</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button></span><span class="patch-item-text">사각 격자(4방향 직각) vs 육각 격자(6방향 선회) 비교 그림과, 이전 개인 시제품 〈카이노소어〉 공룡 카드의 좌측 상단 3색 도형을 재활용해 알파 덱을 돌렸던 그림을 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text">Ver 1.0(구름 하늘 A4 헥스 맵·98% 축소 메모·긴 텍스트 카드) → Ver 2.0(아이콘 카드·첫 기체판) 전·후 비교 카드와, 전용 공격 카드 교착에서 ‘무료 사격 + 사격 후 1칸 전진’으로 바꾼 핵심 루프 그림을 넣었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button></span><span class="patch-item-text">2023 보드게임페스타 Ver 3.0의 실제 A4 4분할 고지도·ASL 격자 게임판과 아크릴 기체 4종·요약 규칙서 원고를 수록했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button></span><span class="patch-item-text">본편 4대 전투기 진영 지도, 솝위드 카멜의 270° 우회전 고증, 포커 Dr.I ‘슬립 턴’이 2D 헥스판에서 턴을 꼬이게 만든 원리를 한눈에 보는 그림을 추가했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="06-ch06" title="기록 06. 아트에 재능 없는 기획자의 디자인 바로가기">기록 06</button></span><span class="patch-item-text">Ver 3.0 기체판(중복 안내 문구) ↔ Ver 4.0 PPT 개인판 비교 카드, 베르됭 모노톤 게임판·비행 카드, 자가출판 책박스 표지 실물을 담았습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button></span><span class="patch-item-text">재단선·3mm 도련(Bleed)·안전 영역 및 CMYK 검정 번짐 원리 그림과 함께, NFG 공장 보정 담당자가 정리해 준 실제 1/6 접선 도안·통합 토큰 칼선 도안을 실었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button></span><span class="patch-item-text">붉은 ‘PLACEHOLDER IMG’가 그대로 찍힌 자가출판 상자 뒷면, 그리고 자가출판 PPT 표지·개인판 ↔ 코리아보드게임즈 정식판 표지·전투기 보드 전·후 비교 카드 2종과 3D 미니어처 세팅 사진을 추가했습니다. 모든 실물 이미지는 클릭하면 크게 확대해 볼 수 있습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-improve">IMPROVE</span><span class="patch-group-title">문체 경량화 · 일반 독자 용어 풀이 · 약한 장 재구성</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">서두 첫 장 직후 저자의 성향(즉흥형 P, 제1차 세계대전 관심 0에서 시작, 버킷리스트 동기)을 전진 배치해 화자 캐릭터가 더 가깝게 느껴지도록 다듬었습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="07-ch07" title="기록 07. 223MB 파워포인트와 3mm의 벽 바로가기">기록 07</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button></span><span class="patch-item-text">비업계·일반 독자분들이 막히기 쉬웠던 습관성 업계어와 영문 약어(<code class="inline-code">UE</code>, <code class="inline-code">Log</code>, <code class="inline-code">QA</code>, 인쇄 지종·툴 약어 등)를 생활어로 풀어 쓰고, 전권 각주를 136개에서 99개로 경량화했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="99-epilogue" title="에필로그. 주사위의 변덕과 다음 판 바로가기">에필로그</button></span><span class="patch-item-text">수필처럼 무겁거나 올드하게 들리던 종결 어미(<code class="inline-code">~지 않은가</code>, <code class="inline-code">~법이다</code>, <code class="inline-code">~마련이다</code>, <code class="inline-code">~노릇이다</code>, <code class="inline-code">~말이다</code>, 이중과거)를 전권에서 걷어 내고, 본연의 담백하고 편안한 제작기 호흡으로 균형을 맞췄습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="04-ch04" title="기록 04. 테이블에는 로그가 남지 않는다 바로가기">기록 04</button></span><span class="patch-item-text">본문 강조 문구였던 <strong>‘15분짜리 게이머스한 브릿지 게임’</strong>의 뜻을 일상어로 바로 풀이하고, 공정성 vs 공평성 고민과 Ver 2.0·3.0 시간 연결을 매끄럽게 보강했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="05-ch05" title="기록 05. 고증과 게임성 사이의 줄다리기 바로가기">기록 05</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="13-ch13" title="기록 13. 플랫폼이 달라도 질문은 같다 바로가기">기록 13</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">수치 나열·SNS 날짜 중계·강연 중복·보도자료 느낌이 강했던 네 개 장을 고민·실화·현장 체감 중심으로 재구성하고, 10~12장에 겹치던 세부 규칙 설명은 권말 부록으로 일원화했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button></span><span class="patch-item-text">2023 페스타 현장의 시연 분위기와 ‘살아 있는 인간 미플’ 오승환 에피소드를 보강하고, 9장에서 제작 완료된 자가출판 샘플 6상자 가운데 한 상자를 직접 안겨 주는 장면으로 인물 아크를 깔끔하게 회수했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">게임을 아직 펼쳐 보지 않은 독자를 위한 ‘이 부록 읽는 법’ 안내와 한 차례 3단계(시야 확보 → 상황 인식 → 교전) 요약을 서두에 덧붙였습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-fix">FIX</span><span class="patch-group-title">도서명 · 문장 표현 · 사실 및 연대기 교정</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">도서명을 〈게임 기획자, 보드게임으로 출시하다〉에서 <strong>〈게임 기획자, 보드게임을 출시하다〉</strong>로 변경했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">프롤로그의 ‘만들었다고 생각한다.’ → ‘만들어왔다.’, ‘UE’ → ‘게임 개발 엔진’, ‘재미도 없고 남는 것도 없지 않은가.’ → ‘재미도 없고 남는 것도 별로 없다.’로 교정했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="01-ch01" title="기록 01. 사각 격자 대신 헥스를 그리다 바로가기">기록 01</button><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="03-ch03" title="기록 03. 시연은 가능, 구매는 불가 바로가기">기록 03</button></span><span class="patch-item-text">‘파랑 카드’ 재등장 회상 힌트 보강, 1장 끝문장·2장 첫 문단 호흡 정리, 불필요한 영문 약어 ‘WWI’ 제거, 3장 ‘한숨부터 나오더라.’ → ‘한숨부터 나왔다.’ 등 본문 드래그 코멘트 제안을 반영했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="08-ch08" title="기록 08. 공장 발주를 멈춰 세운 공모전 바로가기">기록 08</button><button type="button" class="patch-jump-chip" data-patch-jump="10-ch10" title="기록 10. 정식 이름을 얻고 출시를 기다리며 바로가기">기록 10</button><button type="button" class="patch-jump-chip" data-patch-jump="11-ch11" title="기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필 바로가기">기록 11</button><button type="button" class="patch-jump-chip" data-patch-jump="12-ch12" title="기록 12. 내 손을 떠나 다섯 언어로 바로가기">기록 12</button><button type="button" class="patch-jump-chip" data-patch-jump="14-ch14" title="기록 14. 부스 안에서는 보이지 않던 것들 바로가기">기록 14</button></span><span class="patch-item-text">공모전 수상과 자가출판 발주 충돌 구조 명시, 정식판 2인·30분 사양 정리 배경 보강, 9장(부장님)→11장(본부장님) 직함 승진 반영, 12장 해외 판권 진출 징검다리 추가, 13장(15년 차)과 14장(십수 년 동안) 연차 표기 통일 등 전권 사실·연대기를 정밀 정렬했습니다.</span></li></ul></section><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-keep">KEEP</span><span class="patch-group-title">검토 후 의도를 살려 원형을 유지한 대목</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button></span><span class="patch-item-text">프로토타입 카드 슬리브 뒤에 명함을 받쳐 두었던 유쾌한 자조 대목은 독자 ‘좋아요’ 의견을 받아 그대로 보존했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="02-ch02" title="기록 02. 공격 카드를 덜어 내기까지 바로가기">기록 02</button><button type="button" class="patch-jump-chip" data-patch-jump="09-ch09" title="기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분 바로가기">기록 09</button></span><span class="patch-item-text">친한 친구인 ‘오승환’과 인디 개발자 지인인 ‘김영호님’ 사이의 호칭 차이는 실제 거리감의 결을 살리기 위해 임의로 통일하지 않고 유지했습니다.</span></li></ul></section></div></details><details class="patch-release" data-patch-ver="v1.0.0"><summary class="patch-release-head"><div class="patch-release-meta"><span class="patch-ver-pill">v1.0.0</span><span class="mono-label muted-text">2026-12-22</span></div><div class="patch-release-title">웹 전자책 초판 공개 &amp; 드래그 코멘트 오픈</div><div class="patch-release-summary">GitHub Pages 웹 전자책 초판을 공개하고, 베타리더분들이 본문 어느 문장이든 드래그해 비공개 피드백을 남길 수 있는 기능을 열었습니다.</div><div class="patch-release-foot"><span class="patch-mini-stats"><span class="patch-mini-stat is-feature">FEATURE 2</span></span><span class="patch-toggle-hint mono-label"><span class="patch-label-closed">세부 2건 펼치기</span><span class="patch-label-open">세부 접기</span><span class="patch-chevron" aria-hidden="true">▾</span></span></div></summary><div class="patch-groups"><section class="patch-group"><h4 class="patch-group-head"><span class="patch-tag is-feature">FEATURE</span><span class="patch-group-title">웹 전자책 리더 &amp; 드래그 코멘트 기능</span></h4><ul class="patch-item-list"><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button><button type="button" class="patch-jump-chip" data-patch-jump="appendix-bgg-faq" title="부록. 〈도그파이트: 1917〉 실전 규칙 FAQ 바로가기">부록</button></span><span class="patch-item-text">4부 16편 + 권말 BGG 실전 규칙 FAQ 부록 1편(총 17편), 상황별 읽는 순서 4종, Light/Sepia/Dark 3테마, 고딕/명조·글자 크기 토글, 책 전체 검색(<code class="inline-code">/</code>) 및 PDF 인쇄 조판을 탑재했습니다.</span></li><li class="patch-item"><span class="patch-jump-group"><button type="button" class="patch-jump-chip" data-patch-jump="00-prologue" title="프롤로그. 디지털 게임 기획자의 아날로그 프로토타입 바로가기">프롤로그</button></span><span class="patch-item-text">본문 문장을 드래그(모바일은 길게 눌러 선택)해 오탈자·의견·질문을 남길 수 있는 하이라이트 코멘트 기능과 접이식 장말 각주 패널을 적용했습니다.</span></li></ul></section></div></details></div></aside>
   
   <!-- Floating / Mobile-Docked Selection Trigger (Drag or Long-Press to Comment) -->
   <div id="hl-sel-bar" class="hl-sel-bar" hidden>
@@ -6723,10 +7405,26 @@
 
       const state = {
         view: "cover", // cover | toc | reader | full
+        layout: "book", // book | scroll
         slug: "00-prologue",
         readSet: new Set(),
         activeFnBtn: null,
         popoverScrollY: 0,
+      };
+
+      const book = {
+        spreadIdx: 0,
+        totalCols: 1,
+        totalSpreads: 1,
+        pagesPerSpread: 2,
+        colW: 460,
+        colGap: 72,
+        colPitch: 532,
+        spreadStep: 1064,
+        lastWheelTurnAt: 0,
+        touchStartX: null,
+        touchStartY: null,
+        resizeTimer: null,
       };
 
       function safeReplaceHash(hash) {
@@ -6791,6 +7489,30 @@
       const searchResults = $("#search-results");
       const drawerBackdrop = $("#drawer-backdrop");
       const resumeBtn = $("#resume-btn");
+      const layoutToggleBtn = $("#layout-toggle-btn");
+      const bookSpreadFrame = $("#book-spread-frame");
+      const bookViewport = $("#book-viewport");
+      const bookHeadLeft = $("#book-head-left");
+      const bookHeadRight = $("#book-head-right");
+      const bookPageLeft = $("#book-page-left");
+      const bookPageRight = $("#book-page-right");
+      const bookPageStatus = $("#book-page-status");
+      const bookScrubber = $("#book-scrubber");
+      const bookScrubberFill = $("#book-scrubber-fill");
+      const bookPrevBtn = $("#book-prev-btn");
+      const bookNextBtn = $("#book-next-btn");
+      const bookPrevHint = $("#book-prev-hint");
+      const bookNextHint = $("#book-next-hint");
+      const bookMobilePrev = $("#book-mobile-prev");
+      const bookMobileNext = $("#book-mobile-next");
+
+      function isBookReaderActive() {
+        return (
+          state.view === "reader" &&
+          state.layout === "book" &&
+          !readerMain.classList.contains("full-book-mode")
+        );
+      }
 
       // Load saved prefs
       function loadPrefs() {
@@ -6798,12 +7520,14 @@
           const theme = localStorage.getItem(STORAGE_PREFIX + "theme") || "light";
           const font = localStorage.getItem(STORAGE_PREFIX + "font") || "sans";
           const size = localStorage.getItem(STORAGE_PREFIX + "size") || "md";
+          const layout = localStorage.getItem(STORAGE_PREFIX + "layout") || "book";
           const lastSlug = localStorage.getItem(STORAGE_PREFIX + "lastSlug");
           const savedRead = JSON.parse(localStorage.getItem(STORAGE_PREFIX + "read") || "[]");
           savedRead.forEach((s) => state.readSet.add(s));
           applyTheme(theme, false);
           applyFont(font, false);
           applySize(size, false);
+          applyLayout(layout, false);
           if (lastSlug && CHAPTERS.some((c) => c.slug === lastSlug)) {
             state.slug = lastSlug;
             const ch = CHAPTERS.find((c) => c.slug === lastSlug);
@@ -6828,14 +7552,267 @@
       }
 
       function applyFont(mode, persist = true) {
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         document.documentElement.setAttribute("data-font", mode);
         $("#font-toggle-btn").textContent = mode === "serif" ? "명조" : "고딕";
         if (persist) savePref("font", mode);
+        if (isBookReaderActive()) {
+          requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        }
       }
 
       function applySize(sz, persist = true) {
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         document.documentElement.setAttribute("data-size", sz);
         if (persist) savePref("size", sz);
+        if (isBookReaderActive()) {
+          requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
+        }
+      }
+
+      function clearBookArticleVars() {
+        $$(".chapter-article").forEach((art) => {
+          art.style.removeProperty("--vp-w");
+          art.style.removeProperty("--vp-h");
+          art.style.removeProperty("--col-w");
+          art.style.removeProperty("--col-g");
+          art.style.removeProperty("--spread-step");
+          art.style.removeProperty("--spread-idx");
+          art.classList.remove("is-no-anim");
+        });
+      }
+
+      function syncLayoutButtonLabel() {
+        if (!layoutToggleBtn) return;
+        if (state.layout === "book") {
+          layoutToggleBtn.textContent = window.innerWidth >= 960 ? "2쪽" : "1쪽";
+          layoutToggleBtn.setAttribute("title", "현재 책 펼침 모드 · 누르면 세로 스크롤로 전환");
+        } else {
+          layoutToggleBtn.textContent = "스크롤";
+          layoutToggleBtn.setAttribute("title", "현재 세로 스크롤 모드 · 누르면 책 펼침으로 전환");
+        }
+      }
+
+      function syncBodyBookClasses() {
+        const isBookReader = isBookReaderActive();
+        const isBookView =
+          isBookReader ||
+          (state.layout === "book" && (state.view === "cover" || state.view === "toc"));
+        document.body.classList.toggle("is-book-view", isBookView);
+        document.body.classList.toggle("is-book-reader", isBookReader);
+      }
+
+      function applyLayout(mode, persist = true) {
+        state.layout = mode === "scroll" ? "scroll" : "book";
+        document.documentElement.setAttribute("data-layout", state.layout);
+        viewReader.classList.toggle("is-book-mode", state.layout === "book");
+        syncLayoutButtonLabel();
+        syncBodyBookClasses();
+        if (persist) savePref("layout", state.layout);
+        closeMobileDrawer();
+        closePopover();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
+
+        if (state.layout === "scroll") {
+          clearBookArticleVars();
+          updateProgress();
+        } else if (state.view === "reader" && !readerMain.classList.contains("full-book-mode")) {
+          scrollTopInstant();
+          requestAnimationFrame(() => recalcBookLayout({ instant: true }));
+        }
+      }
+
+      function getActiveChapterArticle() {
+        return document.getElementById("ch-" + state.slug);
+      }
+
+      function syncBookChrome() {
+        if (!isBookReaderActive()) return;
+        const ch = CHAPTERS.find((c) => c.slug === state.slug);
+        if (!ch) return;
+
+        if (bookHeadLeft) bookHeadLeft.textContent = "게임 기획자, 보드게임을 출시하다";
+        if (bookHeadRight) bookHeadRight.textContent = ch.fullTitle;
+
+        const pLeft = book.spreadIdx * book.pagesPerSpread + 1;
+        const pRight = Math.min(book.totalCols, pLeft + book.pagesPerSpread - 1);
+
+        if (bookPageLeft) bookPageLeft.textContent = String(pLeft);
+        if (bookPageRight) {
+          bookPageRight.textContent =
+            book.pagesPerSpread === 2 && pLeft < book.totalCols ? String(pRight) : "";
+        }
+        if (bookPageStatus) {
+          bookPageStatus.textContent =
+            book.pagesPerSpread === 2 && pRight > pLeft
+              ? pLeft + "–" + pRight + " / " + book.totalCols + "쪽"
+              : pLeft + " / " + book.totalCols + "쪽";
+        }
+
+        const pct =
+          book.totalSpreads <= 1
+            ? 100
+            : Math.round((book.spreadIdx / (book.totalSpreads - 1)) * 100);
+        if (bookScrubberFill) bookScrubberFill.style.width = pct + "%";
+        if (bookScrubber) {
+          bookScrubber.setAttribute("aria-valuemax", String(book.totalSpreads));
+          bookScrubber.setAttribute("aria-valuenow", String(book.spreadIdx + 1));
+        }
+
+        const prevLabel =
+          book.spreadIdx > 0 ? "이전" : ch.index > 0 ? "이전 편" : "차례";
+        const nextLabel =
+          book.spreadIdx < book.totalSpreads - 1
+            ? "다음"
+            : ch.index < CHAPTERS.length - 1
+            ? "다음 편"
+            : "표지";
+
+        if (bookPrevHint) bookPrevHint.textContent = prevLabel;
+        if (bookNextHint) bookNextHint.textContent = nextLabel;
+        if (bookMobilePrev) bookMobilePrev.textContent = "‹ " + prevLabel;
+        if (bookMobileNext) bookMobileNext.textContent = nextLabel + " ›";
+      }
+
+      function setBookSpreadIndex(idx, instant = false) {
+        const art = getActiveChapterArticle();
+        if (!art) return;
+        const clamped = Math.max(0, Math.min(book.totalSpreads - 1, idx));
+        book.spreadIdx = clamped;
+        if (instant) art.classList.add("is-no-anim");
+        art.style.setProperty("--spread-idx", String(clamped));
+        if (instant) {
+          void art.offsetWidth;
+          art.classList.remove("is-no-anim");
+        }
+        syncBookChrome();
+        updateProgress();
+      }
+
+      function jumpToBookElement(el, instant = false) {
+        if (!isBookReaderActive() || !el) return;
+        const art = getActiveChapterArticle();
+        if (!art || !art.contains(el)) return;
+        const artRect = art.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const relX = elRect.left - artRect.left;
+        const colIdx = Math.max(0, Math.floor((relX + 4) / book.colPitch));
+        const targetSpread = Math.floor(colIdx / book.pagesPerSpread);
+        setBookSpreadIndex(targetSpread, instant);
+      }
+
+      function recalcBookLayout(opts = {}) {
+        if (!isBookReaderActive() || !bookViewport) return;
+        const art = getActiveChapterArticle();
+        if (!art || art.hidden) return;
+
+        const vpW = Math.floor(bookViewport.clientWidth);
+        const vpH = Math.floor(bookViewport.clientHeight);
+        if (vpW < 100 || vpH < 100) return;
+
+        const pagesPerSpread = window.innerWidth >= 960 ? 2 : 1;
+        let colW;
+        let colGap;
+        if (pagesPerSpread === 2) {
+          const targetGap = vpW >= 920 ? 80 : 64;
+          colW = Math.floor((vpW - targetGap) / 2);
+          colGap = vpW - colW * 2;
+        } else {
+          colW = vpW;
+          colGap = 32;
+        }
+        const colPitch = colW + colGap;
+        const spreadStep = colPitch * pagesPerSpread;
+
+        book.pagesPerSpread = pagesPerSpread;
+        book.colW = colW;
+        book.colGap = colGap;
+        book.colPitch = colPitch;
+        book.spreadStep = spreadStep;
+
+        art.classList.add("is-no-anim");
+        art.style.setProperty("--vp-w", vpW + "px");
+        art.style.setProperty("--vp-h", vpH + "px");
+        art.style.setProperty("--col-w", colW + "px");
+        art.style.setProperty("--col-g", colGap + "px");
+        art.style.setProperty("--spread-step", String(spreadStep));
+        art.style.setProperty("--spread-idx", "0");
+        void art.offsetWidth;
+
+        const rawCols = Math.max(1, Math.round((art.scrollWidth + colGap) / colPitch));
+        // Trim accidental empty trailing column from collapsed trailing margins
+        let contentCols = rawCols;
+        try {
+          const artLeft = art.getBoundingClientRect().left;
+          let maxRight = 0;
+          const blocks = art.querySelectorAll(".part-divider, .chapter-header, .chapter-prose > *, .chapter-footnotes");
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            if (b.hidden) continue;
+            const rects = b.getClientRects();
+            for (let j = 0; j < rects.length; j++) {
+              const r = rects[j];
+              if (r.width > 0.5 && r.height > 0.5) {
+                const relR = r.right - artLeft;
+                if (relR > maxRight) maxRight = relR;
+              }
+            }
+          }
+          if (maxRight > 4) {
+            const measuredCols = Math.max(1, Math.ceil((maxRight - 2) / colPitch));
+            if (measuredCols < rawCols) contentCols = measuredCols;
+          }
+        } catch (_) {}
+
+        book.totalCols = Math.max(1, contentCols);
+        book.totalSpreads = Math.max(1, Math.ceil(book.totalCols / pagesPerSpread));
+
+        let nextSpread = book.spreadIdx;
+        if (opts.anchorEl && art.contains(opts.anchorEl)) {
+          const artLeft = art.getBoundingClientRect().left;
+          const elLeft = opts.anchorEl.getBoundingClientRect().left;
+          const colIdx = Math.max(0, Math.floor((elLeft - artLeft + 4) / colPitch));
+          nextSpread = Math.floor(colIdx / pagesPerSpread);
+        } else if (opts.atEnd) {
+          nextSpread = book.totalSpreads - 1;
+        } else if (typeof opts.ratio === "number") {
+          nextSpread = Math.round(opts.ratio * (book.totalSpreads - 1));
+        } else if (typeof opts.spreadIdx === "number") {
+          nextSpread = opts.spreadIdx;
+        }
+
+        setBookSpreadIndex(nextSpread, opts.instant !== false);
+      }
+
+      function goBookSpread(delta) {
+        if (!isBookReaderActive()) return;
+        closePopover();
+        if (typeof closeHlViewer === "function") closeHlViewer();
+        if (typeof hideSelBar === "function") hideSelBar();
+
+        const nextIdx = book.spreadIdx + delta;
+        if (nextIdx >= 0 && nextIdx < book.totalSpreads) {
+          setBookSpreadIndex(nextIdx, false);
+          return;
+        }
+
+        const ch = CHAPTERS.find((c) => c.slug === state.slug);
+        if (!ch) return;
+
+        if (delta > 0) {
+          if (ch.index < CHAPTERS.length - 1) {
+            openChapter(CHAPTERS[ch.index + 1].slug, null, false, false);
+          } else {
+            openView("cover");
+          }
+        } else if (delta < 0) {
+          if (ch.index > 0) {
+            openChapter(CHAPTERS[ch.index - 1].slug, null, false, true);
+          } else {
+            openView("toc");
+          }
+        }
       }
 
       function refreshReadDots() {
@@ -6868,6 +7845,15 @@
       function updateProgress() {
         if (state.view === "cover" || state.view === "toc") {
           const pct = Math.round((state.readSet.size / CHAPTERS.length) * 100);
+          progressFill.style.width = pct + "%";
+          progressTrack.setAttribute("aria-valuenow", String(pct));
+          return;
+        }
+        if (isBookReaderActive()) {
+          const pct =
+            book.totalSpreads <= 1
+              ? 100
+              : Math.round((book.spreadIdx / (book.totalSpreads - 1)) * 100);
           progressFill.style.width = pct + "%";
           progressTrack.setAttribute("aria-valuenow", String(pct));
           return;
@@ -6989,7 +7975,9 @@
         viewReader.hidden = viewName !== "reader" && viewName !== "full";
 
         if (viewName === "full") {
+          viewReader.classList.add("is-full-mode");
           readerMain.classList.add("full-book-mode");
+          clearBookArticleVars();
           $$(".chapter-article").forEach((a) => (a.hidden = false));
           topbarContext.textContent = "전체 펼쳐 읽기 (17편 · " + CHAPTERS.reduce((s, c) => s + c.charCount, 0).toLocaleString("ko-KR") + "자)";
           document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
@@ -6998,6 +7986,7 @@
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else if (viewName === "reader") {
+          viewReader.classList.remove("is-full-mode");
           readerMain.classList.remove("full-book-mode");
           openChapter(state.slug, null, skipHash);
           return;
@@ -7017,10 +8006,11 @@
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
         resetPageTurnState(280);
+        syncBodyBookClasses();
         updateProgress();
       }
 
-      function openChapter(slug, secId = null, skipHash = false) {
+      function openChapter(slug, secId = null, skipHash = false, startAtEnd = false) {
         const ch = CHAPTERS.find((c) => c.slug === slug);
         if (!ch) return;
         closePopover();
@@ -7045,6 +8035,7 @@
         viewCover.hidden = true;
         viewToc.hidden = true;
         viewReader.hidden = false;
+        viewReader.classList.remove("is-full-mode");
         readerMain.classList.remove("full-book-mode");
 
         $$(".chapter-article").forEach((art) => {
@@ -7066,13 +8057,32 @@
         if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
 
-        if (secId) {
+        if (isBookReaderActive()) {
+          scrollTopInstant();
+          const anchorEl = secId ? document.getElementById(secId) : null;
+          recalcBookLayout({
+            spreadIdx: 0,
+            atEnd: Boolean(startAtEnd && !anchorEl),
+            anchorEl,
+            instant: true,
+          });
+          // Re-measure one frame later in case webfonts or images settled
+          requestAnimationFrame(() => {
+            recalcBookLayout({
+              spreadIdx: startAtEnd && !anchorEl ? undefined : book.spreadIdx,
+              atEnd: Boolean(startAtEnd && !anchorEl),
+              anchorEl,
+              instant: true,
+            });
+          });
+        } else if (secId) {
           const target = document.getElementById(secId);
           if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
           scrollTopInstant();
         }
         resetPageTurnState(280);
+        syncBodyBookClasses();
         updateProgress();
       }
 
@@ -7201,14 +8211,20 @@
         const scrollSec = e.target.closest("[data-scroll-sec]");
         if (scrollSec) {
           const target = document.getElementById(scrollSec.dataset.scrollSec);
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (target) {
+            if (isBookReaderActive()) jumpToBookElement(target, false);
+            else target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
           return;
         }
 
         const backRef = e.target.closest("[data-back-ref]");
         if (backRef) {
           const target = document.getElementById(backRef.dataset.backRef);
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (target) {
+            if (isBookReaderActive()) jumpToBookElement(target, false);
+            else target.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
           return;
         }
 
@@ -7226,7 +8242,7 @@
         if (state.view !== "reader" && state.view !== "full") {
           openChapter(state.slug);
         }
-        if (window.innerWidth <= 1024) {
+        if (isBookReaderActive() || window.innerWidth <= 1024) {
           const open = viewReader.classList.toggle("drawer-open");
           drawerBackdrop.hidden = !open;
         } else {
@@ -7235,6 +8251,88 @@
       });
 
       drawerBackdrop.addEventListener("click", closeMobileDrawer);
+
+      if (layoutToggleBtn) {
+        layoutToggleBtn.addEventListener("click", () => {
+          applyLayout(state.layout === "book" ? "scroll" : "book", true);
+        });
+      }
+
+      if (bookPrevBtn) bookPrevBtn.addEventListener("click", () => goBookSpread(-1));
+      if (bookNextBtn) bookNextBtn.addEventListener("click", () => goBookSpread(1));
+      if (bookMobilePrev) bookMobilePrev.addEventListener("click", () => goBookSpread(-1));
+      if (bookMobileNext) bookMobileNext.addEventListener("click", () => goBookSpread(1));
+
+      if (bookScrubber) {
+        bookScrubber.addEventListener("click", (e) => {
+          if (!isBookReaderActive() || book.totalSpreads <= 1) return;
+          const rect = bookScrubber.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          const idx = Math.round(ratio * (book.totalSpreads - 1));
+          setBookSpreadIndex(idx, false);
+        });
+      }
+
+      // Repaginate automatically on resize, font load, image load, and endnotes toggle
+      window.addEventListener("resize", () => {
+        syncLayoutButtonLabel();
+        if (!isBookReaderActive()) return;
+        const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+        if (book.resizeTimer) clearTimeout(book.resizeTimer);
+        book.resizeTimer = setTimeout(() => {
+          book.resizeTimer = null;
+          recalcBookLayout({ ratio, instant: true });
+        }, 90);
+      });
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (isBookReaderActive()) {
+            const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+            recalcBookLayout({ ratio, instant: true });
+          }
+        });
+      }
+
+      if (bookViewport) {
+        bookViewport.addEventListener("load", (e) => {
+          if (e.target && e.target.tagName === "IMG" && isBookReaderActive()) {
+            const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
+            recalcBookLayout({ ratio, instant: true });
+          }
+        }, true);
+
+        bookViewport.addEventListener("toggle", (e) => {
+          if (e.target && e.target.classList && e.target.classList.contains("chapter-footnotes") && isBookReaderActive()) {
+            recalcBookLayout({ spreadIdx: book.spreadIdx, instant: true });
+          }
+        }, true);
+      }
+
+      if (bookSpreadFrame) {
+        bookSpreadFrame.addEventListener("touchstart", (e) => {
+          if (!isBookReaderActive() || !e.touches || e.touches.length !== 1) return;
+          if (isPageTurnBlocked(e.target)) {
+            book.touchStartX = null;
+            book.touchStartY = null;
+            return;
+          }
+          book.touchStartX = e.touches[0].clientX;
+          book.touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        bookSpreadFrame.addEventListener("touchend", (e) => {
+          if (!isBookReaderActive() || book.touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - book.touchStartX;
+          const dy = e.changedTouches[0].clientY - book.touchStartY;
+          book.touchStartX = null;
+          book.touchStartY = null;
+          if (isPageTurnBlocked(e.target)) return;
+          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            goBookSpread(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
 
       $("#font-toggle-btn").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-font");
@@ -7350,13 +8448,55 @@
         if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
         if (e.key === "/" && (state.view === "reader" || state.view === "full")) {
           e.preventDefault();
-          viewReader.classList.remove("sidebar-collapsed");
+          if (isBookReaderActive() || window.innerWidth <= 1024) {
+            viewReader.classList.add("drawer-open");
+            drawerBackdrop.hidden = false;
+          } else {
+            viewReader.classList.remove("sidebar-collapsed");
+          }
           searchInput.focus();
           return;
         }
         if (!e.metaKey && !e.ctrlKey && !e.altKey) {
           const isNeutralSpace =
             e.key === " " && activeTag !== "BUTTON" && activeTag !== "A" && !(document.activeElement && document.activeElement.hasAttribute("role"));
+
+          if (isBookReaderActive()) {
+            if (!isPageTurnBlocked(document.activeElement)) {
+              if (!e.shiftKey && (e.key === "ArrowRight" || e.key === "PageDown" || isNeutralSpace)) {
+                e.preventDefault();
+                goBookSpread(1);
+                return;
+              }
+              if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.shiftKey && isNeutralSpace)) {
+                e.preventDefault();
+                goBookSpread(-1);
+                return;
+              }
+            }
+            return;
+          }
+
+          if (state.layout === "book" && !isPageTurnBlocked(document.activeElement)) {
+            if (state.view === "cover" && e.key === "ArrowRight") {
+              e.preventDefault();
+              openView("toc");
+              return;
+            }
+            if (state.view === "toc") {
+              if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                openView("cover");
+                return;
+              }
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                openChapter("00-prologue");
+                return;
+              }
+            }
+          }
+
           if (!e.shiftKey) {
             const isDownKey = e.key === "ArrowDown" || e.key === "PageDown" || isNeutralSpace;
             if (isDownKey && handleEdgeKey("next")) {
@@ -7720,6 +8860,22 @@
       window.addEventListener("wheel", (e) => {
         if (e.ctrlKey || e.metaKey) return;
 
+        // In 2-page book spread mode, wheel turns spreads cleanly with debounce
+        if (isBookReaderActive()) {
+          if (isPageTurnBlocked(e.target)) return;
+          const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (Math.abs(dominant) < 6) return;
+          e.preventDefault();
+          const nowTs = Date.now();
+          if (nowTs - book.lastWheelTurnAt < 340) return;
+          book.lastWheelTurnAt = nowTs;
+          goBookSpread(dominant > 0 ? 1 : -1);
+          return;
+        }
+
+        // Disable vertical scroll auto-turn on cover/toc when in book mode
+        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
+
         // Normalize mouse-line / page wheel units into pixel-equivalent deltaY
         const rawDy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
         if (Math.abs(rawDy) < 1) return;
@@ -7776,9 +8932,11 @@
             }
           }, 900);
         }
-      }, { passive: true });
+      }, { passive: false });
 
       window.addEventListener("touchstart", (e) => {
+        if (isBookReaderActive()) return;
+        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
         if (!e.touches || e.touches.length !== 1) return;
         if (isPageTurnBlocked(e.target)) {
           pt.touchStartY = null;
@@ -8634,7 +9792,11 @@
           const mark = container.querySelector('mark[data-hl-id="' + item.id + '"]');
           const target = mark || (item.pid ? container.querySelector('[data-pid="' + item.pid + '"]') : null);
           if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (!isCover && typeof jumpToBookElement === "function" && typeof isBookReaderActive === "function" && isBookReaderActive()) {
+              jumpToBookElement(target, false);
+            } else {
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
             target.classList.remove("hl-flash");
             void target.offsetWidth;
             target.classList.add("hl-flash");
