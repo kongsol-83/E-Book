@@ -4868,18 +4868,110 @@ function build() {
       animation: bookPageFade 95ms ease-out;
     }
 
-    html[data-layout="book"] .cover-view .book-turn-cue-wrap {
+    html[data-layout="desktop"] .cover-view .book-turn-cue-wrap {
       display: none;
     }
-    html[data-layout="book"] .cover-view {
+    html[data-layout="desktop"] .cover-view {
       justify-content: center;
       padding: 18px 16px 24px;
       min-height: calc(100dvh - var(--topbar-h) - 3px);
       gap: 0;
     }
-    html[data-layout="book"] .cover-view .book-spread-wrap {
+    html[data-layout="desktop"] .cover-view .book-spread-wrap {
       max-width: min(1140px, calc(100vw - 124px));
       margin: 0;
+    }
+
+    /* Mobile Mode (data-layout="mobile"): Single-column vertical scroll layout across Cover, TOC, Reader */
+    html[data-layout="mobile"] .cover-view {
+      padding: 20px 16px 48px;
+      gap: 18px;
+      justify-content: flex-start;
+    }
+    html[data-layout="mobile"] .cover-view .book-desk-stage {
+      flex: 0 0 auto;
+    }
+    html[data-layout="mobile"] .cover-view .book-edge-btn {
+      display: none;
+    }
+    html[data-layout="mobile"] .cover-view .book-spread-wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    html[data-layout="mobile"] .cover-view .book-spread {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: auto;
+      box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.28);
+    }
+    html[data-layout="mobile"] .cover-view .bk-spine { display: none; }
+    html[data-layout="mobile"] .cover-view .bk-front { order: 1; }
+    html[data-layout="mobile"] .cover-view .bk-back  { order: 2; border-top: none; }
+    html[data-layout="mobile"] .cover-view .bk-flap  { order: 3; border-top: 1px solid var(--bk-flap-border); }
+    html[data-layout="mobile"] .cover-view .bk-back::after,
+    html[data-layout="mobile"] .cover-view .bk-front::before,
+    html[data-layout="mobile"] .cover-view .bk-front::after,
+    html[data-layout="mobile"] .cover-view .bk-flap::before { display: none; }
+    html[data-layout="mobile"] .cover-view .bk-front-main,
+    html[data-layout="mobile"] .cover-view .bk-back-main { padding: 30px 22px 22px; }
+    html[data-layout="mobile"] .cover-view .bk-flap-main { padding: 30px 22px 26px; }
+    html[data-layout="mobile"] .cover-view .bk-obi-front { padding: 16px 22px; }
+    html[data-layout="mobile"] .cover-view .bk-obi-back { padding: 16px 22px; flex-direction: column; align-items: flex-start; gap: 10px; }
+    html[data-layout="mobile"] .cover-view .bk-h1 { font-size: 28px; }
+    html[data-layout="mobile"] .cover-view .bk-ed-grid { max-width: 100%; gap: 6px; }
+    html[data-layout="mobile"] .cover-view .book-turn-cue-wrap { max-width: 480px; width: 100%; }
+
+    html[data-layout="mobile"] .toc-view {
+      padding: 20px 16px 48px;
+      justify-content: flex-start;
+    }
+    html[data-layout="mobile"] .toc-view .book-desk-stage {
+      flex: 0 0 auto;
+    }
+    html[data-layout="mobile"] .toc-view .book-edge-btn,
+    html[data-layout="mobile"] .toc-view .book-gutter,
+    html[data-layout="mobile"] .toc-view .book-running-head,
+    html[data-layout="mobile"] .toc-view .book-running-foot { display: none; }
+    html[data-layout="mobile"] .toc-spread-frame {
+      width: min(520px, 100%);
+      height: auto;
+      min-height: auto;
+      box-shadow: var(--paper-shadow);
+    }
+    html[data-layout="mobile"] .toc-spread-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 22px 22px 18px;
+    }
+    html[data-layout="mobile"] .toc-mobile-foot { display: flex; }
+
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) {
+      max-width: 100%;
+    }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 70;
+      box-shadow: var(--shadow-ambient);
+    }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode):not(.drawer-open) .sidebar { display: none; }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode).drawer-open .sidebar { display: flex; }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) .reader-main {
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 18px 72px;
+    }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) .compare-grid {
+      grid-template-columns: 1fr;
+    }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) .chapter-footer-nav {
+      grid-template-columns: 1fr;
+    }
+    html[data-layout="mobile"] .reader-shell:not(.is-full-mode) .nav-card-primary {
+      text-align: left;
     }
 
     .book-desk-stage {
@@ -4946,14 +5038,19 @@ function build() {
       overflow: hidden;
     }
 
-    /* Cool obsidian inner surfaces inside Dark book spread & TOC */
+    /* Cool obsidian inner surfaces inside Dark book spread, TOC & mobile mode */
     html[data-theme="dark"] .toc-view,
-    html[data-theme="dark"] .reader-shell.is-book-mode:not(.is-full-mode) {
+    html[data-theme="dark"] .reader-shell.is-book-mode:not(.is-full-mode),
+    html[data-theme="dark"][data-layout="mobile"] .reader-shell:not(.is-full-mode) {
+      --bg: #14171E;
       --bg-low: #1D212B;
       --bg-card: #232834;
       --bg-container: #2A303E;
       --border: rgba(246, 244, 238, 0.13);
       --border-soft: rgba(246, 244, 238, 0.08);
+    }
+    html[data-theme="dark"][data-layout="mobile"] .reader-shell:not(.is-full-mode) {
+      background: var(--bg);
     }
 
     /* Keep floating pills clear of the open book paper */
@@ -6512,7 +6609,7 @@ function build() {
       </nav>
 
       <div class="topbar-controls">
-        <button type="button" id="layout-toggle-btn" class="ctrl-mini" title="보기 방식 전환 (2쪽 펼침 / 세로 스크롤)">2쪽</button>
+        <button type="button" id="layout-toggle-btn" class="ctrl-mini" title="보기 모드 전환 (데스크톱 / 모바일)">데스크톱</button>
         <div class="pill-group hide-xs" role="group" aria-label="글자 크기">
           <button type="button" id="size-dec-btn" class="pill-btn" title="글자 작게">A-</button>
           <button type="button" id="size-inc-btn" class="pill-btn" title="글자 크게">A+</button>
@@ -6787,7 +6884,7 @@ function build() {
 
       const state = {
         view: "cover", // cover | toc | reader | full
-        layout: "book", // book | scroll
+        layout: "desktop", // desktop | mobile
         slug: "00-prologue",
         readSet: new Set(),
         activeFnBtn: null,
@@ -6895,13 +6992,13 @@ function build() {
       function isBookReaderActive() {
         return (
           state.view === "reader" &&
-          state.layout === "book" &&
+          state.layout === "desktop" &&
           !readerMain.classList.contains("full-book-mode")
         );
       }
 
       function isBookFlowMode() {
-        return state.layout === "book" && state.view !== "full";
+        return state.layout === "desktop" && state.view !== "full";
       }
 
       function animateBookFlip(el, delta) {
@@ -6918,7 +7015,11 @@ function build() {
         try {
           const theme = localStorage.getItem(STORAGE_PREFIX + "theme") || "light";
           const size = localStorage.getItem(STORAGE_PREFIX + "size") || "md";
-          const layout = localStorage.getItem(STORAGE_PREFIX + "layout") || "book";
+          const savedLayout = localStorage.getItem(STORAGE_PREFIX + "layout");
+          let layout;
+          if (savedLayout === "desktop" || savedLayout === "book") layout = "desktop";
+          else if (savedLayout === "mobile" || savedLayout === "scroll") layout = "mobile";
+          else layout = window.innerWidth >= 960 ? "desktop" : "mobile";
           const lastSlug = localStorage.getItem(STORAGE_PREFIX + "lastSlug");
           const savedRead = JSON.parse(localStorage.getItem(STORAGE_PREFIX + "read") || "[]");
           savedRead.forEach((s) => state.readSet.add(s));
@@ -6956,7 +7057,7 @@ function build() {
         if (persist) savePref("size", sz);
         if (isBookReaderActive()) {
           requestAnimationFrame(() => recalcBookLayout({ ratio, instant: true }));
-        } else if (state.layout === "book") {
+        } else if (state.layout === "desktop") {
           requestAnimationFrame(() => measureAllBookPages(true));
         }
       }
@@ -6975,12 +7076,12 @@ function build() {
 
       function syncLayoutButtonLabel() {
         if (!layoutToggleBtn) return;
-        if (state.layout === "book") {
-          layoutToggleBtn.textContent = window.innerWidth >= 960 ? "2쪽" : "1쪽";
-          layoutToggleBtn.setAttribute("title", "현재 책 펼침 모드 · 누르면 세로 스크롤로 전환");
+        if (state.layout === "desktop") {
+          layoutToggleBtn.textContent = "데스크톱";
+          layoutToggleBtn.setAttribute("title", "현재 데스크톱(2쪽 펼침) 보기 · 누르면 모바일(세로 스크롤)로 전환");
         } else {
-          layoutToggleBtn.textContent = "스크롤";
-          layoutToggleBtn.setAttribute("title", "현재 세로 스크롤 모드 · 누르면 책 펼침으로 전환");
+          layoutToggleBtn.textContent = "모바일";
+          layoutToggleBtn.setAttribute("title", "현재 모바일(세로 스크롤) 보기 · 누르면 데스크톱(2쪽 펼침)으로 전환");
         }
       }
 
@@ -6988,15 +7089,15 @@ function build() {
         const isBookReader = isBookReaderActive();
         const isBookView =
           isBookReader ||
-          (state.layout === "book" && (state.view === "cover" || state.view === "toc"));
+          (state.layout === "desktop" && (state.view === "cover" || state.view === "toc"));
         document.body.classList.toggle("is-book-view", isBookView);
         document.body.classList.toggle("is-book-reader", isBookReader);
       }
 
       function applyLayout(mode, persist = true) {
-        state.layout = mode === "scroll" ? "scroll" : "book";
+        state.layout = mode === "mobile" || mode === "scroll" ? "mobile" : "desktop";
         document.documentElement.setAttribute("data-layout", state.layout);
-        viewReader.classList.toggle("is-book-mode", state.layout === "book");
+        viewReader.classList.toggle("is-book-mode", state.layout === "desktop");
         syncLayoutButtonLabel();
         syncBodyBookClasses();
         if (persist) savePref("layout", state.layout);
@@ -7005,12 +7106,16 @@ function build() {
         if (typeof closeHlViewer === "function") closeHlViewer();
         if (typeof hideSelBar === "function") hideSelBar();
 
-        if (state.layout === "scroll") {
+        if (state.layout === "mobile") {
           clearBookArticleVars();
+          resetPageTurnState(200);
           updateProgress();
         } else if (state.view === "reader" && !readerMain.classList.contains("full-book-mode")) {
           scrollTopInstant();
-          requestAnimationFrame(() => recalcBookLayout({ instant: true }));
+          requestAnimationFrame(() => recalcBookLayout({ instant: true, forceAll: true }));
+        } else {
+          scrollTopInstant();
+          requestAnimationFrame(() => measureAllBookPages(false));
         }
       }
 
@@ -7135,7 +7240,7 @@ function build() {
       }
 
       function measureAllBookPages(force = false) {
-        if (state.layout !== "book" || !bookViewport) return;
+        if (state.layout !== "desktop" || !bookViewport) return;
         const wasReaderHidden = viewReader.hidden;
         const prevInlineStyle = viewReader.style.cssText;
         if (wasReaderHidden) {
@@ -7491,7 +7596,7 @@ function build() {
           topbarContext.textContent = "차례";
           document.title = "차례 — " + BASE_TITLE;
           $$(".toc-item-btn").forEach((b) => b.classList.toggle("is-current", b.dataset.openChapter === state.slug));
-          if (state.layout === "book") {
+          if (state.layout === "desktop") {
             requestAnimationFrame(() => measureAllBookPages(false));
           }
           if (!skipHash) safeReplaceHash("#toc");
@@ -7751,7 +7856,7 @@ function build() {
         if (state.view !== "reader" && state.view !== "full") {
           openChapter(state.slug);
         }
-        if (isBookReaderActive() || window.innerWidth <= 1024) {
+        if (isBookReaderActive() || state.layout === "mobile" || window.innerWidth <= 1024) {
           const open = viewReader.classList.toggle("drawer-open");
           drawerBackdrop.hidden = !open;
         } else {
@@ -7763,7 +7868,7 @@ function build() {
 
       if (layoutToggleBtn) {
         layoutToggleBtn.addEventListener("click", () => {
-          applyLayout(state.layout === "book" ? "scroll" : "book", true);
+          applyLayout(state.layout === "desktop" ? "mobile" : "desktop", true);
         });
       }
 
@@ -7775,7 +7880,7 @@ function build() {
       // Repaginate automatically on resize, font load, image load, and endnotes toggle
       window.addEventListener("resize", () => {
         syncLayoutButtonLabel();
-        if (state.layout !== "book") return;
+        if (state.layout !== "desktop") return;
         const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
         if (book.resizeTimer) clearTimeout(book.resizeTimer);
         book.resizeTimer = setTimeout(() => {
@@ -7790,7 +7895,7 @@ function build() {
           if (isBookReaderActive()) {
             const ratio = book.totalSpreads > 1 ? book.spreadIdx / (book.totalSpreads - 1) : 0;
             recalcBookLayout({ ratio, instant: true, forceAll: true });
-          } else if (state.layout === "book") {
+          } else if (state.layout === "desktop") {
             measureAllBookPages(true);
           }
         });
@@ -7944,7 +8049,7 @@ function build() {
         if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
         if (e.key === "/" && (state.view === "reader" || state.view === "full")) {
           e.preventDefault();
-          if (isBookReaderActive() || window.innerWidth <= 1024) {
+          if (isBookReaderActive() || state.layout === "mobile" || window.innerWidth <= 1024) {
             viewReader.classList.add("drawer-open");
             drawerBackdrop.hidden = false;
           } else {
@@ -8487,7 +8592,7 @@ function build() {
 
       window.addEventListener("touchstart", (e) => {
         if (isBookReaderActive()) return;
-        if (state.layout === "book" && (state.view === "cover" || state.view === "toc")) return;
+        if (state.layout === "desktop" && (state.view === "cover" || state.view === "toc")) return;
         if (!e.touches || e.touches.length !== 1) return;
         if (isPageTurnBlocked(e.target)) {
           pt.touchStartY = null;
