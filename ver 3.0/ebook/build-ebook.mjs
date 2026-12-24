@@ -6510,71 +6510,21 @@ function build() {
       .brand-btn { display: none; }
     }
 
-    /* Print / Save-as-PDF Stylesheet (All 17 Chapters Sequentially) */
+    /* Disable Print / Save-as-PDF to protect unpublished manuscript */
     @media print {
-      @page { margin: 18mm 16mm; }
-      body { background: #FFFFFF !important; color: #111111 !important; }
-      .progress-track, .topbar, .path-ribbon, .sidebar, .drawer-backdrop,
-      .fn-popover, .chapter-sec-nav, .chapter-footer-nav, .cover-actions,
-      .book-turn-footer, .book-turn-cue-wrap, .toc-turn-footer, .page-turn-cue,
-      .book-edge-btn, .book-gutter, .book-running-head, .book-running-foot, .toc-mobile-foot,
-      .book-paths-section, .fn-back-btn, .fn-toggle-hint, .img-lightbox, .figure-zoom-badge,
-      .hl-sel-bar, .hl-composer, .hl-viewer, .fab-stack, .fab-stack-left, .patch-fab, .patch-backdrop, .patch-drawer, .notes-fab, .review-fab, .side-feedback-tip,
-      .side-drawer, .notes-drawer, .review-drawer, .hl-toast { display: none !important; }
-      .book-desk-stage, .book-spread-frame, .book-viewport-wrap, .book-viewport, .toc-spread-body {
-        display: block !important;
-        width: auto !important;
-        height: auto !important;
-        min-height: 0 !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        overflow: visible !important;
+      body > * { display: none !important; }
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        padding: 40mm 20mm !important;
       }
-      .reader-shell.is-book-mode .chapter-article {
-        column-width: auto !important;
-        column-count: 1 !important;
-        transform: none !important;
-        width: 100% !important;
-        height: auto !important;
+      body::before {
+        content: "〈게임 기획자, 보드게임을 출시하다〉 — 원고 보호를 위해 인쇄 및 PDF 저장이 비활성화되어 있습니다.";
+        display: block;
+        font-family: var(--font-ui);
+        font-size: 13pt;
+        text-align: center;
       }
-      .hl-mark, .hl-review-mark {
-        background: transparent !important;
-        border-bottom: none !important;
-        color: inherit !important;
-        padding: 0 !important;
-      }
-      .fn-section-head {
-        background: transparent !important;
-        border: none !important;
-        padding: 0 0 8px !important;
-      }
-      .cover-view, .toc-view, .reader-shell, .chapter-article {
-        display: block !important;
-        min-height: auto !important;
-      }
-      .cover-view { page-break-after: always; padding: 0; background: #FFFFFF !important; }
-      .book-sheet { max-width: 100%; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
-      .book-sheet::before, .cover-jacket::after, .book-page-divider { display: none !important; }
-      .cover-jacket { min-height: 220mm; page-break-after: always; padding: 32mm 10mm 16mm; }
-      .cover-scroll-cue, .cover-ed-zoom-icon { display: none !important; }
-      .book-section { padding: 12mm 0; break-inside: avoid; }
-      .cover-ed-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-      .toc-view { page-break-after: always; padding: 0; max-width: 100%; }
-      .toc-book-list { gap: 18px; }
-      .toc-part-block + .toc-part-block { padding-top: 14px; }
-      .reader-main { padding: 0; display: block; }
-      .chapter-article {
-        max-width: 100%;
-        page-break-before: always;
-        border-bottom: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .chapter-prose { font-size: 10.5pt; line-height: 1.75; }
-      .part-divider { break-inside: avoid; }
-      .editorial-quote, .coldopen-stage, .fn-item, .editorial-figure, .editorial-diagram, .editorial-compare { break-inside: avoid; }
-      .coldopen-stage { background: #F8F7F4 !important; border: 1px solid #DCD9D2 !important; border-left: 3px solid #D94E34 !important; box-shadow: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -6619,7 +6569,6 @@ function build() {
           <button type="button" class="pill-btn" data-set-theme="sepia" aria-pressed="false">Sepia</button>
           <button type="button" class="pill-btn" data-set-theme="dark" aria-pressed="false">Dark</button>
         </div>
-        <button type="button" id="print-btn" class="ctrl-mini hide-xs" title="전체 PDF 인쇄">PDF</button>
       </div>
     </div>
   </header>
@@ -7950,27 +7899,6 @@ function build() {
         const cur = document.documentElement.getAttribute("data-size");
         const idx = Math.min(SIZES.length - 1, SIZES.indexOf(cur) + 1);
         applySize(SIZES[idx]);
-      });
-
-      let prePrintFootnoteStates = null;
-      function expandFootnotesForPrint() {
-        const list = $$(".chapter-footnotes");
-        prePrintFootnoteStates = list.map((el) => el.open);
-        list.forEach((el) => { el.open = true; });
-      }
-      function restoreFootnotesAfterPrint() {
-        if (!prePrintFootnoteStates) return;
-        $$(".chapter-footnotes").forEach((el, i) => {
-          el.open = Boolean(prePrintFootnoteStates[i]);
-        });
-        prePrintFootnoteStates = null;
-      }
-      window.addEventListener("beforeprint", expandFootnotesForPrint);
-      window.addEventListener("afterprint", restoreFootnotesAfterPrint);
-
-      $("#print-btn").addEventListener("click", () => {
-        expandFootnotesForPrint();
-        window.print();
       });
 
       // Full-Text Search
