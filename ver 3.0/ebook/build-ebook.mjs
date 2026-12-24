@@ -5013,9 +5013,9 @@ function build() {
       height: 44px;
       flex-shrink: 0;
       padding: 0 44px 10px;
-      display: grid;
-      grid-template-columns: 80px minmax(0, 1fr) 80px;
+      display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 16px;
       font-family: var(--font-mono);
       font-size: 11.5px;
@@ -5026,40 +5026,13 @@ function build() {
     }
     .book-page-num-l { text-align: left; font-variant-numeric: tabular-nums; }
     .book-page-num-r { text-align: right; font-variant-numeric: tabular-nums; }
-    .book-foot-center {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      min-width: 0;
-    }
-    .book-scrubber-wrap {
-      flex: 0 1 220px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-    }
-    .book-scrubber-track {
-      width: 100%;
-      height: 3px;
-      border-radius: 999px;
-      background: var(--paper-rule);
-      overflow: hidden;
-      position: relative;
-    }
-    .book-scrubber-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--paper-brass);
-      border-radius: 999px;
-      transition: width 180ms ease-out;
-    }
     .book-page-status {
+      display: none;
       font-family: var(--font-ui);
       font-size: 11.5px;
       color: var(--ink-muted);
       white-space: nowrap;
+      text-align: center;
       font-variant-numeric: tabular-nums;
     }
     .book-mobile-nav-btn {
@@ -6345,6 +6318,7 @@ function build() {
         padding: 10px 24px 8px;
       }
       .book-running-foot {
+        display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
         padding: 0 18px 10px;
         height: 46px;
@@ -6353,7 +6327,7 @@ function build() {
       .book-page-num-l,
       .book-page-num-r { display: none; }
       .book-mobile-nav-btn { display: inline-flex; }
-      .book-scrubber-wrap { flex: 1 1 auto; }
+      .book-page-status { display: block; }
 
       .toc-view {
         padding: 16px 12px 28px;
@@ -6696,9 +6670,6 @@ function build() {
 
         <div class="book-running-foot" aria-hidden="true">
           <span class="book-page-num-l">ii</span>
-          <div class="book-foot-center">
-            <span class="book-page-status" data-book-total-pages>총 ${totalEstPages}p</span>
-          </div>
           <span class="book-page-num-r">iii</span>
         </div>
 
@@ -6762,14 +6733,7 @@ function build() {
           <div class="book-running-foot">
             <button type="button" id="book-mobile-prev" class="book-mobile-nav-btn" aria-label="이전 쪽">‹ 이전</button>
             <span id="book-page-left" class="book-page-num-l" aria-hidden="true">1</span>
-            <div class="book-foot-center">
-              <div id="book-scrubber" class="book-scrubber-wrap" role="slider" tabindex="0" aria-label="이 편 페이지 이동" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
-                <div class="book-scrubber-track">
-                  <div id="book-scrubber-fill" class="book-scrubber-fill"></div>
-                </div>
-              </div>
-              <span id="book-page-status" class="book-page-status">1–2 / 2쪽</span>
-            </div>
+            <span id="book-page-status" class="book-page-status">1 / 1p</span>
             <span id="book-page-right" class="book-page-num-r" aria-hidden="true">2</span>
             <button type="button" id="book-mobile-next" class="book-mobile-nav-btn" aria-label="다음 쪽">다음 ›</button>
           </div>
@@ -6923,8 +6887,6 @@ function build() {
       const bookPageLeft = $("#book-page-left");
       const bookPageRight = $("#book-page-right");
       const bookPageStatus = $("#book-page-status");
-      const bookScrubber = $("#book-scrubber");
-      const bookScrubberFill = $("#book-scrubber-fill");
       const bookPrevBtn = $("#book-prev-btn");
       const bookNextBtn = $("#book-next-btn");
       const bookMobilePrev = $("#book-mobile-prev");
@@ -7075,20 +7037,7 @@ function build() {
             book.pagesPerSpread === 2 && globalRight > globalLeft ? String(globalRight) : "";
         }
         if (bookPageStatus) {
-          bookPageStatus.textContent =
-            book.pagesPerSpread === 2 && globalRight > globalLeft
-              ? globalLeft + "–" + globalRight + " / " + totalP + "p"
-              : globalLeft + " / " + totalP + "p";
-        }
-
-        const pct =
-          book.totalSpreads <= 1
-            ? 100
-            : Math.round((book.spreadIdx / (book.totalSpreads - 1)) * 100);
-        if (bookScrubberFill) bookScrubberFill.style.width = pct + "%";
-        if (bookScrubber) {
-          bookScrubber.setAttribute("aria-valuemax", String(book.totalSpreads));
-          bookScrubber.setAttribute("aria-valuenow", String(book.spreadIdx + 1));
+          bookPageStatus.textContent = globalLeft + " / " + totalP + "p";
         }
 
         const prevLabel =
@@ -7822,16 +7771,6 @@ function build() {
       if (bookNextBtn) bookNextBtn.addEventListener("click", () => goBookSpread(1));
       if (bookMobilePrev) bookMobilePrev.addEventListener("click", () => goBookSpread(-1));
       if (bookMobileNext) bookMobileNext.addEventListener("click", () => goBookSpread(1));
-
-      if (bookScrubber) {
-        bookScrubber.addEventListener("click", (e) => {
-          if (!isBookReaderActive() || book.totalSpreads <= 1) return;
-          const rect = bookScrubber.getBoundingClientRect();
-          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-          const idx = Math.round(ratio * (book.totalSpreads - 1));
-          setBookSpreadIndex(idx, false);
-        });
-      }
 
       // Repaginate automatically on resize, font load, image load, and endnotes toggle
       window.addEventListener("resize", () => {
