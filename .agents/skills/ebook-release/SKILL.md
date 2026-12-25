@@ -19,7 +19,7 @@ description: >-
    node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head
    ```
 2. **패치노트 갱신 ([ver 3.0/PATCH-NOTES.md](../../../ver%203.0/PATCH-NOTES.md))**:
-   - 독자 체감 변경이 있을 때 SemVer(`vX.Y.Z · YYYY-MM-DD · 한 줄 제목`) 형식으로 최상단에 추가한다.
+   - **버전 난립 방지**: 같은 날·동일 작업 흐름의 UI 미세 조정, 교열, 후속 마감은 새 버전을 올리지 않고 현행 최상단 릴리스에 통합한다. 새 마이너 버전(`vX.Y.0 · YYYY-MM-DD · 한 줄 제목`)은 독자 관점의 큰 묶음 개편(피드백 라운드 반영, 대규모 문체·구조 개편 등)일 때만 추가한다.
    - 하위 섹션은 `### [FEATURE]` / `[NEW]` / `[IMPROVE]` / `[FIX]` / `[KEEP]`, 항목은 `- [00-prologue, 01-ch01] ...` 슬러그 규칙을 지켜 `build-ebook.mjs` 파서와 정확히 맞춘다.
    - 과장 마케팅 문구 대신 원고·리더에 실제 반영된 내용만 담백하게 적는다.
 
