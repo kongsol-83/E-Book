@@ -39,41 +39,33 @@ const FEEDBACK_ENDPOINT =
 const PARTS = [
   {
     id: "part-1",
-    code: "PART 01",
     short: "1부",
+    name: "첫 프로토타입",
     title: "1부. 첫 프로토타입",
-    lead: "",
-    rangeLabel: "기록 01 — 기록 03",
     chapters: ["00-prologue.md", "01-ch01.md", "02-ch02.md", "03-ch03.md"],
     dividerBefore: "01-ch01.md",
   },
   {
     id: "part-2",
-    code: "PART 02",
     short: "2부",
+    name: "규칙 다듬기와 디자인",
     title: "2부. 규칙 다듬기와 디자인",
-    lead: "",
-    rangeLabel: "기록 04 — 기록 06",
     chapters: ["04-ch04.md", "05-ch05.md", "06-ch06.md"],
     dividerBefore: "04-ch04.md",
   },
   {
     id: "part-3",
-    code: "PART 03",
     short: "3부",
+    name: "공장 발주와 정식 출시",
     title: "3부. 공장 발주와 정식 출시",
-    lead: "",
-    rangeLabel: "기록 07 — 기록 11",
     chapters: ["07-ch07.md", "08-ch08.md", "09-ch09.md", "10-ch10.md", "11-ch11.md"],
     dividerBefore: "07-ch07.md",
   },
   {
     id: "part-4",
-    code: "PART 04",
     short: "4부",
+    name: "해외 출간과 그 뒤의 일들",
     title: "4부. 해외 출간과 그 뒤의 일들",
-    lead: "",
-    rangeLabel: "기록 12 — 기록 14 · 에필로그 · 부록",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
     dividerBefore: "12-ch12.md",
   },
@@ -527,7 +519,6 @@ function parseChapter(fileName, globalIndex) {
     shortTitle,
     fullTitle,
     partId: part.id,
-    partCode: part.code,
     partShort: part.short,
     partTitle: part.title,
     isPartStart: part.dividerBefore === fileName,
@@ -980,18 +971,40 @@ function build() {
     .map((ch, idx) => {
       const partObj = PARTS.find((p) => p.id === ch.partId);
       const partIdx = PARTS.indexOf(partObj);
+      const partStartIdx = Math.max(0, partObj.chapters.indexOf(partObj.dividerBefore));
+      const partChapterObjs = partObj.chapters
+        .slice(partStartIdx)
+        .map((f) => chapters.find((c) => c.fileName === f))
+        .filter(Boolean);
+      const partListHtml = partChapterObjs
+        .map((c) => {
+          const numMatch = c.badge.match(/^기록\s*(\d+)$/);
+          const bullet = numMatch ? numMatch[1] : c.badge;
+          const isWordBullet = !numMatch;
+          return (
+            `<li class="part-divider-item">` +
+            `<button type="button" class="part-divider-link" data-open-chapter="${c.slug}">` +
+            `<span class="part-divider-bullet mono-label${isWordBullet ? " is-word" : ""}">${escapeHtml(bullet)}</span>` +
+            `<span class="part-divider-ch-title">${escapeHtml(c.shortTitle)}</span>` +
+            `</button>` +
+            `</li>`
+          );
+        })
+        .join("");
+
       const dividerHtml = ch.isPartStart
         ? `
         <section class="part-divider" aria-label="${escapeHtml(partObj.title)}">
           ${partDividerSvg(partIdx)}
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">${escapeHtml(partObj.code)}</span>
+              <span class="part-divider-num accent-text">${escapeHtml(partObj.short)}</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
-            <h2 class="part-divider-title">${escapeHtml(partObj.title)}</h2>
-            ${partObj.lead ? `<p class="part-divider-lead">${escapeHtml(partObj.lead)}</p>` : ""}
-            <div class="part-divider-foot mono-label">${escapeHtml(partObj.rangeLabel)}</div>
+            <h2 class="part-divider-title">${escapeHtml(partObj.name)}</h2>
+            <ol class="part-divider-list" aria-label="${escapeHtml(partObj.short)} 수록 편">
+              ${partListHtml}
+            </ol>
           </div>
         </section>`
         : "";
@@ -1034,14 +1047,20 @@ function build() {
       const prevCh = idx > 0 ? chapters[idx - 1] : null;
       const nextCh = idx < chapters.length - 1 ? chapters[idx + 1] : null;
 
+      const isStandaloneChapter =
+        ch.slug === "00-prologue" || ch.slug === "99-epilogue" || ch.slug === "appendix-bgg-faq";
+      const chapterKickerText = isStandaloneChapter
+        ? ch.badge
+        : `${ch.partShort} · ${ch.badge}`;
+
       return `
       <article class="chapter-article" id="ch-${ch.slug}" data-slug="${ch.slug}" data-index="${ch.index}" hidden>
         ${dividerHtml}
         <header class="chapter-header">
           <div class="chapter-kicker">
-            <span class="mono-label accent-text">${escapeHtml(ch.partShort)} · ${escapeHtml(ch.badge)}</span>
+            <span class="mono-label accent-text">${escapeHtml(chapterKickerText)}</span>
           </div>
-          <h1 class="chapter-h1">${escapeHtml(ch.fullTitle)}</h1>
+          <h1 class="chapter-h1">${escapeHtml(ch.shortTitle)}</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             ${secPillsHtml}
           </nav>
@@ -1063,7 +1082,7 @@ function build() {
                   </button>`
                 : `<button type="button" class="nav-card-btn" data-open-view="toc">
                     <span class="mono-label muted-text">← 차례로</span>
-                    <span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span>
+                    <span class="nav-card-title">전체 차례</span>
                   </button>`
             }
           </div>
@@ -1075,8 +1094,8 @@ function build() {
                     <span class="nav-card-title">${escapeHtml(nextCh.fullTitle)}</span>
                   </button>`
                 : `<button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover">
-                    <span class="mono-label">완독 · 표지로 →</span>
-                    <span class="nav-card-title">처음 화면으로 돌아가기</span>
+                    <span class="mono-label">표지로 →</span>
+                    <span class="nav-card-title">처음 화면으로</span>
                   </button>`
             }
           </div>
@@ -7199,10 +7218,12 @@ function build() {
     html[data-layout="mobile"] .chapter-article {
       padding-bottom: 72px;
     }
-    html[data-layout="mobile"] .part-divider-svg {
-      width: 170px;
-      height: 170px;
-      opacity: 0.42;
+    html[data-layout="mobile"] .part-svg {
+      width: 156px;
+      height: 156px;
+      right: -18px;
+      top: -14px;
+      opacity: 0.32;
     }
     body.is-book-view .fab-stack-left,
     body.is-book-view .fab-stack {
@@ -7567,7 +7588,7 @@ function build() {
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider {
       height: calc(var(--vp-h, 580px) - 2px);
       margin: 0;
-      padding: 36px 24px 32px;
+      padding: 28px 20px 24px;
       border: none;
       border-radius: 0;
       background: transparent;
@@ -7579,24 +7600,28 @@ function build() {
       -webkit-column-break-after: always;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-svg {
-      opacity: 0.48;
-      width: 220px;
-      height: 220px;
+      opacity: 0.42;
+      width: 210px;
+      height: 210px;
       right: -14px;
-      top: 12px;
+      top: 8px;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-title {
       font-family: var(--font-display);
-      font-size: clamp(22px, 2.2vw, 27px);
+      font-size: clamp(23px, 2.3vw, 28px);
       font-weight: 700;
-      line-height: 1.32;
+      line-height: 1.3;
       letter-spacing: -0.03em;
       word-break: keep-all;
     }
-    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-lead {
-      font-family: var(--font-prose);
-      font-size: 14px;
-      line-height: 1.75;
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-list {
+      margin-top: 14px;
+      padding-top: 16px;
+      gap: 9px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-ch-title {
+      font-size: 13.5px;
+      line-height: 1.48;
     }
 
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-header {
@@ -7896,41 +7921,84 @@ function build() {
       z-index: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
     }
     .part-divider-kicker {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+    }
+    .part-divider-num {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
     .part-rule {
-      width: 44px;
+      width: 36px;
       height: 2px;
       background: var(--accent);
     }
     .part-divider-title {
-      margin: 6px 0 0;
+      margin: 4px 0 0;
       font-family: var(--font-display);
       font-size: clamp(24px, 3.6vw, 34px);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.28;
+      letter-spacing: -0.03em;
       color: var(--primary);
       word-break: keep-all;
       text-wrap: balance;
     }
-    .part-divider-lead {
-      margin: 0;
-      max-width: 46ch;
-      font-family: var(--font-display);
-      font-size: 16px;
-      line-height: 1.7;
-      color: var(--ink-muted);
-    }
-    .part-divider-foot {
-      margin-top: 8px;
-      padding-top: 14px;
+    .part-divider-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 16px 0 0;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .part-divider-item {
+      margin: 0;
+    }
+    .part-divider-link {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 10px;
+      padding: 2px 0;
+      text-align: left;
+      color: var(--ink-body);
+      transition: color 140ms ease-out;
+    }
+    .part-divider-link:hover {
+      color: var(--accent-ink);
+    }
+    .part-divider-link:hover .part-divider-bullet {
+      color: var(--accent);
+    }
+    .part-divider-bullet {
+      font-size: 12px;
+      font-weight: 700;
       color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      transition: color 140ms ease-out;
+    }
+    .part-divider-bullet.is-word {
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .part-divider-ch-title {
+      font-family: var(--font-prose);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      word-break: keep-all;
     }
 
     /* Chapter Header */
@@ -8626,7 +8694,7 @@ function build() {
       .ctrl-mini { padding: 4px 7px; font-size: 11px; }
       .pill-btn { padding: 4px 5px; font-size: 10.5px; }
       .cover-view { padding: 14px 12px 72px; gap: 18px; }
-      .part-divider-svg { width: 170px; height: 170px; opacity: 0.42; }
+      .part-svg { width: 156px; height: 156px; right: -18px; top: -14px; opacity: 0.32; }
       .book-spread {
         grid-template-columns: minmax(0, 1fr);
         box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.28);
@@ -9583,11 +9651,11 @@ function build() {
           '<div class="nav-slot nav-prev">' +
           (prevCh
             ? '<button type="button" class="nav-card-btn" data-open-chapter="' + prevCh.slug + '"><span class="mono-label muted-text">← 이전 편</span><span class="nav-card-title">' + prevCh.fullTitle + "</span></button>"
-            : '<button type="button" class="nav-card-btn" data-open-view="toc"><span class="mono-label muted-text">← 차례로</span><span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span></button>') +
+            : '<button type="button" class="nav-card-btn" data-open-view="toc"><span class="mono-label muted-text">← 차례로</span><span class="nav-card-title">전체 차례</span></button>') +
           '</div><div class="nav-slot nav-next">' +
           (nextCh
             ? '<button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="' + nextCh.slug + '"><span class="mono-label">다음 편 →</span><span class="nav-card-title">' + nextCh.fullTitle + "</span></button>"
-            : '<button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover"><span class="mono-label">완독 · 표지로 →</span><span class="nav-card-title">처음 화면으로 돌아가기</span></button>') +
+            : '<button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover"><span class="mono-label">표지로 →</span><span class="nav-card-title">처음 화면으로</span></button>') +
           "</div>";
       }
 
@@ -9912,7 +9980,16 @@ function build() {
 
         const chBtn = e.target.closest("[data-open-chapter]");
         if (chBtn) {
-          openChapter(chBtn.dataset.openChapter);
+          const targetSlug = chBtn.dataset.openChapter;
+          if (chBtn.classList.contains("part-divider-link") && state.view === "reader" && state.slug === targetSlug) {
+            const art = document.getElementById("ch-" + targetSlug);
+            const hdr = art && art.querySelector(".chapter-header");
+            if (hdr && !isBookReaderActive()) {
+              hdr.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+            return;
+          }
+          openChapter(targetSlug);
           return;
         }
 

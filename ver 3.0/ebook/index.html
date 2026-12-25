@@ -1333,10 +1333,12 @@
     html[data-layout="mobile"] .chapter-article {
       padding-bottom: 72px;
     }
-    html[data-layout="mobile"] .part-divider-svg {
-      width: 170px;
-      height: 170px;
-      opacity: 0.42;
+    html[data-layout="mobile"] .part-svg {
+      width: 156px;
+      height: 156px;
+      right: -18px;
+      top: -14px;
+      opacity: 0.32;
     }
     body.is-book-view .fab-stack-left,
     body.is-book-view .fab-stack {
@@ -1701,7 +1703,7 @@
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider {
       height: calc(var(--vp-h, 580px) - 2px);
       margin: 0;
-      padding: 36px 24px 32px;
+      padding: 28px 20px 24px;
       border: none;
       border-radius: 0;
       background: transparent;
@@ -1713,24 +1715,28 @@
       -webkit-column-break-after: always;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-svg {
-      opacity: 0.48;
-      width: 220px;
-      height: 220px;
+      opacity: 0.42;
+      width: 210px;
+      height: 210px;
       right: -14px;
-      top: 12px;
+      top: 8px;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-title {
       font-family: var(--font-display);
-      font-size: clamp(22px, 2.2vw, 27px);
+      font-size: clamp(23px, 2.3vw, 28px);
       font-weight: 700;
-      line-height: 1.32;
+      line-height: 1.3;
       letter-spacing: -0.03em;
       word-break: keep-all;
     }
-    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-lead {
-      font-family: var(--font-prose);
-      font-size: 14px;
-      line-height: 1.75;
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-list {
+      margin-top: 14px;
+      padding-top: 16px;
+      gap: 9px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .part-divider-ch-title {
+      font-size: 13.5px;
+      line-height: 1.48;
     }
 
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-header {
@@ -2030,41 +2036,84 @@
       z-index: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
     }
     .part-divider-kicker {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+    }
+    .part-divider-num {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
     .part-rule {
-      width: 44px;
+      width: 36px;
       height: 2px;
       background: var(--accent);
     }
     .part-divider-title {
-      margin: 6px 0 0;
+      margin: 4px 0 0;
       font-family: var(--font-display);
       font-size: clamp(24px, 3.6vw, 34px);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.28;
+      letter-spacing: -0.03em;
       color: var(--primary);
       word-break: keep-all;
       text-wrap: balance;
     }
-    .part-divider-lead {
-      margin: 0;
-      max-width: 46ch;
-      font-family: var(--font-display);
-      font-size: 16px;
-      line-height: 1.7;
-      color: var(--ink-muted);
-    }
-    .part-divider-foot {
-      margin-top: 8px;
-      padding-top: 14px;
+    .part-divider-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 16px 0 0;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .part-divider-item {
+      margin: 0;
+    }
+    .part-divider-link {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 10px;
+      padding: 2px 0;
+      text-align: left;
+      color: var(--ink-body);
+      transition: color 140ms ease-out;
+    }
+    .part-divider-link:hover {
+      color: var(--accent-ink);
+    }
+    .part-divider-link:hover .part-divider-bullet {
+      color: var(--accent);
+    }
+    .part-divider-bullet {
+      font-size: 12px;
+      font-weight: 700;
       color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      transition: color 140ms ease-out;
+    }
+    .part-divider-bullet.is-word {
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .part-divider-ch-title {
+      font-family: var(--font-prose);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      word-break: keep-all;
     }
 
     /* Chapter Header */
@@ -2760,7 +2809,7 @@
       .ctrl-mini { padding: 4px 7px; font-size: 11px; }
       .pill-btn { padding: 4px 5px; font-size: 10.5px; }
       .cover-view { padding: 14px 12px 72px; gap: 18px; }
-      .part-divider-svg { width: 170px; height: 170px; opacity: 0.42; }
+      .part-svg { width: 156px; height: 156px; right: -18px; top: -14px; opacity: 0.32; }
       .book-spread {
         grid-template-columns: minmax(0, 1fr);
         box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.28);
@@ -5051,9 +5100,9 @@
         
         <header class="chapter-header">
           <div class="chapter-kicker">
-            <span class="mono-label accent-text">1부 · 프롤로그</span>
+            <span class="mono-label accent-text">프롤로그</span>
           </div>
-          <h1 class="chapter-h1">프롤로그. 디지털 게임 기획자의 아날로그 프로토타입</h1>
+          <h1 class="chapter-h1">디지털 게임 기획자의 아날로그 프로토타입</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="00-prologue-sec-1"><span class="mono-label">01</span> 종이 위에 나타내본 핵심 경험</button><button type="button" class="chapter-sec-pill" data-scroll-sec="00-prologue-sec-2"><span class="mono-label">02</span> 〈탑건: 매버릭〉이 남긴 장면</button><button type="button" class="chapter-sec-pill" data-scroll-sec="00-prologue-sec-3"><span class="mono-label">03</span> 공개 선언의 힘</button>
           </nav>
@@ -5159,7 +5208,7 @@
           <div class="nav-slot nav-prev">
             <button type="button" class="nav-card-btn" data-open-view="toc">
                     <span class="mono-label muted-text">← 차례로</span>
-                    <span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span>
+                    <span class="nav-card-title">전체 차례</span>
                   </button>
           </div>
           <div class="nav-slot nav-next">
@@ -5189,19 +5238,20 @@
     </svg>
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">PART 01</span>
+              <span class="part-divider-num accent-text">1부</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
-            <h2 class="part-divider-title">1부. 첫 프로토타입</h2>
-            
-            <div class="part-divider-foot mono-label">기록 01 — 기록 03</div>
+            <h2 class="part-divider-title">첫 프로토타입</h2>
+            <ol class="part-divider-list" aria-label="1부 수록 편">
+              <li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="01-ch01"><span class="part-divider-bullet mono-label">01</span><span class="part-divider-ch-title">사각 격자 대신 헥스를 그리다</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="02-ch02"><span class="part-divider-bullet mono-label">02</span><span class="part-divider-ch-title">공격 카드를 없앤 새벽</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="03-ch03"><span class="part-divider-bullet mono-label">03</span><span class="part-divider-ch-title">시연은 가능, 구매는 불가</span></button></li>
+            </ol>
           </div>
         </section>
         <header class="chapter-header">
           <div class="chapter-kicker">
             <span class="mono-label accent-text">1부 · 기록 01</span>
           </div>
-          <h1 class="chapter-h1">기록 01. 사각 격자 대신 헥스를 그리다</h1>
+          <h1 class="chapter-h1">사각 격자 대신 헥스를 그리다</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="01-ch01-sec-1"><span class="mono-label">01</span> 직각으로 꺾이는 전투기</button><button type="button" class="chapter-sec-pill" data-scroll-sec="01-ch01-sec-2"><span class="mono-label">02</span> 엔진이 대신해 주던 계산</button><button type="button" class="chapter-sec-pill" data-scroll-sec="01-ch01-sec-3"><span class="mono-label">03</span> 20장짜리 첫 알파, 1인 2역</button><button type="button" class="chapter-sec-pill" data-scroll-sec="01-ch01-sec-4"><span class="mono-label">04</span> 맞은편에 앉은 첫 테스터</button>
           </nav>
@@ -5503,7 +5553,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">1부 · 기록 02</span>
           </div>
-          <h1 class="chapter-h1">기록 02. 공격 카드를 없앤 새벽</h1>
+          <h1 class="chapter-h1">공격 카드를 없앤 새벽</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="02-ch02-sec-1"><span class="mono-label">01</span> 제1차 세계대전을 고른 이유</button><button type="button" class="chapter-sec-pill" data-scroll-sec="02-ch02-sec-2"><span class="mono-label">02</span> 8종 카드로 시작한 Ver 1.0</button><button type="button" class="chapter-sec-pill" data-scroll-sec="02-ch02-sec-3"><span class="mono-label">03</span> 공격 카드를 걷어 낸 Ver 2.0</button><button type="button" class="chapter-sec-pill" data-scroll-sec="02-ch02-sec-4"><span class="mono-label">04</span> 온라인 시뮬레이터 대신 집 프린터로</button>
           </nav>
@@ -5761,7 +5811,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">1부 · 기록 03</span>
           </div>
-          <h1 class="chapter-h1">기록 03. 시연은 가능, 구매는 불가</h1>
+          <h1 class="chapter-h1">시연은 가능, 구매는 불가</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="03-ch03-sec-1"><span class="mono-label">01</span> 2,000원 메모지 홀더와 아크릴 기체</button><button type="button" class="chapter-sec-pill" data-scroll-sec="03-ch03-sec-2"><span class="mono-label">02</span> 그림판 대신 파워포인트</button><button type="button" class="chapter-sec-pill" data-scroll-sec="03-ch03-sec-3"><span class="mono-label">03</span> “혹시, 구매 가능한가요?”</button><button type="button" class="chapter-sec-pill" data-scroll-sec="03-ch03-sec-4"><span class="mono-label">04</span> 목이 쉴 만큼 반복하며 짧아진 설명</button>
           </nav>
@@ -5897,19 +5947,20 @@
     </svg>
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">PART 02</span>
+              <span class="part-divider-num accent-text">2부</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
-            <h2 class="part-divider-title">2부. 규칙 다듬기와 디자인</h2>
-            
-            <div class="part-divider-foot mono-label">기록 04 — 기록 06</div>
+            <h2 class="part-divider-title">규칙 다듬기와 디자인</h2>
+            <ol class="part-divider-list" aria-label="2부 수록 편">
+              <li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="04-ch04"><span class="part-divider-bullet mono-label">04</span><span class="part-divider-ch-title">테이블에는 로그가 남지 않는다</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="05-ch05"><span class="part-divider-bullet mono-label">05</span><span class="part-divider-ch-title">고증을 규칙으로 옮길 때</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="06-ch06"><span class="part-divider-bullet mono-label">06</span><span class="part-divider-ch-title">아트에 재능 없는 기획자의 디자인</span></button></li>
+            </ol>
           </div>
         </section>
         <header class="chapter-header">
           <div class="chapter-kicker">
             <span class="mono-label accent-text">2부 · 기록 04</span>
           </div>
-          <h1 class="chapter-h1">기록 04. 테이블에는 로그가 남지 않는다</h1>
+          <h1 class="chapter-h1">테이블에는 로그가 남지 않는다</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="04-ch04-sec-1"><span class="mono-label">01</span> 표정으로만 기억되는 50명</button><button type="button" class="chapter-sec-pill" data-scroll-sec="04-ch04-sec-2"><span class="mono-label">02</span> 피드백이 토론으로 번질 때</button><button type="button" class="chapter-sec-pill" data-scroll-sec="04-ch04-sec-3"><span class="mono-label">03</span> 15분 브릿지 게임이라는 기준선</button><button type="button" class="chapter-sec-pill" data-scroll-sec="04-ch04-sec-4"><span class="mono-label">04</span> ‘최종 완료’를 적어 두고도</button>
           </nav>
@@ -6021,7 +6072,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">2부 · 기록 05</span>
           </div>
-          <h1 class="chapter-h1">기록 05. 고증을 규칙으로 옮길 때</h1>
+          <h1 class="chapter-h1">고증을 규칙으로 옮길 때</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="05-ch05-sec-1"><span class="mono-label">01</span> 전투기의 결함에서 찾은 개성</button><button type="button" class="chapter-sec-pill" data-scroll-sec="05-ch05-sec-2"><span class="mono-label">02</span> 아까워도 덜어 낸 고증</button><button type="button" class="chapter-sec-pill" data-scroll-sec="05-ch05-sec-3"><span class="mono-label">03</span> 조종석에 파일럿을 앉힌 이유</button><button type="button" class="chapter-sec-pill" data-scroll-sec="05-ch05-sec-4"><span class="mono-label">04</span> 카드 한 장에 담은 에이스 넷</button>
           </nav>
@@ -6278,7 +6329,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">2부 · 기록 06</span>
           </div>
-          <h1 class="chapter-h1">기록 06. 아트에 재능 없는 기획자의 디자인</h1>
+          <h1 class="chapter-h1">아트에 재능 없는 기획자의 디자인</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="06-ch06-sec-1"><span class="mono-label">01</span> 말 몇 마디로 건넨 첫 주문</button><button type="button" class="chapter-sec-pill" data-scroll-sec="06-ch06-sec-2"><span class="mono-label">02</span> 뒤늦게 꺼내 든 작업 요청서</button><button type="button" class="chapter-sec-pill" data-scroll-sec="06-ch06-sec-3"><span class="mono-label">03</span> 개인판 수정과 어긋난 3월 일정</button><button type="button" class="chapter-sec-pill" data-scroll-sec="06-ch06-sec-4"><span class="mono-label">04</span> 폰트 3,000개를 뒤지며 만든 로고</button><button type="button" class="chapter-sec-pill" data-scroll-sec="06-ch06-sec-5"><span class="mono-label">05</span> 5월 8일, 혼자 끝까지 가기로</button>
           </nav>
@@ -6405,19 +6456,20 @@
     </svg>
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">PART 03</span>
+              <span class="part-divider-num accent-text">3부</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
-            <h2 class="part-divider-title">3부. 공장 발주와 정식 출시</h2>
-            
-            <div class="part-divider-foot mono-label">기록 07 — 기록 11</div>
+            <h2 class="part-divider-title">공장 발주와 정식 출시</h2>
+            <ol class="part-divider-list" aria-label="3부 수록 편">
+              <li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="07-ch07"><span class="part-divider-bullet mono-label">07</span><span class="part-divider-ch-title">223MB 파워포인트와 3mm 재단 여백</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="08-ch08"><span class="part-divider-bullet mono-label">08</span><span class="part-divider-ch-title">공장 발주를 멈춰 세운 공모전</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="09-ch09"><span class="part-divider-bullet mono-label">09</span><span class="part-divider-ch-title">가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="10-ch10"><span class="part-divider-bullet mono-label">10</span><span class="part-divider-ch-title">정식판이 만들어지는 동안</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="11-ch11"><span class="part-divider-bullet mono-label">11</span><span class="part-divider-ch-title">내 게임 앞에서 괜히 망설였던 파주슈필</span></button></li>
+            </ol>
           </div>
         </section>
         <header class="chapter-header">
           <div class="chapter-kicker">
             <span class="mono-label accent-text">3부 · 기록 07</span>
           </div>
-          <h1 class="chapter-h1">기록 07. 223MB 파워포인트와 3mm 재단 여백</h1>
+          <h1 class="chapter-h1">223MB 파워포인트와 3mm 재단 여백</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="07-ch07-sec-1"><span class="mono-label">01</span> 300개 자비 출간을 결심하고</button><button type="button" class="chapter-sec-pill" data-scroll-sec="07-ch07-sec-2"><span class="mono-label">02</span> 4C를 전면 인쇄라 쓴 견적서</button><button type="button" class="chapter-sec-pill" data-scroll-sec="07-ch07-sec-3"><span class="mono-label">03</span> 파워포인트에서 만난 3mm와 CMYK</button><button type="button" class="chapter-sec-pill" data-scroll-sec="07-ch07-sec-4"><span class="mono-label">04</span> 1px까지 잡아 준 출력 파일 검수</button>
           </nav>
@@ -6617,7 +6669,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">3부 · 기록 08</span>
           </div>
-          <h1 class="chapter-h1">기록 08. 공장 발주를 멈춰 세운 공모전</h1>
+          <h1 class="chapter-h1">공장 발주를 멈춰 세운 공모전</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="08-ch08-sec-1"><span class="mono-label">01</span> 홍보라도 해 보자고 나간 공모전</button><button type="button" class="chapter-sec-pill" data-scroll-sec="08-ch08-sec-2"><span class="mono-label">02</span> 1차 합격과 1분 만에 끝난 예약</button><button type="button" class="chapter-sec-pill" data-scroll-sec="08-ch08-sec-3"><span class="mono-label">03</span> 철문 너머 10평 심사실</button><button type="button" class="chapter-sec-pill" data-scroll-sec="08-ch08-sec-4"><span class="mono-label">04</span> 우수작 발표와 발주 보류</button>
           </nav>
@@ -6733,7 +6785,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">3부 · 기록 09</span>
           </div>
-          <h1 class="chapter-h1">기록 09. 가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분</h1>
+          <h1 class="chapter-h1">가는 데 한 시간, 떠드는 데 한 시간, 계약은 10분</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="09-ch09-sec-1"><span class="mono-label">01</span> DMC역 카페에서 맺은 첫 계약</button><button type="button" class="chapter-sec-pill" data-scroll-sec="09-ch09-sec-2"><span class="mono-label">02</span> 개인 제작물과 정식 상품의 차이</button><button type="button" class="chapter-sec-pill" data-scroll-sec="09-ch09-sec-3"><span class="mono-label">03</span> 개당 20만 원짜리 기념 발주</button><button type="button" class="chapter-sec-pill" data-scroll-sec="09-ch09-sec-4"><span class="mono-label">04</span> 해외 공장에서 온 여섯 상자</button>
           </nav>
@@ -6858,7 +6910,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">3부 · 기록 10</span>
           </div>
-          <h1 class="chapter-h1">기록 10. 정식판이 만들어지는 동안</h1>
+          <h1 class="chapter-h1">정식판이 만들어지는 동안</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="10-ch10-sec-1"><span class="mono-label">01</span> 전문 작화가와 ‘: 1917’ 첫 공개</button><button type="button" class="chapter-sec-pill" data-scroll-sec="10-ch10-sec-2"><span class="mono-label">02</span> 공식 소개 글과 편집자의 작명</button><button type="button" class="chapter-sec-pill" data-scroll-sec="10-ch10-sec-3"><span class="mono-label">03</span> 쇼케이스에 들어간 게임판과 서툰 도색</button>
           </nav>
@@ -6989,7 +7041,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">3부 · 기록 11</span>
           </div>
-          <h1 class="chapter-h1">기록 11. 내 게임 앞에서 괜히 망설였던 파주슈필</h1>
+          <h1 class="chapter-h1">내 게임 앞에서 괜히 망설였던 파주슈필</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="11-ch11-sec-1"><span class="mono-label">01</span> 전시관 쇼케이스와 생각보다 긴 대기 줄</button><button type="button" class="chapter-sec-pill" data-scroll-sec="11-ch11-sec-2"><span class="mono-label">02</span> 매대 앞의 머뭇거림과 헤이리 카페</button><button type="button" class="chapter-sec-pill" data-scroll-sec="11-ch11-sec-3"><span class="mono-label">03</span> 수제 쿠키와 예고 없던 인터뷰</button><button type="button" class="chapter-sec-pill" data-scroll-sec="11-ch11-sec-4"><span class="mono-label">04</span> 온라인 출시와 뒤늦게 챙긴 에러플 FAQ</button>
           </nav>
@@ -7112,19 +7164,20 @@
     </svg>
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">PART 04</span>
+              <span class="part-divider-num accent-text">4부</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
-            <h2 class="part-divider-title">4부. 해외 출간과 그 뒤의 일들</h2>
-            
-            <div class="part-divider-foot mono-label">기록 12 — 기록 14 · 에필로그 · 부록</div>
+            <h2 class="part-divider-title">해외 출간과 그 뒤의 일들</h2>
+            <ol class="part-divider-list" aria-label="4부 수록 편">
+              <li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="12-ch12"><span class="part-divider-bullet mono-label">12</span><span class="part-divider-ch-title">해외 출간과 다섯 개 언어</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="13-ch13"><span class="part-divider-bullet mono-label">13</span><span class="part-divider-ch-title">플랫폼이 달라도 질문은 같다</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="14-ch14"><span class="part-divider-bullet mono-label">14</span><span class="part-divider-ch-title">부스 안에서는 보이지 않던 것들</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="99-epilogue"><span class="part-divider-bullet mono-label is-word">에필로그</span><span class="part-divider-ch-title">주사위의 변덕</span></button></li><li class="part-divider-item"><button type="button" class="part-divider-link" data-open-chapter="appendix-bgg-faq"><span class="part-divider-bullet mono-label is-word">부록</span><span class="part-divider-ch-title">〈도그파이트: 1917〉 실전 규칙 FAQ</span></button></li>
+            </ol>
           </div>
         </section>
         <header class="chapter-header">
           <div class="chapter-kicker">
             <span class="mono-label accent-text">4부 · 기록 12</span>
           </div>
-          <h1 class="chapter-h1">기록 12. 해외 출간과 다섯 개 언어</h1>
+          <h1 class="chapter-h1">해외 출간과 다섯 개 언어</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="12-ch12-sec-1"><span class="mono-label">01</span> 슈필 에센 프리뷰 182번</button><button type="button" class="chapter-sec-pill" data-scroll-sec="12-ch12-sec-2"><span class="mono-label">02</span> 나란히 선 세 판본</button><button type="button" class="chapter-sec-pill" data-scroll-sec="12-ch12-sec-3"><span class="mono-label">03</span> 미국·러시아·체코판과 공식 티셔츠</button><button type="button" class="chapter-sec-pill" data-scroll-sec="12-ch12-sec-4"><span class="mono-label">04</span> 헝가리어판까지 다섯 언어</button>
           </nav>
@@ -7241,7 +7294,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">4부 · 기록 13</span>
           </div>
-          <h1 class="chapter-h1">기록 13. 플랫폼이 달라도 질문은 같다</h1>
+          <h1 class="chapter-h1">플랫폼이 달라도 질문은 같다</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="13-ch13-sec-1"><span class="mono-label">01</span> 직접 지원해서 선 KDCW 무대</button><button type="button" class="chapter-sec-pill" data-scroll-sec="13-ch13-sec-2"><span class="mono-label">02</span> 보드게임부터 만들어 보라는 말</button><button type="button" class="chapter-sec-pill" data-scroll-sec="13-ch13-sec-3"><span class="mono-label">03</span> AI가 빨라질수록 다시 남는 고민</button><button type="button" class="chapter-sec-pill" data-scroll-sec="13-ch13-sec-4"><span class="mono-label">04</span> 15년 차에 다시 묻는 경험과 의도</button>
           </nav>
@@ -7377,7 +7430,7 @@
           <div class="chapter-kicker">
             <span class="mono-label accent-text">4부 · 기록 14</span>
           </div>
-          <h1 class="chapter-h1">기록 14. 부스 안에서는 보이지 않던 것들</h1>
+          <h1 class="chapter-h1">부스 안에서는 보이지 않던 것들</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="14-ch14-sec-1"><span class="mono-label">01</span> 출품 작가에서 운영진으로</button><button type="button" class="chapter-sec-pill" data-scroll-sec="14-ch14-sec-2"><span class="mono-label">02</span> 너무 붐벼도, 너무 비어도</button><button type="button" class="chapter-sec-pill" data-scroll-sec="14-ch14-sec-3"><span class="mono-label">03</span> 쑥스럽게 받아 든 첫 명함과 겨울의 44팀</button><button type="button" class="chapter-sec-pill" data-scroll-sec="14-ch14-sec-4"><span class="mono-label">04</span> 부스 밖에서 본 행사 전체</button>
           </nav>
@@ -7461,9 +7514,9 @@
         
         <header class="chapter-header">
           <div class="chapter-kicker">
-            <span class="mono-label accent-text">4부 · 에필로그</span>
+            <span class="mono-label accent-text">에필로그</span>
           </div>
-          <h1 class="chapter-h1">에필로그. 주사위의 변덕</h1>
+          <h1 class="chapter-h1">주사위의 변덕</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="99-epilogue-sec-1"><span class="mono-label">01</span> 져도 웃으며 넘길 구실</button><button type="button" class="chapter-sec-pill" data-scroll-sec="99-epilogue-sec-2"><span class="mono-label">02</span> 상자 밖에 남겨 둔 생각들</button><button type="button" class="chapter-sec-pill" data-scroll-sec="99-epilogue-sec-3"><span class="mono-label">03</span> 고마운 마음과 여전한 조바심</button><button type="button" class="chapter-sec-pill" data-scroll-sec="99-epilogue-sec-4"><span class="mono-label">04</span> 모니터 옆의 상자</button>
           </nav>
@@ -7589,9 +7642,9 @@
         
         <header class="chapter-header">
           <div class="chapter-kicker">
-            <span class="mono-label accent-text">4부 · 부록</span>
+            <span class="mono-label accent-text">부록</span>
           </div>
-          <h1 class="chapter-h1">부록. 〈도그파이트: 1917〉 실전 규칙 FAQ</h1>
+          <h1 class="chapter-h1">〈도그파이트: 1917〉 실전 규칙 FAQ</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             <button type="button" class="chapter-sec-pill" data-scroll-sec="appendix-bgg-faq-sec-1"><span class="mono-label">01</span> 기동과 선회 기준</button><button type="button" class="chapter-sec-pill" data-scroll-sec="appendix-bgg-faq-sec-2"><span class="mono-label">02</span> 사격과 회피 판정</button><button type="button" class="chapter-sec-pill" data-scroll-sec="appendix-bgg-faq-sec-3"><span class="mono-label">03</span> 덱 관리와 파일럿 운용</button><button type="button" class="chapter-sec-pill" data-scroll-sec="appendix-bgg-faq-sec-4"><span class="mono-label">04</span> 기체 고증과 밸런스, 다인전</button>
           </nav>
@@ -7745,8 +7798,8 @@
           </div>
           <div class="nav-slot nav-next">
             <button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover">
-                    <span class="mono-label">완독 · 표지로 →</span>
-                    <span class="nav-card-title">처음 화면으로 돌아가기</span>
+                    <span class="mono-label">표지로 →</span>
+                    <span class="nav-card-title">처음 화면으로</span>
                   </button>
           </div>
         </nav>
@@ -8676,11 +8729,11 @@
           '<div class="nav-slot nav-prev">' +
           (prevCh
             ? '<button type="button" class="nav-card-btn" data-open-chapter="' + prevCh.slug + '"><span class="mono-label muted-text">← 이전 편</span><span class="nav-card-title">' + prevCh.fullTitle + "</span></button>"
-            : '<button type="button" class="nav-card-btn" data-open-view="toc"><span class="mono-label muted-text">← 차례로</span><span class="nav-card-title">전체 차례 (4부 16편 + 부록 1편)</span></button>') +
+            : '<button type="button" class="nav-card-btn" data-open-view="toc"><span class="mono-label muted-text">← 차례로</span><span class="nav-card-title">전체 차례</span></button>') +
           '</div><div class="nav-slot nav-next">' +
           (nextCh
             ? '<button type="button" class="nav-card-btn nav-card-primary" data-open-chapter="' + nextCh.slug + '"><span class="mono-label">다음 편 →</span><span class="nav-card-title">' + nextCh.fullTitle + "</span></button>"
-            : '<button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover"><span class="mono-label">완독 · 표지로 →</span><span class="nav-card-title">처음 화면으로 돌아가기</span></button>') +
+            : '<button type="button" class="nav-card-btn nav-card-primary" data-open-view="cover"><span class="mono-label">표지로 →</span><span class="nav-card-title">처음 화면으로</span></button>') +
           "</div>";
       }
 
@@ -9005,7 +9058,16 @@
 
         const chBtn = e.target.closest("[data-open-chapter]");
         if (chBtn) {
-          openChapter(chBtn.dataset.openChapter);
+          const targetSlug = chBtn.dataset.openChapter;
+          if (chBtn.classList.contains("part-divider-link") && state.view === "reader" && state.slug === targetSlug) {
+            const art = document.getElementById("ch-" + targetSlug);
+            const hdr = art && art.querySelector(".chapter-header");
+            if (hdr && !isBookReaderActive()) {
+              hdr.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+            return;
+          }
+          openChapter(targetSlug);
           return;
         }
 
