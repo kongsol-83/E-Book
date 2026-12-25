@@ -812,7 +812,11 @@ function build() {
       (ch.isPartStart ? 1 : 0) + Math.ceil((ch.charCount + figCount * 360) / 720)
     );
     ch.estStartPage = estCursor;
+    ch.estBodyStartPage = estCursor + (ch.isPartStart ? 1 : 0);
     ch.estPages = estPages;
+    const badgeNumMatch = ch.badge.match(/^기록\s*(\d+)$/);
+    ch.numLabel = badgeNumMatch ? badgeNumMatch[1] : ch.badge;
+    ch.isWordNum = !badgeNumMatch;
     estCursor += estPages;
   }
   const totalEstPages = estCursor - 1;
@@ -838,11 +842,13 @@ function build() {
     index: ch.index,
     slug: ch.slug,
     badge: ch.badge,
+    numLabel: ch.numLabel,
     shortTitle: ch.shortTitle,
     fullTitle: ch.fullTitle,
     partId: ch.partId,
     partShort: ch.partShort,
     partTitle: ch.partTitle,
+    isPartStart: ch.isPartStart,
     startPage: ch.estStartPage,
     pageCount: ch.estPages,
     sections: ch.sections,
@@ -919,11 +925,11 @@ function build() {
           <li>
             <button type="button" class="toc-item-btn" data-open-chapter="${ch.slug}">
               <span class="toc-item-left">
-                <span class="toc-badge mono-label">${escapeHtml(ch.badge)}</span>
+                <span class="toc-badge${ch.isWordNum ? " is-word" : ""}">${escapeHtml(ch.numLabel)}</span>
                 <span class="toc-item-title">${escapeHtml(ch.shortTitle)}</span>
               </span>
               <span class="toc-leader" aria-hidden="true"></span>
-              <span class="toc-item-meta mono-label" data-toc-page="${ch.slug}">${ch.estStartPage}p</span>
+              <span class="toc-item-meta" data-toc-page="${ch.slug}">${ch.estBodyStartPage}p</span>
             </button>
           </li>`;
       })
@@ -951,7 +957,7 @@ function build() {
         return `
           <li class="side-ch-wrap" data-side-slug="${ch.slug}">
             <button type="button" class="side-ch-btn" data-open-chapter="${ch.slug}">
-              <span class="side-ch-badge mono-label">${escapeHtml(ch.badge)}</span>
+              <span class="side-ch-badge${ch.isWordNum ? " is-word" : ""}">${escapeHtml(ch.numLabel)}</span>
               <span class="side-ch-text">${escapeHtml(ch.shortTitle)}</span>
               <span class="side-read-dot" data-side-dot="${ch.slug}" aria-hidden="true"></span>
             </button>
@@ -978,14 +984,13 @@ function build() {
         .filter(Boolean);
       const partListHtml = partChapterObjs
         .map((c) => {
-          const numMatch = c.badge.match(/^기록\s*(\d+)$/);
-          const bullet = numMatch ? numMatch[1] : c.badge;
-          const isWordBullet = !numMatch;
           return (
             `<li class="part-divider-item">` +
             `<button type="button" class="part-divider-link" data-open-chapter="${c.slug}">` +
-            `<span class="part-divider-bullet mono-label${isWordBullet ? " is-word" : ""}">${escapeHtml(bullet)}</span>` +
+            `<span class="part-divider-bullet${c.isWordNum ? " is-word" : ""}">${escapeHtml(c.numLabel)}</span>` +
             `<span class="part-divider-ch-title">${escapeHtml(c.shortTitle)}</span>` +
+            `<span class="part-divider-leader" aria-hidden="true"></span>` +
+            `<span class="part-divider-page" data-toc-page="${c.slug}">${c.estBodyStartPage}p</span>` +
             `</button>` +
             `</li>`
           );
@@ -1047,19 +1052,11 @@ function build() {
       const prevCh = idx > 0 ? chapters[idx - 1] : null;
       const nextCh = idx < chapters.length - 1 ? chapters[idx + 1] : null;
 
-      const isStandaloneChapter =
-        ch.slug === "00-prologue" || ch.slug === "99-epilogue" || ch.slug === "appendix-bgg-faq";
-      const chapterKickerText = isStandaloneChapter
-        ? ch.badge
-        : `${ch.partShort} · ${ch.badge}`;
-
       return `
       <article class="chapter-article" id="ch-${ch.slug}" data-slug="${ch.slug}" data-index="${ch.index}" hidden>
         ${dividerHtml}
         <header class="chapter-header">
-          <div class="chapter-kicker">
-            <span class="mono-label accent-text">${escapeHtml(chapterKickerText)}</span>
-          </div>
+          <div class="chapter-num${ch.isWordNum ? " is-label" : ""}">${escapeHtml(ch.numLabel)}</div>
           <h1 class="chapter-h1">${escapeHtml(ch.shortTitle)}</h1>
           <nav class="chapter-sec-nav" aria-label="이 편의 소절">
             ${secPillsHtml}
@@ -7426,10 +7423,18 @@ function build() {
       min-width: 0;
     }
     .toc-badge {
-      width: 50px;
+      width: 44px;
       flex-shrink: 0;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+    .toc-badge.is-word {
+      font-family: var(--font-ui);
       font-size: 11px;
-      color: var(--accent-ink);
+      font-weight: 600;
     }
     .toc-item-title {
       font-size: 14px;
@@ -7449,7 +7454,9 @@ function build() {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 11px;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
       color: var(--ink-muted);
       flex-shrink: 0;
     }
@@ -7625,12 +7632,18 @@ function build() {
     }
 
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-header {
-      padding: 4px 0 14px;
+      padding: 2px 0 14px;
       margin-bottom: 18px;
       border-bottom: 1px solid var(--paper-rule);
-      gap: 7px;
+      gap: 6px;
       break-inside: avoid;
       break-after: avoid;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-num {
+      font-size: 22px;
+    }
+    .reader-shell.is-book-mode:not(.is-full-mode) .chapter-num.is-label {
+      font-size: 12px;
     }
     .reader-shell.is-book-mode:not(.is-full-mode) .chapter-h1 {
       font-family: var(--font-display);
@@ -7850,7 +7863,19 @@ function build() {
       font-weight: 600;
       box-shadow: inset 2px 0 0 var(--accent);
     }
-    .side-ch-badge { font-size: 11px; flex-shrink: 0; opacity: 0.85; }
+    .side-ch-badge {
+      min-width: 34px;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .side-ch-badge.is-word {
+      font-family: var(--font-ui);
+      font-size: 11px;
+    }
     .side-ch-text { flex: 1; min-width: 0; }
 
     .side-sec-list {
@@ -7964,8 +7989,7 @@ function build() {
     }
     .part-divider-link {
       width: 100%;
-      display: grid;
-      grid-template-columns: 44px minmax(0, 1fr);
+      display: flex;
       align-items: baseline;
       gap: 10px;
       padding: 2px 0;
@@ -7976,12 +8000,17 @@ function build() {
     .part-divider-link:hover {
       color: var(--accent-ink);
     }
-    .part-divider-link:hover .part-divider-bullet {
+    .part-divider-link:hover .part-divider-bullet,
+    .part-divider-link:hover .part-divider-page {
       color: var(--accent);
     }
     .part-divider-bullet {
-      font-size: 12px;
-      font-weight: 700;
+      width: 44px;
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--ink-muted);
       letter-spacing: 0.02em;
       white-space: nowrap;
@@ -7999,6 +8028,24 @@ function build() {
       font-weight: 500;
       line-height: 1.5;
       word-break: keep-all;
+      min-width: 0;
+    }
+    .part-divider-leader {
+      flex: 1;
+      min-width: 16px;
+      border-bottom: 1px dotted var(--border);
+      transform: translateY(-3px);
+      opacity: 0.55;
+    }
+    .part-divider-page {
+      flex-shrink: 0;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      transition: color 140ms ease-out;
     }
 
     /* Chapter Header */
@@ -8008,13 +8055,23 @@ function build() {
       margin-bottom: 32px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
-    .chapter-kicker {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+    .chapter-num {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 300;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+    .chapter-num.is-label {
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      line-height: 1.3;
     }
     .chapter-h1 {
       margin: 0;
@@ -9297,7 +9354,10 @@ function build() {
         if (!ch) return;
 
         if (bookHeadLeft) bookHeadLeft.textContent = "게임 기획자, 보드게임을 출시하다";
-        if (bookHeadRight) bookHeadRight.textContent = ch.fullTitle;
+        if (bookHeadRight) {
+          const isSpecial = ch.slug === "00-prologue" || ch.slug === "99-epilogue" || ch.slug === "appendix-bgg-faq";
+          bookHeadRight.textContent = isSpecial ? ch.badge : ch.shortTitle;
+        }
 
         const startP = ch.startPage || 1;
         const totalP = book.totalBookPages || CHAPTERS.reduce((s, c) => s + (c.pageCount || 1), 0);
@@ -9398,8 +9458,10 @@ function build() {
           const c = CHAPTERS[i];
           c.startPage = cursor;
           cursor += Math.max(1, c.pageCount || 1);
-          const el = $('[data-toc-page="' + c.slug + '"]');
-          if (el) el.textContent = c.startPage + "p";
+          const bodyStart = c.startPage + (c.isPartStart && state.layout === "desktop" ? 1 : 0);
+          $$('[data-toc-page="' + c.slug + '"]').forEach((el) => {
+            el.textContent = bodyStart + "p";
+          });
         }
         book.totalBookPages = Math.max(1, cursor - 1);
         $$("[data-book-total-pages]").forEach((el) => {
