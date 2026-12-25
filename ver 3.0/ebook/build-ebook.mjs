@@ -4362,7 +4362,7 @@ function build() {
     }
     .bk-front-main {
       flex: 1;
-      padding: 48px 36px 26px 42px;
+      padding: 46px 36px 26px 42px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -4381,7 +4381,7 @@ function build() {
     .bk-title-block {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
     }
     .bk-h1 {
       margin: 0;
@@ -4406,16 +4406,9 @@ function build() {
       opacity: 0.45;
       margin-left: 1px;
     }
-    .bk-sub-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 2px;
-    }
     .bk-sub {
       margin: 0;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 400;
       line-height: 1.5;
       letter-spacing: -0.01em;
@@ -4424,11 +4417,14 @@ function build() {
     }
     .bk-author-inline {
       margin: 0;
-      font-size: 12px;
+      align-self: flex-end;
+      text-align: right;
+      font-size: 12.5px;
       font-weight: 500;
-      letter-spacing: 0.12em;
+      line-height: 1.4;
+      letter-spacing: 0.14em;
       color: var(--bk-cover-ink);
-      opacity: 0.78;
+      opacity: 0.84;
       white-space: nowrap;
     }
 
@@ -4948,6 +4944,8 @@ function build() {
     html[data-layout="mobile"] .cover-view .bk-flap::before { display: none; }
     html[data-layout="mobile"] .cover-view .bk-front-main,
     html[data-layout="mobile"] .cover-view .bk-back-main { padding: 30px 22px 22px; }
+    html[data-layout="mobile"] .cover-view .bk-front-main { gap: 20px; }
+    html[data-layout="mobile"] .cover-view .bk-author-inline { margin-top: -4px; }
     html[data-layout="mobile"] .cover-view .bk-flap-main { padding: 30px 22px 26px; }
     html[data-layout="mobile"] .cover-view .bk-obi-front { padding: 16px 22px; }
     html[data-layout="mobile"] .cover-view .bk-obi-back { padding: 16px 22px; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -6537,7 +6535,8 @@ function build() {
       .bk-back  { order: 2; grid-column: auto; border-top: none; }
       .bk-flap  { order: 3; border-top: 1px solid var(--bk-flap-border); }
       .bk-front::after, .bk-flap::before { display: none; }
-      .bk-front-main { padding: 28px 20px 20px; }
+      .bk-front-main { padding: 28px 20px 20px; gap: 20px; }
+      .bk-author-inline { margin-top: -4px; }
       .bk-back-main { padding: 28px 20px 20px; }
       .bk-flap-main { padding: 28px 20px 24px; }
       .bk-obi-front { padding: 16px 20px; }
@@ -6671,15 +6670,12 @@ function build() {
           <div class="bk-obi bk-obi-spine">공솔 지음</div>
         </div>
 
-        <!-- Panel 3: Front Cover (Title + Reserved Illustration Area + Obi Front) -->
+        <!-- Panel 3: Front Cover (Title + Subtitle + Reserved Illustration Area + Author + Obi Front) -->
         <div class="bk-panel bk-front" aria-label="앞표지">
           <div class="bk-front-main">
             <div class="bk-title-block">
               <h1 class="bk-h1" data-pid="cover-p02" data-sec="표지 제목"><span class="bk-h1-lead">게임 기획자<span class="bk-comma">,</span></span>보드게임을 출시하다</h1>
-              <div class="bk-sub-row">
-                <p class="bk-sub" data-pid="cover-p03" data-sec="표지 부제">〈도그파이트: 1917〉 제작기</p>
-                <p class="bk-author-inline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
-              </div>
+              <p class="bk-sub" data-pid="cover-p03" data-sec="표지 부제">〈도그파이트: 1917〉 제작기</p>
             </div>
 
             <div class="bk-art-space" aria-label="정식 표지 일러스트 배치 공간">
@@ -6689,6 +6685,8 @@ function build() {
               <span class="bk-crop br" aria-hidden="true"></span>
               <span class="bk-art-dim">표지 일러스트 · 124 × 85 mm</span>
             </div>
+
+            <p class="bk-author-inline" data-pid="cover-p05" data-sec="지은이">공솔 지음</p>
           </div>
           <aside class="bk-obi bk-obi-front" aria-label="책 띠지">
             <div class="bk-obi-top" data-pid="cover-p04" data-sec="표지 띠지">코리아보드게임즈 공모전 우수작<span class="bk-obi-dot">·</span>출시 보름 만에 월간 판매율&nbsp;3위</div>
