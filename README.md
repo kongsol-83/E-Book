@@ -1,7 +1,7 @@
 # 〈게임 기획자, 보드게임을 출시하다〉
 
 > **15년 차 게임 기획자의 〈도그파이트: 1917〉 현장 제작기**  
-> 지은이: **공솔 (孔솔)** · 본편 4부 16편 + 권말 BGG 실전 규칙 FAQ 부록 1편 · 총 17편 · 67소절 · **99개 각주** · **본문 119,208자(전체 132,511자 · 추정 210p)** · `v1.4.0`
+> 지은이: **공솔 (孔솔)** · 본편 4부 16편 + 권말 BGG 실전 규칙 FAQ 부록 1편 · 총 17편 · 67소절 · **99개 각주** · **본문 119,208자(전체 132,511자 · 추정 210p)** · `v1.4.1`
 
 ### 바로 읽기 (GitHub Pages)
 
@@ -35,7 +35,7 @@
 | [docs/index.html](docs/index.html) | GitHub Pages 배포용 단일 HTML 전자책 (`docs/.nojekyll`, `docs/assets/` 포함) |
 | [ver 3.0/manuscript/](ver%203.0/manuscript/00-prologue.md) | 전권 17편 Markdown 정본 원고 |
 | [ver 3.0/ebook/build-ebook.mjs](ver%203.0/ebook/build-ebook.mjs) | 원고와 패치노트를 단일 HTML 전자책으로 빌드하고 `docs/`에 자동 동기화하는 빌더 |
-| [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) | 독자 공개 패치노트 정본 (`v1.4.0`) |
+| [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) | 독자 공개 패치노트 정본 (`v1.4.1`) |
 | [ver 3.0/editorial/](ver%203.0/editorial/bestseller-prose-charter.md) | 단일 문체 헌장(`bestseller-prose-charter.md`), 전권 감사 리포트, 팩트·연속성 원천 |
 | [.agents/](.agents/scripts/lint-manuscript.mjs) | 집필·3축 감독 스킬(4종), 전문 에이전트 롤 카드(4종), 0.1초 린터·빌드 검증 스크립트 |
 
