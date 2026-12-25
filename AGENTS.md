@@ -12,10 +12,10 @@
 2. **분량 · 구조 보존 (No Silent Compression)**:
    - 개정·탈AI 작업 중 H1~H3 목차 구조, 에피소드 순서, 시각자료(`:::coldopen` · 도판 5 · 비교 5 · 실물 이미지), 고유 각주 99/99, 저자·베타 확정 앵커를 임의로 삭제·재배치하지 않는다.
    - **AI 티 제거를 명분으로 분량을 줄이지 않는다.** 기본 유지(`HEAD` 대비 `≥ 100%`), 보강·확장 시 `103%~118%`를 지향하되, 허구 사족이 아닌 **비대 복문 해체와 1차 원천 장면·판단의 결 체류**로 늘린다.
-3. **베스트셀러 자연 한국어 문체 (Structure Over Word-Policing)**:
-   - 단일 문체 정본은 [bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md)다. 단어 치환 땜질이나 기계적 어휘 할당량(`의` 비율, 에세이 어미 %, 1인칭 횟수, 억지 사자성어 주입 등 과거 v3~v9 룰)을 적용하지 않는다.
-   - **구조적 호흡**: 평균 문장 **40~48자**, `>90자` 비대 복문 **0건**, 벽돌 문단(170~330자) 편중 해소와 동시에 스타카토 단문 연타(5연타+)·웹소설식 1~2문장 단락 남발(22%+)을 함께 차단한다.
-   - **AI 구조 지문 제거 + 공솔 육성 보호**: 추상 감정 라벨(`실감이 났다`, `감회가 남달랐다`, `목이 메는 듯한` 등), 장·소절 끝 예고 배턴, 펀치라인 해설 사족, 반복 A4 바닥 몽타주, 올드 수필체(`~지 않은가`, `~법이다`, `~마련이다`, `~노릇이다`, `~할 리 없다`)를 걷어내고, 공솔 특유의 **건조한 위트·담백한 실무 판단·민망함을 덮지 않는 솔직함**을 살린다.
+3. **베스트셀러 자연 한국어 문체 & 탈-쇠맛 (Zero Metallic Taste)**:
+   - 단일 문체 정본은 [bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md)와 [de-slop-revision-guide.md](ver%203.0/editorial/de-slop-revision-guide.md)다. 단어 치환 땜질이나 기계적 어휘 할당량(`의` 비율, 에세이 어미 %, 1인칭 횟수, 억지 사자성어 주입 등 과거 v3~v9 룰)을 적용하지 않는다.
+   - **구조적 호흡**: 평균 문장 **40~48자**, `>90자` 비대 복문 **0건**, 벽돌 문단 편중 해소와 동시에 스타카토 단문 연타(5연타+)·웹소설식 1~2문장 단락 남발·극적 1문장 컷 기계 남발(장당 3개 초과)을 함께 차단한다.
+   - **AI ‘쇠맛’ 8대 병리 차단 + 공솔 육성 보호**: ① `~했다/~였다` 단정 과거 평탄화 깨기(유보·현재 판단·말하다 스스로 고쳐 잡는 꺾임 복원) ② 만능 감각 추상어(`무게·온도·공기·결·여운·벽·손길·얼굴·민낯·마침표`) 걷어내기 ③ 소절·장·부 끝 말장난 리본(`다음 판` 등)·다큐 타임스탬프·강연식 클로징 제거 ④ 영어 전치사·번역투 프레임(`From A to B`, `~ 사이`, `, 그리고 ` 헤딩, `내 손을 떠나`, `왜 ~했는가`, `~는 밤이었다/~던 무렵이었다`) 제거 ⑤ 영어 직역 신체 관용구(`발목을 잡다` 등)·사물 의인화 제거 ⑥ 부정-대조 시소(`A가 아니라 B`)·해설 꼬리(`~것이다/~기 때문이다/~셈이었다`) 풀어내기 ⑦ 3단 명사 브로슈어 나열 제거 ⑧ 추상 감정 라벨·올드 수필체 금지. 분량은 줄이지 않고(`HEAD` 대비 `≥ 100%`) 1차 원천의 실제 맥락과 공솔 특유의 건조한 위트·담백한 실무 판단으로 채운다.
 4. **묵독 1차**: 책은 눈으로 읽는다. 머릿속에서 되뇌었을 때 주어·인과·장면·감정의 낙차가 걸림 없이 서는지가 1차 기준이다.
 5. **독자 본문 순수성**: 원고 `.md` 파일에는 H1 1개, 독자 본문, 시각 태그, 해당 장 각주 정의만 둔다. 구조 메타(`이 장에서는`, `다음 장`, `챕터`), 메신저 표기(`ㅋㅋ`, `ㅎㅎ`, `~욤`), 인라인 백틱(`` ` ``), 내부 작업 메모를 넣지 않는다.
 6. **작업 위생 & 자동 빌드·배포**: 요청된 수정과 검증을 마치면 재확인 없이 관련 변경 파일만 스테이징해 커밋·`git push`까지 완료한다. (`ver 3.0/ebook/`·`ver 3.0/manuscript/`·`ver 3.0/PATCH-NOTES.md` 변경 시 푸시 전 `build-ebook.mjs` 동기화 + `verify-ebook.mjs` 검증 필수.) 푸시 성공 직후에만 [ver 2.0/docs/work-log.md](ver%202.0/docs/work-log.md) 최상단에 기록을 남긴다. (검증 실패·중단 상태이거나 사용자가 푸시 보류를 명시한 경우 제외.)
@@ -81,7 +81,7 @@ node "ver 3.0/ebook/build-ebook.mjs" && node .agents/scripts/verify-ebook.mjs
 ## 5. 핵심 정본 경로 & 아카이브 격리
 
 - **현행 정본 원고 (17편)**: [ver 3.0/manuscript/](ver%203.0/manuscript/00-prologue.md) (`00-prologue.md` ~ `14-ch14.md`, `99-epilogue.md`, `appendix-bgg-faq.md`)
-- **단일 문체 헌장**: [ver 3.0/editorial/bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md) *(구 `author-voice-calibration-v3~v9.md`는 이력 보관용)*
+- **문체 정본 & 탈-쇠맛 가이드**: [ver 3.0/editorial/bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md) · [ver 3.0/editorial/de-slop-revision-guide.md](ver%203.0/editorial/de-slop-revision-guide.md) *(구 `author-voice-calibration-v3~v9.md`는 이력 보관용)*
 - **전권 고도화 감사 리포트**: [ver 3.0/editorial/bestseller-de-ai-overhaul-report.md](ver%203.0/editorial/bestseller-de-ai-overhaul-report.md)
 - **전자책 빌더 & 패치노트**: [ver 3.0/ebook/build-ebook.mjs](ver%203.0/ebook/build-ebook.mjs) · [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) · [docs/index.html](docs/index.html)
 - **사실 · 룰북 · 용어 검증 원천**:

@@ -190,7 +190,7 @@ export const DIAGRAMS = {
 
   "attack-loop-deadsix": {
     label: "그림 03 · Ver 1.0 → Ver 2.0 공격 규칙 변경",
-    title: "공격 카드 교착('니가와')을 깬 무료 사격 + 공격 후 1칸 전진",
+    title: "공격 카드 교착을 푼 일반 공격 + 공격 후 1칸 전진",
     caption: "Ver 1.0에서는 20장 중 3장뿐인 공격 카드가 안 잡히면 꼬리를 잡아도 못 쐈다. Ver 2.0은 위치 조건만 맞으면 무료로 쏘게 바꾸되, 사격 직후 1칸 전진(관성 이동) 규칙을 걸어 무한 사격을 막고 꼬리 물기 리듬을 살렸다.",
     svg: `<svg viewBox="0 0 760 286" role="img" aria-label="Ver 1.0 공격 카드 교착과 Ver 2.0 무료 사격 및 공격 후 1칸 전진 구조 비교" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -285,7 +285,7 @@ export const DIAGRAMS = {
   },
 
   "planes-270-slipturn": {
-    label: "그림 04 · 4대 전투기 구도 & 2D 헥스판의 고증 줄다리기",
+    label: "그림 04 · 4대 전투기 구도와 기동 규칙",
     title: "본편 4대 전투기 구도 · 카멜 270° 우회전 · 포커 '슬립 턴'의 한계",
     caption: "독일 둘(포커·알바트로스)과 연합군 둘(카멜·스패드)은 각기 다른 실제 결함을 개성으로 옮겼다. 카멜의 270° 우회전은 비행 카드에 녹여 냈지만, 방어 중 위치가 흔들리는 포커의 '슬립 턴'은 Ver 3.1에서 턴 꼬임을 막으려 덜어 냈다가 Ver 4.0 개인판과 정식판의 특수 행동으로 되살렸다.",
     svg: `<svg viewBox="0 0 760 326" role="img" aria-label="본편 4대 전투기 진영 지도, 솝위드 카멜 270도 우회전, 포커 슬립 턴 2D 헥스판 한계 모식도" xmlns="http://www.w3.org/2000/svg">
@@ -392,7 +392,7 @@ export const DIAGRAMS = {
 
   "print-bleed-3mm": {
     label: "그림 05 · 인쇄 공장 출력 가이드 4선",
-    title: "왜 파워포인트에서 외곽 3mm를 일일이 늘려 붙여야 했는가",
+    title: "파워포인트 파일에 외곽 3mm 재단 여백을 붙인 이유",
     caption: "집에서는 가위질이 1mm 어긋나도 투명 비닐(슬리브)에 끼우면 티가 안 난다. 하지만 공장 재단 칼이 붉은 칼선(Trim Line)에서 조금만 밀려도 흰 여백이 드러나기 때문에, 바깥 3mm 재단 여백(Bleed Zone)까지 배경을 연장해야 했다.",
     svg: `<svg viewBox="0 0 760 270" role="img" aria-label="인쇄 공장 출력 가이드 4선: 안전 영역, 칼선, 3mm 재단 여백 도식" xmlns="http://www.w3.org/2000/svg">
   <defs>

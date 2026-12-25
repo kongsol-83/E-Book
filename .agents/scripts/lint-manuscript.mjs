@@ -41,13 +41,21 @@ const MESSENGER_PATTERNS = [
 const ANON_LEAK_RE = /(?:^|\s)[A-Z]\s*(?:작가|일러스트레이터|님)|(?:최|이|박|정|강|윤|한|신|서|권|황|안|송|류|홍)[가-힣]{0,2}\s*일러스트레이터/gu;
 const HONORIFIC_LEAK_RE = /김영호(?!님)|손영익\s*대표(?!님)/gu;
 
-// 오탐 0% 수준의 확실한 AI 추상 감정 라벨 · 올드 수필체 · 경박 속어만 차단
+// 오탐 0% 수준의 확실한 AI 추상 감정 라벨 · 2층 쇠맛 클리셰 · 올드 수필체 · 경박 속어 차단
 const BANNED_AI_PATTERNS = [
   { label: "AI 추상 감정 라벨", re: /감회가\s*남달랐다|실감이\s*(?:났|나|들)|목이\s*메는\s*듯한|가슴\s*한쪽이\s*확\s*뜨거워|반가움보다\s*얼떨떨함이/gu },
   { label: "AI 부정 대구", re: /(?:단순한|단지)\s+[^.\n]{1,35}?(?:이|가)\s*아니라/gu },
   { label: "AI 교훈 종결", re: /결론적으로|큰\s*교훈을\s*얻었다|가치를\s*깨달았다|잊지\s*말아야\s*한다/gu },
   { label: "올드 수필·금기 어미", re: /(?:지\s*않은가|지\s*않겠는가|(?:법|마련|노릇)이(?:다|었다|ㄴ데)|마련인데|할\s*리\s*없었|할\s*리\s*없다|바뀔\s*리\s*없다)/gu },
-  { label: "단행본 품격 이탈", re: /(?<![가-힣])진상(?:도|이|은|을)|어깨를\s*나란히\(\?\)|내향형\s*I|(?<![가-힣])어버버/gu },
+  { label: "단행본 품격 이탈", re: /(?<![가-힣])진상(?:도|이|은|을)|어깨를\s*나란히\(\?\)|내향형\s*I|(?<![가-힣])어버버|사흘\s*삽질|새벽\s*대격변/gu },
+  { label: "2층 쇠맛 관용구·죽은 은유", re: /발목을\s*잡|불씨를\s*던|규칙의\s*민낯|냉정하게\s*시험대|패배의\s*무게|버려야\s*할\s*것의\s*무게|지나온\s*거리가\s*옷|1차\s*작업의\s*마침표|메모장은\s*아직\s*덮지|여기서\s*멈추기엔\s*이미\s*너무\s*멀리|따라와\s*주었다/gu },
+  { label: "영어 회상 프레임", re: /(?:는\s*밤이었다|던\s*무렵이었다|은\s*시점이었다|던\s*참이었다|던\s*시절이었다)/gu },
+];
+
+const METALLIC_HEADING_PATTERNS = [
+  { label: "헤딩 번역투 `, 그리고 `", re: /^#{1,2}\s+.*,\s*그리고\s+/gmu },
+  { label: "헤딩 번역투 `~의 벽`/`줄다리기`/`내 손을 떠나`", re: /^#{1,2}\s+.*(?:의\s*벽|줄다리기|내\s*손을\s*떠나|다음\s*판|왜\s+[^\n]+했는가)/gmu },
+  { label: "헤딩 번역투 `~ 사이(에서)`/`~기까지`", re: /^#{1,2}\s+.*(?:사이에서?|기까지)\s*$/gmu },
 ];
 
 const COPYEDIT_PATTERNS = [
@@ -373,6 +381,12 @@ export function analyzeFile(filePath, content, opts = {}) {
       message: `1문장 단독 단락 비중 과다 (${oneSentPct}% — 단행본 호흡 30% 이하 권장)`,
     });
   }
+  if (oneSentParas >= 4) {
+    signals.push({
+      id: "metallic-1s-excess",
+      message: `극적 1문장 단독 단락 과다 (${oneSentParas}개 — 장당 0~2개 절제 권장)`,
+    });
+  }
   if (paragraphs.length >= 12 && brickPct > 78) {
     signals.push({
       id: "para-brick-heavy",
@@ -380,11 +394,16 @@ export function analyzeFile(filePath, content, opts = {}) {
     });
   }
 
-  // 확실한 AI 추상 감정 라벨 · 올드 수필체 · 품격 이탈 (직접 인용 제외)
+  // 확실한 AI 추상 감정 라벨 · 2층 쇠맛 · 올드 수필체 · 품격 이탈 (직접 인용 제외)
   const proseNoQuotes = bodyOnly.replace(/“[^”]*”|"[^"]*"/gu, " ");
   for (const { label, re } of BANNED_AI_PATTERNS) {
     for (const hit of matchLines(proseNoQuotes, re)) {
       signals.push({ id: "ai-pattern", message: `${label} 검출`, ...hit });
+    }
+  }
+  for (const { label, re } of METALLIC_HEADING_PATTERNS) {
+    for (const hit of matchLines(bodyOnly, re)) {
+      signals.push({ id: "metallic-heading", message: `${label}`, ...hit });
     }
   }
 

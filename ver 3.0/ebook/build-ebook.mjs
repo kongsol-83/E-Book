@@ -41,9 +41,9 @@ const PARTS = [
     id: "part-1",
     code: "PART 01",
     short: "1부",
-    title: "1부. 종이 위의 첫 프로토타입",
-    lead: "2023년 9월 A4 용지에 육각 격자를 긋고, SETEC 작가존 시연 테이블에 첫 프로토타입을 올리기까지의 기록.",
-    rangeLabel: "프롤로그 + 기록 01 — 기록 03 · 4편",
+    title: "1부. 첫 프로토타입",
+    lead: "",
+    rangeLabel: "프롤로그 · 기록 01 — 기록 03",
     chapters: ["00-prologue.md", "01-ch01.md", "02-ch02.md", "03-ch03.md"],
     dividerBefore: "01-ch01.md",
   },
@@ -51,9 +51,9 @@ const PARTS = [
     id: "part-2",
     code: "PART 02",
     short: "2부",
-    title: "2부. 피드백, 고증, 디자인",
-    lead: "로그 없이 피드백을 거르는 기준을 세우고, 제1차 세계대전 항공 고증을 규칙으로 다듬으며, 첫 디자인 협업에서 부딪힌 시행착오를 정리했다.",
-    rangeLabel: "기록 04 — 기록 06 · 3편",
+    title: "2부. 규칙 다듬기와 디자인",
+    lead: "",
+    rangeLabel: "기록 04 — 기록 06",
     chapters: ["04-ch04.md", "05-ch05.md", "06-ch06.md"],
     dividerBefore: "04-ch04.md",
   },
@@ -61,9 +61,9 @@ const PARTS = [
     id: "part-3",
     code: "PART 03",
     short: "3부",
-    title: "3부. 공장 발주에서 파주슈필까지",
-    lead: "해외 공장 견적과 인쇄 규격 확인, 공모전 수상과 DMC역 계약, 파주슈필 출시 현장까지 이어진 1년의 기록.",
-    rangeLabel: "기록 07 — 기록 11 · 5편",
+    title: "3부. 공장 발주와 정식 출시",
+    lead: "",
+    rangeLabel: "기록 07 — 기록 11",
     chapters: ["07-ch07.md", "08-ch08.md", "09-ch09.md", "10-ch10.md", "11-ch11.md"],
     dividerBefore: "07-ch07.md",
   },
@@ -71,9 +71,9 @@ const PARTS = [
     id: "part-4",
     code: "PART 04",
     short: "4부",
-    title: "4부. 5개 언어 출시에서 다음 판까지",
-    lead: "슈필 에센 출품과 5개 언어 출시, 다섯 차례의 강연과 서울보드게임페어 운영, BGG 해외 플레이어들과 나눈 규칙 문답.",
-    rangeLabel: "기록 12 — 기록 14 + 에필로그 · 부록 · 5편",
+    title: "4부. 해외 출간과 그 뒤의 일들",
+    lead: "",
+    rangeLabel: "기록 12 — 기록 14 · 에필로그 · 부록",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
     dividerBefore: "12-ch12.md",
   },
@@ -975,11 +975,11 @@ function build() {
           ${partDividerSvg(partIdx)}
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="mono-label accent-text">${escapeHtml(partObj.short)} 시작</span>
+              <span class="mono-label accent-text">${escapeHtml(partObj.code)}</span>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
             <h2 class="part-divider-title">${escapeHtml(partObj.title)}</h2>
-            <p class="part-divider-lead">${escapeHtml(partObj.lead)}</p>
+            ${partObj.lead ? `<p class="part-divider-lead">${escapeHtml(partObj.lead)}</p>` : ""}
             <div class="part-divider-foot mono-label">${escapeHtml(partObj.rangeLabel)}</div>
           </div>
         </section>`
@@ -3769,7 +3769,7 @@ function build() {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>게임 기획자, 보드게임을 출시하다 — 공솔</title>
-  <meta name="description" content="A4 용지 한 장에서 5개 언어 출시까지, 15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 제작기.">
+  <meta name="description" content="15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 보드게임 제작기.">
   <meta name="author" content="공솔">
   <meta name="theme-color" content="#FAF9F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
@@ -3777,12 +3777,12 @@ function build() {
   <meta property="og:locale" content="ko_KR">
   <meta property="og:site_name" content="게임 기획자, 보드게임을 출시하다">
   <meta property="og:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta property="og:description" content="A4 용지 한 장에서 5개 언어 출시까지, 〈도그파이트: 1917〉 제작기. 코리아보드게임즈 공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품.">
+  <meta property="og:description" content="15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 보드게임 제작기. 코리아보드게임즈 공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 출시.">
   <meta property="og:url" content="https://kongsol-83.github.io/E-Book/">
   ${HIDE_RETAIL ? "" : '<meta property="og:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <meta name="twitter:card" content="${HIDE_RETAIL ? "summary" : "summary_large_image"}">
   <meta name="twitter:title" content="게임 기획자, 보드게임을 출시하다 — 공솔">
-  <meta name="twitter:description" content="A4 용지 한 장에서 5개 언어 출시까지, 〈도그파이트: 1917〉 제작기. 코리아보드게임즈 공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품.">
+  <meta name="twitter:description" content="15년 차 게임 기획자 공솔의 〈도그파이트: 1917〉 보드게임 제작기. 코리아보드게임즈 공모전 우수작 · 월간 판매율 3위 · 슈필 에센 출품 · 5개 언어 출시.">
   ${HIDE_RETAIL ? "" : '<meta name="twitter:image" content="https://kongsol-83.github.io/E-Book/assets/retail-global-5editions.jpg">'}
   <link rel="canonical" href="https://kongsol-83.github.io/E-Book/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpolygon points='32,9 51,20 51,44 32,55 13,44 13,20' fill='none' stroke='%23D94E34' stroke-width='3'/%3E%3Cpath d='M32 18 L45 36 L35 34 L32 45 L29 34 L19 36 Z' fill='%23FAF9F7'/%3E%3C/svg%3E">
@@ -6613,8 +6613,8 @@ function build() {
             <div>
               <p class="bk-pull" data-pid="cover-p15-head" data-sec="책 소개">“대기업의 이름도, 뛰어난 기술의 엔진도 걷어 내고 나니 ‘나는 누구인가’ 싶더라. 그리고 스스로 증명해 보이고 싶었다.”</p>
               <div class="bk-prose">
-                <p data-pid="cover-p15" data-sec="책 소개">2023년 9월 저녁, 방바닥에 펼친 A4 용지 한 장과 빌려 온 전투기 말 두 개로 시작한 첫 보드게임이 정식 출시로 이어지기까지 2년 반이 걸렸다.</p>
-                <p data-pid="cover-p16" data-sec="책 소개">규칙이 꼬이던 첫 테스트부터 SETEC 시연, 해외 공장 견적과 3mm 재단선, 공모전과 계약, 해외 출간까지 직접 부딪히며 내린 판단들을 겪은 순서 그대로 적었다.</p>
+                <p data-pid="cover-p15" data-sec="책 소개">2023년 9월 저녁, 방바닥에 A4 용지 한 장과 빌려 온 전투기 말 두 개를 놓고 첫 보드게임을 시작했다. 2년 반 뒤 〈도그파이트: 1917〉은 한국을 넘어 다섯 개 언어로 출간됐다.</p>
+                <p data-pid="cover-p16" data-sec="책 소개">규칙이 꼬이던 첫 테스트, SETEC 시연, 해외 공장 견적과 3mm 재단선, 공모전과 계약, 해외 출간을 거치며 부딪힌 판단들을 시간순으로 적었다.</p>
               </div>
             </div>
             ${coverBackEditionsHtml}
@@ -6622,7 +6622,7 @@ function build() {
           <div class="bk-obi bk-obi-back">
             <div class="bk-obi-back-copy">
               <strong>보드게임 제작기 · 에세이</strong>
-              15년 차 게임 기획자의 아날로그 프로덕션 기록
+              15년 차 게임 기획자의 〈도그파이트: 1917〉 제작 기록
             </div>
             <div class="bk-barcode" aria-hidden="true">
               <div class="bk-barcode-bars">
