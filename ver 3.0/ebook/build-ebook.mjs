@@ -91,6 +91,7 @@ function escapeHtml(str) {
 function safeJsonForScript(val) {
   return JSON.stringify(val)
     .replace(/</g, "\\u003c")
+    .replace(/\[\^/g, "\\u005b^")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 }
@@ -276,12 +277,14 @@ function parseChapter(fileName, globalIndex) {
   const sections = [];
   const htmlBlocks = [];
   const plainChunks = [];
+  const pidSources = {};
   let i = 0;
   let pidSeq = 0;
   let currentSecTitle = "";
-  const nextPidAttr = () => {
+  const nextPidAttr = (rawMd = "", blockType = "p") => {
     pidSeq += 1;
     const pid = `${slug}-p${String(pidSeq).padStart(2, "0")}`;
+    pidSources[pid] = { md: rawMd, type: blockType };
     return `data-pid="${pid}" data-sec="${escapeHtml(currentSecTitle)}"`;
   };
 
@@ -303,7 +306,7 @@ function parseChapter(fileName, globalIndex) {
       const secId = `${slug}-sec-${sections.length + 1}`;
       currentSecTitle = title;
       sections.push({ id: secId, title });
-      htmlBlocks.push(`<h2 id="${secId}" class="chapter-h2" ${nextPidAttr()}>${renderInline(title, fnDefs, slug)}</h2>`);
+      htmlBlocks.push(`<h2 id="${secId}" class="chapter-h2" ${nextPidAttr(title, "h2")}>${renderInline(title, fnDefs, slug)}</h2>`);
       plainChunks.push(title);
       i++;
       continue;
@@ -314,10 +317,10 @@ function parseChapter(fileName, globalIndex) {
       const qMatch = qTitle.match(/^(Q\d+)\.\s*(.+)$/);
       if (qMatch) {
         htmlBlocks.push(
-          `<h3 class="faq-q" ${nextPidAttr()}><span class="faq-q-badge mono-label">${escapeHtml(qMatch[1])}</span><span class="faq-q-text">${renderInline(qMatch[2], fnDefs, slug)}</span></h3>`
+          `<h3 class="faq-q" ${nextPidAttr(qTitle, "h3")}><span class="faq-q-badge mono-label">${escapeHtml(qMatch[1])}</span><span class="faq-q-text">${renderInline(qMatch[2], fnDefs, slug)}</span></h3>`
         );
       } else {
-        htmlBlocks.push(`<h3 class="faq-q" ${nextPidAttr()}><span class="faq-q-text">${renderInline(qTitle, fnDefs, slug)}</span></h3>`);
+        htmlBlocks.push(`<h3 class="faq-q" ${nextPidAttr(qTitle, "h3")}><span class="faq-q-text">${renderInline(qTitle, fnDefs, slug)}</span></h3>`);
       }
       plainChunks.push(qTitle);
       i++;
@@ -378,7 +381,7 @@ function parseChapter(fileName, globalIndex) {
         const innerHtml = coldParas
           .map((p) => {
             plainChunks.push(p);
-            return `<p class="coldopen-p" ${nextPidAttr()}>${renderInline(p, fnDefs, slug)}</p>`;
+            return `<p class="coldopen-p" ${nextPidAttr(p, "coldopen")}>${renderInline(p, fnDefs, slug)}</p>`;
           })
           .join("");
         currentSecTitle = prevSec;
@@ -466,7 +469,7 @@ function parseChapter(fileName, globalIndex) {
       }
       if (current.length) quoteParas.push(current.join(" "));
       const inner = quoteParas
-        .map((p) => `<p ${nextPidAttr()}>${renderInline(p, fnDefs, slug)}</p>`)
+        .map((p) => `<p ${nextPidAttr(p, "quote")}>${renderInline(p, fnDefs, slug)}</p>`)
         .join("");
       htmlBlocks.push(`<blockquote class="editorial-quote">${inner}</blockquote>`);
       plainChunks.push(quoteParas.join(" "));
@@ -493,7 +496,7 @@ function parseChapter(fileName, globalIndex) {
     const rendered = renderInline(text, fnDefs, slug);
     const isShortBridge = text.length <= 72 && !text.includes("[^") && (text.match(/[.?!]/g) || []).length <= 1;
     const cls = isShortBridge ? "prose-p prose-bridge" : "prose-p";
-    htmlBlocks.push(`<p class="${cls}" ${nextPidAttr()}>${rendered}</p>`);
+    htmlBlocks.push(`<p class="${cls}" ${nextPidAttr(text, "p")}>${rendered}</p>`);
   }
 
   // Render footnote definition HTML
@@ -532,6 +535,7 @@ function parseChapter(fileName, globalIndex) {
     readMinutes,
     sections,
     bodyHtml: htmlBlocks.join("\n"),
+    pidSources,
     footnotes,
     searchText: (fullTitle + " " + plainChunks.join(" ")).replace(/\[\^[^\]]+\]/g, "").replace(/\*\*/g, ""),
   };
@@ -824,6 +828,7 @@ function build() {
 
   // Build footnote lookup dictionary for JS popovers
   const footnotePayload = {};
+  const pidSourcePayload = {};
   for (const ch of chapters) {
     footnotePayload[ch.slug] = {};
     for (const fn of ch.footnotes) {
@@ -834,6 +839,7 @@ function build() {
         chapterBadge: ch.badge,
       };
     }
+    Object.assign(pidSourcePayload, ch.pidSources);
   }
 
   // Build lightweight search & navigation index for JS
@@ -2127,6 +2133,568 @@ function build() {
       }
       .hl-textarea { min-height: 82px; }
     }
+
+    /* =========================================================================
+       Author Inline Edit Mode, Diff Preview & Edit Queue (Agent Learning Log)
+       ========================================================================= */
+    :root,
+    html[data-theme="light"] {
+      --ed-accent: #0F766E;
+      --ed-accent-strong: #115E59;
+      --ed-soft: rgba(15, 118, 110, 0.09);
+      --ed-border: rgba(15, 118, 110, 0.34);
+      --ed-del-bg: rgba(220, 38, 38, 0.13);
+      --ed-del-ink: #B91C1C;
+      --ed-ins-bg: rgba(16, 185, 129, 0.17);
+      --ed-ins-ink: #065F46;
+    }
+    html[data-theme="sepia"] {
+      --ed-accent: #146B5E;
+      --ed-accent-strong: #0F5147;
+      --ed-soft: rgba(20, 107, 94, 0.10);
+      --ed-border: rgba(20, 107, 94, 0.35);
+      --ed-del-bg: rgba(185, 28, 28, 0.13);
+      --ed-del-ink: #991B1B;
+      --ed-ins-bg: rgba(15, 118, 110, 0.16);
+      --ed-ins-ink: #0F5147;
+    }
+    html[data-theme="dark"] {
+      --ed-accent: #2DD4BF;
+      --ed-accent-strong: #5EEAD4;
+      --ed-soft: rgba(45, 212, 191, 0.12);
+      --ed-border: rgba(45, 212, 191, 0.38);
+      --ed-del-bg: rgba(248, 113, 113, 0.20);
+      --ed-del-ink: #FCA5A5;
+      --ed-ins-bg: rgba(52, 211, 153, 0.20);
+      --ed-ins-ink: #6EE7B7;
+    }
+
+    /* Author Drawer Tabs */
+    .review-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 8px 16px 0;
+      background: var(--bg-low);
+      border-bottom: 1px solid var(--border);
+    }
+    .review-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 10px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .review-tab-btn:hover { color: var(--ink); }
+    .review-tab-btn.is-active {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+    .review-tab-btn[data-review-tab="edits"].is-active {
+      color: var(--ed-accent);
+      border-bottom-color: var(--ed-accent);
+    }
+    .review-tab-count {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-container);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .review-tab-btn.is-active .review-tab-count {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+    .review-tab-btn[data-review-tab="edits"].is-active .review-tab-count {
+      background: var(--ed-soft);
+      color: var(--ed-accent);
+    }
+    .review-tab-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Editable Blocks & Visual Markers */
+    body.is-edit-mode .chapter-prose [data-pid],
+    body.is-edit-mode #view-cover [data-pid] {
+      cursor: pointer;
+      border-radius: 5px;
+      transition: background-color 140ms ease-out, outline-color 140ms ease-out;
+    }
+    body.is-edit-mode .chapter-prose [data-pid]:hover,
+    body.is-edit-mode #view-cover [data-pid]:hover {
+      background: var(--ed-soft);
+      outline: 1.5px dashed var(--ed-border);
+      outline-offset: 4px;
+    }
+    .chapter-prose [data-pid].is-edited-block {
+      box-shadow: inset 3px 0 0 var(--ed-accent);
+      padding-left: 11px;
+      border-radius: 0 5px 5px 0;
+    }
+    #view-cover [data-pid].is-edited-block {
+      outline: 1.5px solid var(--ed-border);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+    .chapter-prose [data-pid].is-editing-source,
+    #view-cover [data-pid].is-editing-source {
+      background: var(--ed-soft);
+      outline: 2px solid var(--ed-accent);
+      outline-offset: 4px;
+      border-radius: 6px;
+    }
+    .ed-diff-del {
+      background: var(--ed-del-bg);
+      color: var(--ed-del-ink);
+      text-decoration: line-through;
+      padding: 1px 2px;
+      border-radius: 3px;
+    }
+    .ed-diff-ins {
+      background: var(--ed-ins-bg);
+      color: var(--ed-ins-ink);
+      text-decoration: none;
+      padding: 1px 3px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+    .ed-diff-fn {
+      display: inline-block;
+      padding: 0 5px;
+      margin: 0 1px;
+      border-radius: 4px;
+      background: var(--bg-container);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.78em;
+      color: var(--ink-muted);
+      vertical-align: baseline;
+    }
+
+    /* Inline Editor Card (Used inline in Scroll/Mobile and anchored in Book Spread Mode) */
+    .ed-inline-host {
+      margin: 10px 0 18px;
+      scroll-margin-top: 84px;
+      scroll-margin-bottom: 112px;
+    }
+    body.is-edit-mode .hl-toast {
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+    .ed-popover-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 94;
+      background: rgba(15, 23, 42, 0.34);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .ed-popover-backdrop .ed-editor-card {
+      width: min(680px, 100%);
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .ed-editor-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ed-accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-ambient);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+      text-indent: 0;
+    }
+    .ed-editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ed-editor-loc {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ed-pid-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ed-soft);
+      color: var(--ed-accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .ed-fn-notice {
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--bg-low);
+      border: 1px solid var(--border-soft);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ed-fn-notice.is-warn {
+      background: var(--ed-del-bg);
+      border-color: var(--ed-del-ink);
+      color: var(--ed-del-ink);
+      font-weight: 600;
+    }
+    .ed-live-diff {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-low);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--ink-body);
+      white-space: pre-wrap;
+      word-break: keep-all;
+    }
+    .ed-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 11px 13px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-prose);
+      font-size: 15px;
+      line-height: 1.78;
+      resize: vertical;
+      outline: none;
+    }
+    .ed-textarea:focus {
+      border-color: var(--ed-accent);
+      box-shadow: 0 0 0 3px var(--ed-soft);
+    }
+    .ed-meta-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ed-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .ed-tag-chip, .ed-scope-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-low);
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      transition: all 120ms ease-out;
+    }
+    .ed-tag-chip:hover, .ed-scope-chip:hover {
+      border-color: var(--ed-accent);
+      color: var(--ink);
+    }
+    .ed-tag-chip[aria-pressed="true"],
+    .ed-scope-chip[aria-pressed="true"] {
+      background: var(--ed-accent);
+      border-color: var(--ed-accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    html[data-theme="dark"] .ed-tag-chip[aria-pressed="true"],
+    html[data-theme="dark"] .ed-scope-chip[aria-pressed="true"] {
+      color: #082F2B;
+    }
+    .ed-intent-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .ed-intent-input:focus {
+      border-color: var(--ed-accent);
+      outline: none;
+    }
+    .ed-editor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .ed-btn-accent {
+      background: var(--ed-accent) !important;
+      border-color: var(--ed-accent) !important;
+      color: #FFFFFF !important;
+      font-weight: 600;
+    }
+    .ed-btn-accent:hover { opacity: 0.92; }
+    html[data-theme="dark"] .ed-btn-accent { color: #082F2B !important; }
+
+    /* Floating Edit Mode Control Bar */
+    .edit-mode-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 88;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px 7px 13px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--ed-accent);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .edit-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ed-accent);
+      white-space: nowrap;
+    }
+    .edit-mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ed-accent);
+      box-shadow: 0 0 0 3px var(--ed-soft);
+    }
+    .ed-seg-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--bg-container);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .ed-seg-btn {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .ed-seg-btn[aria-pressed="true"] {
+      background: var(--ed-accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    html[data-theme="dark"] .ed-seg-btn[aria-pressed="true"] { color: #082F2B; }
+
+    /* Edit Queue Panel in Author Drawer */
+    .ed-mode-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .ed-mode-banner.is-on {
+      background: var(--ed-soft);
+      border-color: var(--ed-border);
+    }
+    .ed-mode-banner-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .ed-mode-banner-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .ed-mode-banner-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+    .ed-sync-hint {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ed-export-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 11px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .ed-export-row {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .ed-export-row .hl-mini-btn {
+      height: 34px;
+      font-size: 12px;
+      padding: 0 11px;
+      white-space: nowrap;
+    }
+    .ed-export-primary {
+      flex: 1;
+    }
+    .ed-select-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .ed-card {
+      padding: 12px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-low);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ed-card.is-selected {
+      border-color: var(--ed-border);
+      box-shadow: inset 3px 0 0 var(--ed-accent);
+    }
+    .ed-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ed-card-loc-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .ed-card-chk {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--ed-accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ed-card-loc {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ed-card-loc:hover { color: var(--ed-accent); text-decoration: underline; }
+    .ed-card-diff {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      line-height: 1.64;
+      color: var(--ink-body);
+      white-space: pre-wrap;
+      word-break: keep-all;
+      cursor: pointer;
+    }
+    .ed-card-intent {
+      margin: 0;
+      padding: 5px 9px;
+      border-left: 2.5px solid var(--ed-accent);
+      background: var(--ed-soft);
+      border-radius: 0 5px 5px 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+    .ed-card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .ed-mini-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .ed-mini-tag.is-scope {
+      background: var(--ed-soft);
+      border-color: var(--ed-border);
+      color: var(--ed-accent);
+      font-weight: 600;
+    }
+
+    @media (max-width: 680px), (pointer: coarse) {
+      .ed-textarea, .ed-intent-input { font-size: 16px; }
+      .edit-mode-bar {
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        border-radius: 14px;
+        padding: 8px 10px;
+      }
+      body.is-edit-mode .hl-toast {
+        bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+      }
+    }
   `;
 
   const FEEDBACK_HTML = String.raw`
@@ -2176,10 +2744,10 @@ function build() {
     </form>
   </div>
 
-  <!-- Floating Action Pills (My Notes + Author-Only Review Reopen) -->
+  <!-- Floating Action Pills (My Notes + Author-Only Review/Edit Reopen) -->
   <div class="fab-stack">
-    <button type="button" id="review-fab" class="review-fab" title="베타 피드백 리뷰 열기 (Alt+Shift+R)" hidden>
-      <span>피드백 리뷰</span>
+    <button type="button" id="review-fab" class="review-fab" title="저자 리뷰 · 직접 편집 열기 (Alt+Shift+R / 편집 토글 Alt+Shift+E)" hidden>
+      <span>저자 도구</span>
       <span id="review-fab-count" class="review-fab-count" hidden>0</span>
     </button>
     <button type="button" id="notes-fab" class="notes-fab" hidden>
@@ -2187,6 +2755,25 @@ function build() {
       <span id="notes-fab-count" class="notes-fab-count">0</span>
     </button>
   </div>
+
+  <!-- Floating Edit Mode Bar (Visible when Author Inline Edit Mode is ON) -->
+  <div id="edit-mode-bar" class="edit-mode-bar" role="region" aria-label="직접 편집 도구 막대" hidden>
+    <span class="edit-mode-badge">
+      <span class="edit-mode-dot" aria-hidden="true"></span>
+      <span>편집 중 · 문단 클릭</span>
+    </span>
+    <div class="ed-seg-group" role="group" aria-label="편집 미리보기 방식">
+      <button type="button" class="ed-seg-btn" data-edit-view="after" aria-pressed="true">수정본</button>
+      <button type="button" class="ed-seg-btn" data-edit-view="diff" aria-pressed="false">Diff</button>
+      <button type="button" class="ed-seg-btn" data-edit-view="before" aria-pressed="false">원문</button>
+    </div>
+    <button type="button" id="edit-bar-open-queue" class="hl-mini-btn">편집함 (<span id="edit-bar-count">0</span>)</button>
+    <button type="button" id="edit-bar-copy-agent" class="hl-mini-btn ed-btn-accent">에이전트 복사</button>
+    <button type="button" id="edit-bar-exit" class="hl-mini-btn">종료</button>
+  </div>
+
+  <!-- Book-Spread Floating Inline Editor Host -->
+  <div id="edit-inline-popover" class="ed-popover-backdrop" hidden></div>
 
   <!-- Private Local Notes Drawer (Reader's Own Notes Only) -->
   <aside id="notes-drawer" class="side-drawer" aria-label="내가 남긴 메모" hidden>
@@ -2208,24 +2795,37 @@ function build() {
     <div id="notes-drawer-list" class="side-drawer-list"></div>
   </aside>
 
-  <!-- Author-Only Private Review Overlay Drawer (?review=1 or Alt+Shift+R) -->
-  <aside id="review-drawer" class="side-drawer" aria-label="저자 전용 피드백 리뷰" hidden>
+  <!-- Author-Only Private Workspace Drawer (?review=1 or Alt+Shift+R) -->
+  <aside id="review-drawer" class="side-drawer" aria-label="저자 전용 검토 및 직접 편집" hidden>
     <div class="side-drawer-head">
       <div>
-        <span class="mono-label accent-text">AUTHOR REVIEW · PRIVATE</span>
-        <h3 class="side-drawer-title">베타 피드백 모아보기 (<span id="review-count">0</span>)</h3>
+        <span class="mono-label accent-text">AUTHOR WORKSPACE · PRIVATE</span>
+        <h3 class="side-drawer-title">저자 검토 · 직접 편집</h3>
       </div>
       <button type="button" id="review-drawer-close" class="fn-popover-close" aria-label="닫기">✕</button>
     </div>
-    <div class="side-drawer-bar review-drawer-bar">
+
+    <div class="review-tabs" role="tablist" aria-label="저자 도구 탭">
+      <button type="button" id="review-tab-feedback" class="review-tab-btn is-active" data-review-tab="feedback" role="tab" aria-selected="true">
+        <span>베타 피드백</span>
+        <span id="review-count" class="review-tab-count">0</span>
+      </button>
+      <button type="button" id="review-tab-edits" class="review-tab-btn" data-review-tab="edits" role="tab" aria-selected="false">
+        <span>직접 편집</span>
+        <span id="edit-tab-count" class="review-tab-count">0</span>
+      </button>
+    </div>
+
+    <!-- Shared Google Sheets Connection Strip -->
+    <div class="side-drawer-bar review-drawer-bar" style="padding-bottom:10px;">
       <!-- Zone 1: Connected Session & Sync Strip (visible after unlock) -->
-      <div id="review-session-bar" class="review-session-bar" hidden>
+      <div id="review-session-bar" class="review-session-bar" style="padding-bottom:0;border-bottom:none;" hidden>
         <span class="review-status-pill">
           <span class="review-status-dot" aria-hidden="true"></span>
           <span>시트 연결됨</span>
         </span>
         <div class="review-session-actions">
-          <button type="button" id="review-refresh-btn" class="hl-mini-btn is-ghost" title="최신 피드백 다시 불러오기">↻ 새로고침</button>
+          <button type="button" id="review-refresh-btn" class="hl-mini-btn is-ghost" title="최신 피드백 및 편집로그 다시 불러오기">↻ 새로고침</button>
           <button type="button" id="review-config-btn" class="hl-mini-btn is-ghost" aria-expanded="false" aria-controls="review-auth-panel" title="웹 앱 URL 및 비밀키 설정">설정</button>
           <button type="button" id="review-logout-btn" class="hl-mini-btn is-ghost is-subtle-danger" title="비밀키 및 세션 정보 지우기">키 지우기</button>
         </div>
@@ -2235,7 +2835,7 @@ function build() {
       <div id="review-auth-panel" class="review-auth-panel">
         <div class="review-key-row">
           <input type="password" id="review-key-input" class="hl-input" placeholder="저자 비밀키 (REVIEW_KEY)" autocomplete="current-password">
-          <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">불러오기</button>
+          <button type="button" id="review-load-btn" class="hl-mini-btn is-primary">연결</button>
         </div>
         <details id="review-endpoint-wrap" class="review-endpoint-details">
           <summary class="review-endpoint-summary">
@@ -2248,9 +2848,11 @@ function build() {
           <input type="url" id="review-endpoint-input" class="hl-input" placeholder="Google Apps Script 웹 앱 URL (https://script.google.com/.../exec)">
         </details>
       </div>
+    </div>
 
-      <!-- Zone 2 & 3: Filters (3-col Grid) + Primary/Secondary Review Actions -->
-      <div id="review-controls" class="review-controls" hidden>
+    <!-- Tab Panel 1: Beta Reader Feedback -->
+    <div id="review-panel-feedback" class="review-tab-panel">
+      <div id="review-controls" class="side-drawer-bar review-controls" hidden>
         <div class="review-filter-grid">
           <select id="review-sort" class="hl-select" aria-label="정렬 기준" title="정렬 기준">
             <option value="date-desc">최신순</option>
@@ -2279,9 +2881,84 @@ function build() {
           <a id="review-open-sheet-btn" class="hl-mini-btn" target="_blank" rel="noopener noreferrer" role="button" tabindex="0" title="연결된 Google 피드백 시트 열기">시트 바로가기 ↗</a>
         </div>
       </div>
+      <div id="review-drawer-list" class="side-drawer-list">
+        <div class="hl-privacy-note">저자 비밀키를 입력해 연결하면 베타리더 피드백과 Google 시트 편집로그가 함께 불러와집니다. 비밀키 없이도 <strong>직접 편집</strong> 탭에서 로컬 편집·에이전트 내보내기를 바로 쓸 수 있습니다.</div>
+      </div>
     </div>
-    <div id="review-drawer-list" class="side-drawer-list">
-      <div class="hl-privacy-note">저자 비밀키를 입력해 불러오면, 모든 베타리더의 하이라이트가 표지와 본문 위에 파란색으로 표시됩니다. 비밀키는 현재 탭(sessionStorage)에만 임시 보관됩니다.</div>
+
+    <!-- Tab Panel 2: Author Inline Edit Queue & Agent Exporter -->
+    <div id="review-panel-edits" class="review-tab-panel" hidden>
+      <div class="side-drawer-bar" style="gap:9px;">
+        <div id="edit-mode-banner" class="ed-mode-banner">
+          <div class="ed-mode-banner-copy">
+            <span class="ed-mode-banner-title">페이지 문구 직접 편집</span>
+            <span id="edit-mode-banner-sub" class="ed-mode-banner-sub">켜면 본문 문단을 클릭해 바로 고치고 Diff를 기록합니다 (Alt+Shift+E)</span>
+          </div>
+          <button type="button" id="edit-mode-toggle-btn" class="hl-mini-btn ed-btn-accent">편집 켜기</button>
+        </div>
+
+        <div class="side-drawer-row" style="justify-content:space-between;">
+          <span class="hl-privacy-note">본문 표시</span>
+          <div class="ed-seg-group" role="group" aria-label="본문 편집 표시 모드">
+            <button type="button" class="ed-seg-btn" data-edit-view="after" aria-pressed="true">수정본</button>
+            <button type="button" class="ed-seg-btn" data-edit-view="diff" aria-pressed="false">Diff</button>
+            <button type="button" class="ed-seg-btn" data-edit-view="before" aria-pressed="false">원문</button>
+          </div>
+        </div>
+
+        <div id="edit-sync-hint" class="ed-sync-hint" hidden></div>
+
+        <div class="review-filter-grid">
+          <select id="edit-sort" class="hl-select" aria-label="편집 정렬">
+            <option value="date-desc">최근 수정순</option>
+            <option value="chapter-asc">본문순</option>
+            <option value="status-asc">상태순</option>
+          </select>
+          <select id="edit-filter-status" class="hl-select" aria-label="편집 상태 필터">
+            <option value="all">전체 상태</option>
+            <option value="대기">대기</option>
+            <option value="직접반영완료">직접반영완료</option>
+            <option value="학습완료">학습완료</option>
+            <option value="보류">보류</option>
+            <option value="폐기">폐기</option>
+          </select>
+          <select id="edit-filter-tag" class="hl-select" aria-label="편집 목적 태그 필터">
+            <option value="all">전체 목적</option>
+            <option value="직접 반영">직접 반영</option>
+            <option value="문체/말투 교정">문체/말투 교정</option>
+            <option value="AI 티 제거">AI 티 제거</option>
+            <option value="호흡/문장 분리">호흡/문장 분리</option>
+            <option value="사실·표현 수정">사실·표현 수정</option>
+            <option value="리라이트 기준">리라이트 기준</option>
+            <option value="룰 학습용">룰 학습용</option>
+          </select>
+        </div>
+
+        <div class="ed-export-box">
+          <select id="edit-export-mode" class="hl-select" aria-label="에이전트 작업 지시 모드" style="width:100%;height:34px;font-size:12px;">
+            <option value="combo">통합 패킷 — 직접 반영 + 룰·프롬프트 학습</option>
+            <option value="apply">직접 반영 전용 (Apply) — 원고 .md 그대로 패치</option>
+            <option value="rewrite">리라이트 기준 (Rewrite) — 이 톤으로 해당 절/장 재집필</option>
+            <option value="learn">룰·프롬프트 학습 전용 (Learn) — 문체 정본·에이전트 규칙 개선</option>
+          </select>
+          <div class="ed-export-row">
+            <button type="button" id="edit-copy-agent-btn" class="hl-mini-btn ed-btn-accent ed-export-primary">에이전트 지시 복사</button>
+            <button type="button" id="edit-download-json-btn" class="hl-mini-btn" title="선택/필터된 편집 로그를 JSON 파일로 저장">JSON</button>
+            <a id="edit-open-sheet-btn" class="hl-mini-btn" target="_blank" rel="noopener noreferrer" role="button" tabindex="0" title="Google 편집로그 시트 열기">시트 ↗</a>
+          </div>
+          <div class="ed-select-strip">
+            <span id="edit-selection-summary">대기 항목 전체 대상</span>
+            <div class="side-drawer-row">
+              <button type="button" id="edit-select-all-btn" class="hl-mini-btn is-ghost" style="padding:2px 7px;font-size:11px;">전체 선택</button>
+              <button type="button" id="edit-select-clear-btn" class="hl-mini-btn is-ghost" style="padding:2px 7px;font-size:11px;">선택 해제</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="edit-drawer-list" class="side-drawer-list">
+        <div class="hl-privacy-note">아직 기록된 직접 편집이 없습니다. 위 <strong>편집 켜기</strong>를 누르고 본문 문단을 클릭해 바로 고쳐 보세요.</div>
+      </div>
     </div>
   </aside>
 
@@ -2520,7 +3197,7 @@ function build() {
         const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
         const endEl = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
         if (!startEl) return null;
-        const blockedSel = ".chapter-footnotes, .hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fn-popover, .editorial-figure, .editorial-diagram, .editorial-compare, .img-lightbox, .fab-stack-left, .patch-backdrop";
+        const blockedSel = ".chapter-footnotes, .hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fn-popover, .editorial-figure, .editorial-diagram, .editorial-compare, .img-lightbox, .fab-stack-left, .patch-backdrop, .ed-editor-card, #edit-inline-popover, #edit-mode-bar";
         if (startEl.closest(blockedSel)) return null;
         if (endEl && endEl.closest(blockedSel)) return null;
         // 각주 번호 버튼 단독 선택만 제외하고, 문장 선택 중 각주가 걸친 경우는 허용
@@ -3127,10 +3804,16 @@ function build() {
       }
 
       function updateReviewFab() {
-        const canShow = fbState.reviewUnlocked && reviewDrawer.hidden;
+        const hasEdits = typeof editState !== "undefined" && editState.edits.length > 0;
+        const canShow = (fbState.reviewUnlocked || hasEdits) && reviewDrawer.hidden;
         reviewFab.hidden = !canShow;
-        if (fbState.reviewActive) {
-          reviewFabCount.textContent = String(getFilteredReviewNotes().length);
+        const fbCount = fbState.reviewActive ? getFilteredReviewNotes().length : 0;
+        const pendingEdits = typeof editState !== "undefined"
+          ? editState.edits.filter((x) => (x.status || "대기") === "대기").length
+          : 0;
+        const totalBadge = fbCount + pendingEdits;
+        if (totalBadge > 0) {
+          reviewFabCount.textContent = String(totalBadge);
           reviewFabCount.hidden = false;
         } else {
           reviewFabCount.hidden = true;
@@ -3221,20 +3904,22 @@ function build() {
 
       function syncReviewChrome(opts = {}) {
         const active = fbState.reviewActive;
+        const onEditsTab = typeof editState !== "undefined" && editState.activeTab === "edits";
         reviewSessionBar.hidden = !active;
         reviewControls.hidden = !active;
-        const showAuth = !active || Boolean(opts.showConfig);
+        const showAuth = (!active && !onEditsTab) || Boolean(opts.showConfig);
         reviewAuthPanel.hidden = !showAuth;
-        reviewAuthPanel.classList.toggle("is-inline-config", active && showAuth);
+        reviewAuthPanel.classList.toggle("is-inline-config", (active || onEditsTab) && showAuth);
         reviewConfigBtn.setAttribute("aria-expanded", active && showAuth ? "true" : "false");
         if (!reviewEndpointInput.value.trim()) {
           reviewEndpointWrap.open = true;
         }
         syncReviewEndpointSummary();
         syncReviewSheetButton();
+        if (typeof syncEditSheetButton === "function") syncEditSheetButton();
       }
 
-      function openReviewDrawer() {
+      function openReviewDrawer(targetTab) {
         fbState.reviewUnlocked = true;
         notesDrawer.hidden = true;
         reviewDrawer.hidden = false;
@@ -3243,7 +3928,11 @@ function build() {
           reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
         } catch (_) {}
         reviewEndpointWrap.open = !reviewEndpointInput.value.trim();
-        syncReviewChrome({ showConfig: false });
+        if (targetTab && typeof switchAuthorTab === "function") {
+          switchAuthorTab(targetTab);
+        } else {
+          syncReviewChrome({ showConfig: false });
+        }
         updateReviewFab();
       }
 
@@ -3287,11 +3976,21 @@ function build() {
             else sessionStorage.removeItem(REVIEW_SHEET_URL_SESSION);
           } catch (_) {}
           fbState.reviewActive = true;
+          if (typeof handleRemoteEditsPayload === "function") {
+            handleRemoteEditsPayload(data);
+          }
           reviewEndpointWrap.open = false;
           syncReviewChrome({ showConfig: false });
           renderReviewDrawer();
+          if (typeof renderEditDrawer === "function") renderEditDrawer();
+          if (typeof renderVisibleEdits === "function") renderVisibleEdits();
           renderVisibleHighlights();
-          if (!silent) showToast("피드백 " + fbState.reviewNotes.length + "건을 불러왔습니다 ✓");
+          if (!silent) {
+            const edMsg = data.supports_edits === true
+              ? " · 편집로그 " + (Array.isArray(data.edits) ? data.edits.length : 0) + "건"
+              : "";
+            showToast("피드백 " + fbState.reviewNotes.length + "건" + edMsg + "을 불러왔습니다 ✓");
+          }
         } catch (_) {
           syncReviewChrome({ showConfig: true });
           reviewDrawerList.innerHTML = '<div class="hl-privacy-note" style="color:#B91C1C;">불러오기 실패: 웹 앱 URL과 배포 권한(모든 사용자)을 확인해 주세요.</div>';
@@ -3458,11 +4157,11 @@ function build() {
       }
 
       document.addEventListener("mouseup", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop")) return;
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop, .ed-editor-card, #edit-inline-popover, #edit-mode-bar")) return;
         setTimeout(checkSelectionAndShowBar, 10);
       });
       document.addEventListener("touchend", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop")) return;
+        if (e.target && e.target.closest && e.target.closest(".hl-sel-bar, .hl-composer, .hl-viewer, .side-drawer, .fab-stack-left, .patch-backdrop, .ed-editor-card, #edit-inline-popover, #edit-mode-bar")) return;
         if (!hlCompBackdrop.hidden || fbState.barPointerDown) return;
         if (fbState.selTimer) clearTimeout(fbState.selTimer);
         fbState.selTimer = setTimeout(checkSelectionAndShowBar, 160);
@@ -3659,23 +4358,1396 @@ function build() {
           sessionStorage.removeItem(REVIEW_KEY_SESSION);
           sessionStorage.removeItem(REVIEW_SHEET_URL_SESSION);
           localStorage.removeItem(REVIEW_SHEET_URL_LOCAL);
+          sessionStorage.removeItem(EDIT_SHEET_URL_SESSION);
         } catch (_) {}
         fbState.reviewNotes = [];
         fbState.reviewSheetUrl = "";
         fbState.reviewActive = false;
+        editState.editSheetUrl = "";
+        editState.remoteSupportsEdits = null;
         fbState.reviewUnlocked = (() => {
           try { return new URLSearchParams(location.search).get("review") === "1"; } catch (_) { return false; }
         })();
         reviewKeyInput.value = "";
         reviewCount.textContent = "0";
         syncReviewChrome({ showConfig: false });
-        reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 리뷰 오버레이가 해제되었습니다.</div>';
+        reviewDrawerList.innerHTML = '<div class="hl-privacy-note">비밀키가 삭제되고 시트 연결이 해제되었습니다. 로컬에 저장된 직접 편집 기록은 유지됩니다.</div>';
+        renderEditDrawer();
+        renderVisibleEdits();
         renderVisibleHighlights();
         updateReviewFab();
-        showToast("저자 리뷰 세션이 종료되었습니다.");
+        showToast("시트 연결이 종료되었습니다.");
       });
 
+      // =====================================================================
+      // Author Inline Edit Mode, Diff Preview, Sheets Sync & Agent Exporter
+      // =====================================================================
+      const LOCAL_EDITS_KEY = "dogfight_ebook_v1_author_edits";
+      const EDIT_PREFS_KEY = "dogfight_ebook_v1_edit_prefs";
+      const EDIT_SHEET_URL_SESSION = "dogfight_ebook_v1_edit_sheet_url";
+      const EDIT_TAGS = [
+        "직접 반영",
+        "문체/말투 교정",
+        "AI 티 제거",
+        "호흡/문장 분리",
+        "사실·표현 수정",
+        "리라이트 기준",
+        "룰 학습용",
+      ];
+      const EDIT_SCOPES = ["이 문장만", "이 장 전체 톤", "전권 룰·프롬프트"];
+      const EDIT_STATUSES = ["대기", "직접반영완료", "학습완료", "보류", "폐기"];
+      const EDIT_STATUS_ORDER = { "대기": 0, "보류": 1, "직접반영완료": 2, "학습완료": 3, "폐기": 4 };
+      const FN_TOKEN_RE = new RegExp("\\[" + "\\^([a-zA-Z0-9_-]+)\\]", "g");
+      const INLINE_CODE_RE = new RegExp(
+        String.fromCharCode(96) + "([^" + String.fromCharCode(96) + "]+)" + String.fromCharCode(96),
+        "g"
+      );
+
+      const editTabCount = $("#edit-tab-count");
+      const reviewPanelFeedback = $("#review-panel-feedback");
+      const reviewPanelEdits = $("#review-panel-edits");
+      const editModeBanner = $("#edit-mode-banner");
+      const editModeBannerSub = $("#edit-mode-banner-sub");
+      const editModeToggleBtn = $("#edit-mode-toggle-btn");
+      const editSyncHint = $("#edit-sync-hint");
+      const editDrawerList = $("#edit-drawer-list");
+      const editExportModeSel = $("#edit-export-mode");
+      const editCopyAgentBtn = $("#edit-copy-agent-btn");
+      const editDownloadJsonBtn = $("#edit-download-json-btn");
+      const editOpenSheetBtn = $("#edit-open-sheet-btn");
+      const editSelectionSummary = $("#edit-selection-summary");
+      const editModeBar = $("#edit-mode-bar");
+      const editBarCount = $("#edit-bar-count");
+      const editInlinePopover = $("#edit-inline-popover");
+
+      const editOrigMap = new Map(); // pid -> { html, text }
+      const editState = {
+        edits: [],
+        activeTab: "feedback",
+        editMode: false,
+        viewMode: "after", // after | diff | before
+        selectedIds: new Set(),
+        editingPid: null,
+        editingEl: null,
+        inlineHost: null,
+        editSheetUrl: "",
+        remoteSupportsEdits: null,
+      };
+
+      function loadLocalEdits() {
+        try {
+          const raw = localStorage.getItem(LOCAL_EDITS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          editState.edits = Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          editState.edits = [];
+        }
+        try {
+          const rawPrefs = localStorage.getItem(EDIT_PREFS_KEY);
+          if (rawPrefs) {
+            const p = JSON.parse(rawPrefs);
+            if (p && typeof p === "object") {
+              if (p.viewMode === "after" || p.viewMode === "diff" || p.viewMode === "before") {
+                editState.viewMode = p.viewMode;
+              }
+              const applySel = (id, val) => {
+                const el = $(id);
+                if (el && val && Array.from(el.options).some((o) => o.value === val)) el.value = val;
+              };
+              applySel("#edit-sort", p.sort);
+              applySel("#edit-filter-status", p.status);
+              applySel("#edit-filter-tag", p.tag);
+              applySel("#edit-export-mode", p.exportMode);
+            }
+          }
+        } catch (_) {}
+        syncEditViewButtons();
+      }
+
+      function saveLocalEdits() {
+        try {
+          localStorage.setItem(LOCAL_EDITS_KEY, JSON.stringify(editState.edits));
+        } catch (_) {}
+        updateEditBadges();
+        updateReviewFab();
+      }
+
+      function saveEditPrefs() {
+        try {
+          localStorage.setItem(
+            EDIT_PREFS_KEY,
+            JSON.stringify({
+              viewMode: editState.viewMode,
+              sort: ($("#edit-sort") && $("#edit-sort").value) || "date-desc",
+              status: ($("#edit-filter-status") && $("#edit-filter-status").value) || "all",
+              tag: ($("#edit-filter-tag") && $("#edit-filter-tag").value) || "all",
+              exportMode: (editExportModeSel && editExportModeSel.value) || "combo",
+            })
+          );
+        } catch (_) {}
+      }
+
+      function normalizeEditTags(raw) {
+        if (Array.isArray(raw)) {
+          return raw.map((s) => String(s || "").trim()).filter(Boolean);
+        }
+        return String(raw || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+
+      function updateEditBadges() {
+        const pending = editState.edits.filter((x) => (x.status || "대기") === "대기").length;
+        const total = editState.edits.length;
+        if (editTabCount) editTabCount.textContent = String(total);
+        if (editBarCount) editBarCount.textContent = String(pending || total);
+      }
+
+      function syncEditViewButtons() {
+        $$("[data-edit-view]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", btn.dataset.editView === editState.viewMode ? "true" : "false");
+        });
+      }
+
+      function syncEditSheetButton() {
+        let url = sanitizeSheetUrl(editState.editSheetUrl);
+        if (!url) {
+          try { url = sanitizeSheetUrl(sessionStorage.getItem(EDIT_SHEET_URL_SESSION)); } catch (_) {}
+        }
+        if (!url) url = getReviewSheetUrl();
+        if (!editOpenSheetBtn) return;
+        if (url) {
+          editOpenSheetBtn.href = url;
+          editOpenSheetBtn.removeAttribute("role");
+          editOpenSheetBtn.removeAttribute("tabindex");
+          editOpenSheetBtn.title = "Google 편집로그 시트 열기 (새 탭)";
+        } else {
+          editOpenSheetBtn.removeAttribute("href");
+          editOpenSheetBtn.setAttribute("role", "button");
+          editOpenSheetBtn.setAttribute("tabindex", "0");
+          editOpenSheetBtn.title = "비밀키로 시트 연결 후 바로 열 수 있습니다";
+        }
+      }
+
+      function switchAuthorTab(tabName) {
+        editState.activeTab = tabName === "edits" ? "edits" : "feedback";
+        $$("[data-review-tab]").forEach((btn) => {
+          const active = btn.dataset.reviewTab === editState.activeTab;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        if (reviewPanelFeedback) reviewPanelFeedback.hidden = editState.activeTab !== "feedback";
+        if (reviewPanelEdits) reviewPanelEdits.hidden = editState.activeTab !== "edits";
+        syncReviewChrome({ showConfig: false });
+        if (editState.activeTab === "edits") {
+          renderEditDrawer();
+        }
+      }
+
+      function setEditMode(enabled, opts = {}) {
+        const next = Boolean(enabled);
+        editState.editMode = next;
+        if (next) fbState.reviewUnlocked = true;
+        document.body.classList.toggle("is-edit-mode", next);
+        if (editModeBar) editModeBar.hidden = !next;
+        if (editModeBanner) editModeBanner.classList.toggle("is-on", next);
+        if (editModeToggleBtn) {
+          editModeToggleBtn.textContent = next ? "편집 끄기" : "편집 켜기";
+        }
+        if (editModeBannerSub) {
+          editModeBannerSub.textContent = next
+            ? "활성화됨 · 페이지 문단을 클릭해 바로 수정하세요 (Alt+Shift+E)"
+            : "켜면 본문 문단을 클릭해 바로 고치고 Diff를 기록합니다 (Alt+Shift+E)";
+        }
+        if (!next) {
+          closeInlineEditor();
+        } else {
+          hideSelBar();
+          closeHlViewer();
+        }
+        updateReviewFab();
+        if (!opts.silent) {
+          showToast(next ? "직접 편집 모드 ON · 본문 문단을 클릭해 수정하세요" : "직접 편집 모드 OFF");
+        }
+      }
+
+      function extractFnIds(text) {
+        const ids = [];
+        const seen = new Set();
+        FN_TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = FN_TOKEN_RE.exec(String(text || ""))) !== null) {
+          if (!seen.has(m[1])) {
+            seen.add(m[1]);
+            ids.push(m[1]);
+          }
+        }
+        return ids;
+      }
+
+      function captureOrigBlock(blockEl) {
+        if (!blockEl) return { html: "", text: "" };
+        const pid = blockEl.dataset.pid || "";
+        if (pid && editOrigMap.has(pid)) return editOrigMap.get(pid);
+        const clone = blockEl.cloneNode(true);
+        clone.querySelectorAll("mark.hl-mark, mark.hl-review-mark").forEach((mark) => {
+          const p = mark.parentNode;
+          if (!p) return;
+          while (mark.firstChild) p.insertBefore(mark.firstChild, mark);
+          p.removeChild(mark);
+        });
+        clone.normalize();
+        const html = clone.innerHTML;
+        const cleanClone = clone.cloneNode(true);
+        cleanClone.querySelectorAll(".fn-trigger").forEach((el) => el.remove());
+        const text = (cleanClone.textContent || "").replace(/\s+/g, " ").trim();
+        const entry = { html, text };
+        if (pid) editOrigMap.set(pid, entry);
+        return entry;
+      }
+
+      function getBlockOriginalMd(pid, blockEl) {
+        if (pid && typeof PID_SOURCES !== "undefined" && PID_SOURCES[pid] && typeof PID_SOURCES[pid].md === "string") {
+          return PID_SOURCES[pid].md;
+        }
+        const orig = captureOrigBlock(blockEl);
+        return orig.text;
+      }
+
+      function getBlockType(pid, blockEl) {
+        if (pid && typeof PID_SOURCES !== "undefined" && PID_SOURCES[pid] && PID_SOURCES[pid].type) {
+          return PID_SOURCES[pid].type;
+        }
+        if (blockEl && blockEl.tagName === "H2") return "h2";
+        if (blockEl && blockEl.tagName === "H3") return "h3";
+        return "p";
+      }
+
+      function renderInlineMdHtml(mdText, slug, blockType) {
+        const renderText = (raw) => {
+          let out = escHtml(raw);
+          out = out.replace(INLINE_CODE_RE, '<code class="inline-code">$1</code>');
+          out = out.replace(/\*\*([^*]+)\*\*/g, '<strong class="prose-strong">$1</strong>');
+          out = out.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>");
+          out = out.replace(FN_TOKEN_RE, (_, id) => {
+            const fn = FOOTNOTES[slug] && FOOTNOTES[slug][id];
+            if (!fn) {
+              return '<span class="ed-diff-fn">' + escHtml(id) + "</span>";
+            }
+            return (
+              '<button type="button" class="fn-trigger" data-fn-chapter="' +
+              escHtml(slug) +
+              '" data-fn-' + 'id="' +
+              escHtml(id) +
+              '" data-fn-num="' +
+              fn.num +
+              '" aria-label="각주 ' +
+              fn.num +
+              ' 보기" aria-expanded="false">' +
+              fn.num +
+              "</button>"
+            );
+          });
+          return out.replace(/\n/g, "<br>");
+        };
+
+        if (blockType === "h3") {
+          const qm = String(mdText || "").match(/^(Q\d+)\.\s*(.+)$/);
+          if (qm) {
+            return (
+              '<span class="faq-q-badge mono-label">' +
+              escHtml(qm[1]) +
+              '</span><span class="faq-q-text">' +
+              renderText(qm[2]) +
+              "</span>"
+            );
+          }
+          return '<span class="faq-q-text">' + renderText(mdText) + "</span>";
+        }
+        return renderText(mdText);
+      }
+
+      function formatDiffFragment(raw, slug) {
+        let out = escHtml(raw);
+        out = out.replace(FN_TOKEN_RE, (_, id) => {
+          const fn = slug && FOOTNOTES[slug] && FOOTNOTES[slug][id];
+          const label = fn ? "각주 " + fn.num : "각주:" + id;
+          return '<span class="ed-diff-fn">' + escHtml(label) + "</span>";
+        });
+        return out.replace(/\n/g, "<br>");
+      }
+
+      function tokenizeForDiff(str) {
+        return String(str || "").match(/\s+|[^\s,.!?;:()\[\]“”‘’'"·—-]+|[,.!?;:()\[\]“”‘’'"·—-]/g) || [];
+      }
+
+      function computeDiffHtml(beforeText, afterText, slug) {
+        const a = tokenizeForDiff(beforeText);
+        const b = tokenizeForDiff(afterText);
+        if (a.length * b.length > 90000) {
+          return (
+            '<del class="ed-diff-del">' + formatDiffFragment(beforeText, slug) + "</del> " +
+            '<ins class="ed-diff-ins">' + formatDiffFragment(afterText, slug) + "</ins>"
+          );
+        }
+        const m = a.length;
+        const n = b.length;
+        const dp = new Array(m + 1);
+        for (let i = 0; i <= m; i++) dp[i] = new Uint16Array(n + 1);
+        for (let i = m - 1; i >= 0; i--) {
+          for (let j = n - 1; j >= 0; j--) {
+            dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+        const ops = [];
+        let i = 0;
+        let j = 0;
+        while (i < m && j < n) {
+          if (a[i] === b[j]) {
+            ops.push({ t: "eq", v: a[i] });
+            i++;
+            j++;
+          } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+            ops.push({ t: "del", v: a[i] });
+            i++;
+          } else {
+            ops.push({ t: "ins", v: b[j] });
+            j++;
+          }
+        }
+        while (i < m) ops.push({ t: "del", v: a[i++] });
+        while (j < n) ops.push({ t: "ins", v: b[j++] });
+
+        // Merge consecutive ops of the same type for clean rendering
+        const merged = [];
+        for (const op of ops) {
+          const last = merged[merged.length - 1];
+          if (last && last.t === op.t) last.v += op.v;
+          else merged.push({ t: op.t, v: op.v });
+        }
+        return merged
+          .map((seg) => {
+            const safe = formatDiffFragment(seg.v, slug);
+            if (seg.t === "del") return '<del class="ed-diff-del">' + safe + "</del>";
+            if (seg.t === "ins") return '<ins class="ed-diff-ins">' + safe + "</ins>";
+            return safe;
+          })
+          .join("");
+      }
+
+      function getActiveEditForPid(pid) {
+        if (!pid) return null;
+        const matches = editState.edits.filter((e) => e.pid === pid && (e.status || "대기") !== "폐기");
+        if (!matches.length) return null;
+        const pending = matches.find((e) => (e.status || "대기") === "대기" || e.status === "보류");
+        if (pending) return pending;
+        return matches.slice().sort((a, b) => parseReviewTime(b.updated_at || b.created_at) - parseReviewTime(a.updated_at || a.created_at))[0];
+      }
+
+      function renderEditsForContainer(containerEl) {
+        if (!containerEl) return;
+        const slug = containerEl.dataset.slug || (containerEl.id === "view-cover" ? "cover" : "");
+        if (!slug) return;
+        const blocks = containerEl.id === "view-cover"
+          ? $$("[data-pid]", containerEl)
+          : $$(".chapter-prose [data-pid]", containerEl);
+        blocks.forEach((blockEl) => {
+          const pid = blockEl.dataset.pid || "";
+          if (!pid) return;
+          const orig = captureOrigBlock(blockEl);
+          const edit = getActiveEditForPid(pid);
+          if (!edit) {
+            if (blockEl.classList.contains("is-edited-block")) {
+              blockEl.innerHTML = orig.html;
+              blockEl.classList.remove("is-edited-block");
+              blockEl.removeAttribute("data-edit-id");
+            }
+            return;
+          }
+          blockEl.classList.add("is-edited-block");
+          blockEl.dataset.editId = edit.id;
+          const blockType = getBlockType(pid, blockEl);
+          if (editState.viewMode === "before") {
+            blockEl.innerHTML = orig.html;
+          } else if (editState.viewMode === "diff") {
+            blockEl.innerHTML = computeDiffHtml(edit.before_text, edit.after_text, slug);
+          } else {
+            blockEl.innerHTML = renderInlineMdHtml(edit.after_text, slug, blockType);
+          }
+        });
+      }
+
+      function renderVisibleEdits() {
+        if (state.view === "cover") {
+          if (viewCover) renderEditsForContainer(viewCover);
+        } else if (state.view === "full") {
+          $$(".chapter-article").forEach(renderEditsForContainer);
+        } else if (state.view === "reader") {
+          const art = document.getElementById("ch-" + state.slug);
+          if (art) renderEditsForContainer(art);
+        }
+        if (typeof isBookReaderActive === "function" && isBookReaderActive() && typeof recalcBookLayout === "function") {
+          recalcBookLayout({ spreadIdx: book.spreadIdx, instant: true });
+        }
+      }
+
+      function closeInlineEditor() {
+        if (editState.editingEl) {
+          editState.editingEl.classList.remove("is-editing-source");
+        }
+        if (editState.inlineHost && editState.inlineHost.parentNode) {
+          editState.inlineHost.parentNode.removeChild(editState.inlineHost);
+        }
+        if (editInlinePopover) {
+          editInlinePopover.hidden = true;
+          editInlinePopover.innerHTML = "";
+        }
+        editState.editingPid = null;
+        editState.editingEl = null;
+        editState.inlineHost = null;
+      }
+
+      function autoResizeTextarea(ta) {
+        if (!ta) return;
+        ta.style.height = "auto";
+        ta.style.height = Math.min(340, Math.max(92, ta.scrollHeight + 4)) + "px";
+      }
+
+      function openInlineEditor(blockEl) {
+        if (!blockEl) return;
+        const pid = blockEl.dataset.pid || "";
+        if (!pid) return;
+        const containerEl = blockEl.closest(".chapter-article, #view-cover");
+        if (!containerEl) return;
+        const slug = containerEl.dataset.slug || (containerEl.id === "view-cover" ? "cover" : "");
+        if (!slug) return;
+        const isCover = slug === "cover";
+        const ch = isCover ? null : CHAPTERS.find((c) => c.slug === slug);
+        const chapterTitle = isCover ? "표지" : (ch ? ch.fullTitle : slug);
+        const chapterBadge = isCover ? "표지" : (ch ? ch.badge : slug);
+        const sectionTitle = blockEl.dataset.sec || "";
+
+        closeInlineEditor();
+        hideSelBar();
+        closePopover();
+        closeHlViewer();
+
+        const origMd = getBlockOriginalMd(pid, blockEl);
+        const existing = getActiveEditForPid(pid);
+        const initAfter = existing ? existing.after_text : origMd;
+        const initTags = existing ? normalizeEditTags(existing.tags) : ["직접 반영"];
+        const initScope = (existing && existing.scope) || "이 문장만";
+        const initIntent = (existing && existing.intent_note) || "";
+        const origFnIds = extractFnIds(origMd);
+
+        const card = document.createElement("form");
+        card.className = "ed-editor-card";
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-label", "문단 직접 편집");
+
+        const fnNoticeHtml = origFnIds.length
+          ? '<div class="ed-fn-notice" data-ed-fn-notice><span>각주 토큰 보존됨: <strong>' +
+            origFnIds.map((id) => escHtml(id)).join(", ") +
+            '</strong></span><span>삭제하면 경고가 표시됩니다</span></div>'
+          : "";
+
+        card.innerHTML =
+          '<div class="ed-editor-head">' +
+          '<div class="ed-editor-loc">' +
+          '<span class="ed-pid-pill">' + escHtml(pid) + "</span>" +
+          '<span class="mono-label muted-text">' + escHtml(chapterBadge + (sectionTitle ? " · " + sectionTitle : "")) + "</span>" +
+          "</div>" +
+          '<div class="side-drawer-row">' +
+          '<button type="button" class="hl-mini-btn" data-ed-toggle-diff aria-pressed="true">실시간 Diff</button>' +
+          '<button type="button" class="fn-popover-close" data-ed-cancel aria-label="편집 닫기">✕</button>' +
+          "</div>" +
+          "</div>" +
+          fnNoticeHtml +
+          '<div class="ed-live-diff" data-ed-live-diff></div>' +
+          '<textarea class="ed-textarea" data-ed-input spellcheck="false" placeholder="이 문단을 원하는 문장으로 직접 고쳐 써 보세요."></textarea>' +
+          '<div>' +
+          '<div class="ed-meta-label"><span>활용 목적 태그 (복수 선택 · 에이전트 학습 신호)</span></div>' +
+          '<div class="ed-chip-row">' +
+          EDIT_TAGS.map(
+            (t) =>
+              '<button type="button" class="ed-tag-chip" data-ed-tag="' +
+              escHtml(t) +
+              '" aria-pressed="' +
+              (initTags.includes(t) ? "true" : "false") +
+              '">' +
+              escHtml(t) +
+              "</button>"
+          ).join("") +
+          "</div>" +
+          "</div>" +
+          '<div>' +
+          '<div class="ed-meta-label"><span>적용 범위 힌트</span></div>' +
+          '<div class="ed-chip-row">' +
+          EDIT_SCOPES.map(
+            (sc) =>
+              '<button type="button" class="ed-scope-chip" data-ed-scope="' +
+              escHtml(sc) +
+              '" aria-pressed="' +
+              (initScope === sc ? "true" : "false") +
+              '">' +
+              escHtml(sc) +
+              "</button>"
+          ).join("") +
+          "</div>" +
+          "</div>" +
+          '<input type="text" class="ed-intent-input" data-ed-intent maxlength="1500" placeholder="한 줄 의도 (선택 · 예: AI 특유의 추상 비유 제거, 건조하게 끊고 싶음)">' +
+          '<div class="ed-editor-foot">' +
+          '<div class="side-drawer-row">' +
+          (existing
+            ? '<button type="button" class="hl-mini-btn is-danger" data-ed-delete>원문 복원</button>'
+            : '<span class="hl-privacy-note">Ctrl+Enter 저장 · Esc 닫기</span>') +
+          "</div>" +
+          '<div class="side-drawer-row">' +
+          '<button type="button" class="hl-mini-btn" data-ed-cancel>취소</button>' +
+          '<button type="submit" class="hl-mini-btn ed-btn-accent">편집 기록 저장</button>' +
+          "</div>" +
+          "</div>";
+
+        const ta = card.querySelector("[data-ed-input]");
+        const intentInput = card.querySelector("[data-ed-intent]");
+        const liveDiffEl = card.querySelector("[data-ed-live-diff]");
+        const diffToggleBtn = card.querySelector("[data-ed-toggle-diff]");
+        const fnNoticeEl = card.querySelector("[data-ed-fn-notice]");
+
+        ta.value = initAfter;
+        intentInput.value = initIntent;
+
+        const refreshLiveDiff = () => {
+          autoResizeTextarea(ta);
+          const curVal = ta.value;
+          if (liveDiffEl && !liveDiffEl.hidden) {
+            if (curVal.trim() === origMd.trim()) {
+              liveDiffEl.innerHTML = '<span class="muted-text">원문과 동일합니다. 문구를 고치면 변경점(Diff)이 실시간 표시됩니다.</span>';
+            } else {
+              liveDiffEl.innerHTML = computeDiffHtml(origMd, curVal, slug);
+            }
+          }
+          if (fnNoticeEl && origFnIds.length) {
+            const curIds = new Set(extractFnIds(curVal));
+            const missing = origFnIds.filter((id) => !curIds.has(id));
+            fnNoticeEl.classList.toggle("is-warn", missing.length > 0);
+            fnNoticeEl.innerHTML = missing.length
+              ? "<span>⚠️ 각주 토큰 누락: <strong>" + missing.map(escHtml).join(", ") + "</strong> — 본문 각주 연결 유지를 위해 보존을 권장합니다</span>"
+              : "<span>각주 토큰 보존됨: <strong>" + origFnIds.map(escHtml).join(", ") + "</strong></span><span>정상</span>";
+          }
+        };
+
+        ta.addEventListener("input", refreshLiveDiff);
+        ta.addEventListener("keydown", (ev) => {
+          if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+            ev.preventDefault();
+            if (typeof card.requestSubmit === "function") card.requestSubmit();
+            else card.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        });
+        intentInput.addEventListener("keydown", (ev) => {
+          if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+            ev.preventDefault();
+            if (typeof card.requestSubmit === "function") card.requestSubmit();
+            else card.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        });
+
+        diffToggleBtn.addEventListener("click", () => {
+          const show = liveDiffEl.hidden;
+          liveDiffEl.hidden = !show;
+          diffToggleBtn.setAttribute("aria-pressed", show ? "true" : "false");
+          if (show) refreshLiveDiff();
+        });
+
+        card.querySelectorAll("[data-ed-tag]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = btn.getAttribute("aria-pressed") === "true";
+            btn.setAttribute("aria-pressed", cur ? "false" : "true");
+            // Auto-hint scope when '룰 학습용' is turned on
+            if (!cur && btn.dataset.edTag === "룰 학습용") {
+              const scopeBtns = card.querySelectorAll("[data-ed-scope]");
+              const curScopeBtn = Array.from(scopeBtns).find((b) => b.getAttribute("aria-pressed") === "true");
+              if (curScopeBtn && curScopeBtn.dataset.edScope === "이 문장만") {
+                scopeBtns.forEach((b) =>
+                  b.setAttribute("aria-pressed", b.dataset.edScope === "전권 룰·프롬프트" ? "true" : "false")
+                );
+              }
+            }
+          });
+        });
+
+        card.querySelectorAll("[data-ed-scope]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            card.querySelectorAll("[data-ed-scope]").forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          });
+        });
+
+        card.querySelectorAll("[data-ed-cancel]").forEach((btn) => {
+          btn.addEventListener("click", () => closeInlineEditor());
+        });
+
+        const delBtn = card.querySelector("[data-ed-delete]");
+        if (delBtn && existing) {
+          delBtn.addEventListener("click", () => {
+            deleteEditRecord(existing.id);
+            closeInlineEditor();
+          });
+        }
+
+        card.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const afterVal = ta.value.replace(/\r\n/g, "\n").trim();
+          if (!afterVal) {
+            showToast("수정할 문구를 입력해 주세요.");
+            return;
+          }
+          if (afterVal === origMd.trim()) {
+            showToast("원문과 달라진 내용이 없습니다. 원문으로 되돌리려면 '원문 복원'을 눌러 주세요.");
+            return;
+          }
+          const pickedTags = Array.from(card.querySelectorAll('[data-ed-tag][aria-pressed="true"]')).map((b) => b.dataset.edTag);
+          const pickedScopeBtn = card.querySelector('[data-ed-scope][aria-pressed="true"]');
+          const pickedScope = (pickedScopeBtn && pickedScopeBtn.dataset.edScope) || "이 문장만";
+          const intentVal = intentInput.value.trim();
+          const nowStr = formatKstNow();
+
+          let record;
+          if (existing) {
+            existing.before_text = origMd;
+            existing.after_text = afterVal;
+            existing.tags = pickedTags.length ? pickedTags : ["직접 반영"];
+            existing.scope = pickedScope;
+            existing.intent_note = intentVal;
+            existing.updated_at = nowStr;
+            existing.page_url = location.href;
+            if (existing.status === "폐기") existing.status = "대기";
+            existing.syncStatus = isRemoteEditSyncReady() ? "sending" : "local";
+            record = existing;
+          } else {
+            record = {
+              id: "ed_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+              created_at: nowStr,
+              updated_at: nowStr,
+              chapter_slug: slug,
+              chapter_title: chapterTitle,
+              chapter_badge: chapterBadge,
+              section_title: sectionTitle,
+              pid,
+              before_text: origMd,
+              after_text: afterVal,
+              tags: pickedTags.length ? pickedTags : ["직접 반영"],
+              scope: pickedScope,
+              intent_note: intentVal,
+              status: "대기",
+              page_url: location.href,
+              syncStatus: isRemoteEditSyncReady() ? "sending" : "local",
+            };
+            editState.edits.push(record);
+          }
+
+          saveLocalEdits();
+          closeInlineEditor();
+          renderVisibleEdits();
+          renderVisibleHighlights();
+          renderEditDrawer();
+
+          if (isRemoteEditSyncReady()) {
+            await syncEditToServer(record);
+          } else {
+            showToast("편집 기록 저장됨 (로컬 보관 · 편집함에서 에이전트 복사 가능) ✓");
+          }
+        });
+
+        editState.editingPid = pid;
+        editState.editingEl = blockEl;
+        blockEl.classList.add("is-editing-source");
+
+        const usePopover = (typeof isBookReaderActive === "function" && isBookReaderActive()) || isCover;
+        if (usePopover && editInlinePopover) {
+          editInlinePopover.innerHTML = "";
+          editInlinePopover.appendChild(card);
+          editInlinePopover.hidden = false;
+        } else {
+          const host = document.createElement("div");
+          host.className = "ed-inline-host";
+          host.appendChild(card);
+          blockEl.insertAdjacentElement("afterend", host);
+          editState.inlineHost = host;
+          host.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        refreshLiveDiff();
+        try {
+          ta.focus({ preventScroll: true });
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        } catch (_) {
+          try { ta.focus(); } catch (_) {}
+        }
+      }
+
+      function isRemoteEditSyncReady() {
+        let key = "";
+        try { key = sessionStorage.getItem(REVIEW_KEY_SESSION) || ""; } catch (_) {}
+        return Boolean(fbState.reviewActive && getFeedbackEndpoint() && key && editState.remoteSupportsEdits !== false);
+      }
+
+      function handleRemoteEditsPayload(data) {
+        if (!data || data.supports_edits !== true) {
+          editState.remoteSupportsEdits = false;
+          editState.editSheetUrl = "";
+          return;
+        }
+        editState.remoteSupportsEdits = true;
+        const remoteEditUrl = sanitizeSheetUrl(data.edit_sheet_url);
+        editState.editSheetUrl = remoteEditUrl;
+        try {
+          if (remoteEditUrl) sessionStorage.setItem(EDIT_SHEET_URL_SESSION, remoteEditUrl);
+          else sessionStorage.removeItem(EDIT_SHEET_URL_SESSION);
+        } catch (_) {}
+
+        const remoteList = Array.isArray(data.edits) ? data.edits : [];
+        const byId = new Map();
+        editState.edits.forEach((loc) => byId.set(loc.id, loc));
+
+        remoteList.forEach((r) => {
+          if (!r || !r.id) return;
+          const ch = r.chapter_slug === "cover" ? null : CHAPTERS.find((c) => c.slug === r.chapter_slug);
+          const normalized = {
+            id: String(r.id),
+            created_at: String(r.created_at || ""),
+            updated_at: String(r.updated_at || r.created_at || ""),
+            chapter_slug: String(r.chapter_slug || ""),
+            chapter_title: String(r.chapter_title || (ch ? ch.fullTitle : r.chapter_slug)),
+            chapter_badge: r.chapter_slug === "cover" ? "표지" : (ch ? ch.badge : r.chapter_slug),
+            section_title: String(r.section_title || ""),
+            pid: String(r.pid || ""),
+            before_text: String(r.before_text || ""),
+            after_text: String(r.after_text || ""),
+            tags: normalizeEditTags(r.tags),
+            scope: String(r.scope || "이 문장만"),
+            intent_note: String(r.intent_note || ""),
+            status: String(r.status || "대기"),
+            page_url: String(r.page_url || ""),
+            syncStatus: "synced",
+          };
+          const existing = byId.get(normalized.id);
+          if (!existing) {
+            byId.set(normalized.id, normalized);
+          } else {
+            const locTs = parseReviewTime(existing.updated_at || existing.created_at);
+            const remTs = parseReviewTime(normalized.updated_at || normalized.created_at);
+            if (remTs >= locTs || existing.syncStatus === "synced") {
+              byId.set(normalized.id, normalized);
+            }
+          }
+        });
+
+        editState.edits = Array.from(byId.values());
+        saveLocalEdits();
+      }
+
+      async function syncEditToServer(record, opts = {}) {
+        const url = getFeedbackEndpoint();
+        let key = "";
+        try { key = sessionStorage.getItem(REVIEW_KEY_SESSION) || ""; } catch (_) {}
+        if (!url || !key) {
+          record.syncStatus = "local";
+          saveLocalEdits();
+          renderEditDrawer();
+          return false;
+        }
+        record.syncStatus = "sending";
+        saveLocalEdits();
+        renderEditDrawer();
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "saveEdit",
+              key,
+              id: record.id,
+              chapter_slug: record.chapter_slug,
+              chapter_title: record.chapter_title,
+              section_title: record.section_title,
+              pid: record.pid,
+              before_text: record.before_text,
+              after_text: record.after_text,
+              tags: normalizeEditTags(record.tags).join(", "),
+              scope: record.scope,
+              intent_note: record.intent_note,
+              status: record.status || "대기",
+              page_url: record.page_url || location.href,
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok === true) {
+            record.syncStatus = "synced";
+            if (data.updated_at) record.updated_at = data.updated_at;
+            if (data.edit_sheet_url) {
+              const cleanUrl = sanitizeSheetUrl(data.edit_sheet_url);
+              if (cleanUrl) {
+                editState.editSheetUrl = cleanUrl;
+                try { sessionStorage.setItem(EDIT_SHEET_URL_SESSION, cleanUrl); } catch (_) {}
+                syncEditSheetButton();
+              }
+            }
+            saveLocalEdits();
+            renderEditDrawer();
+            if (!opts.silent) showToast("편집 기록이 Google 시트 '편집로그' 탭에 동기화되었습니다 ✓");
+            return true;
+          }
+          if (data && data.error === "missing_required_fields") {
+            editState.remoteSupportsEdits = false;
+          }
+          throw new Error((data && data.error) || ("http_" + res.status));
+        } catch (_) {
+          record.syncStatus = "failed";
+          saveLocalEdits();
+          renderEditDrawer();
+          if (!opts.silent) showToast("로컬에 저장됨 (시트 동기화 실패 · Apps Script 배포 확인 필요)", 3400);
+          return false;
+        }
+      }
+
+      async function updateEditStatus(id, nextStatus) {
+        const target = editState.edits.find((e) => e.id === id);
+        if (!target) return;
+        target.status = nextStatus;
+        target.updated_at = formatKstNow();
+        if (isRemoteEditSyncReady()) target.syncStatus = "sending";
+        saveLocalEdits();
+        renderEditDrawer();
+        renderVisibleEdits();
+        renderVisibleHighlights();
+        if (!isRemoteEditSyncReady()) {
+          showToast("상태가 '" + nextStatus + "'(으)로 변경되었습니다.");
+          return;
+        }
+        const url = getFeedbackEndpoint();
+        let key = "";
+        try { key = sessionStorage.getItem(REVIEW_KEY_SESSION) || ""; } catch (_) {}
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "updateEditStatus", key, id, status: nextStatus }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok === true) {
+            target.syncStatus = "synced";
+            saveLocalEdits();
+            renderEditDrawer();
+            showToast("상태가 '" + nextStatus + "'(으)로 시트에 저장되었습니다.");
+          } else {
+            await syncEditToServer(target, { silent: true });
+          }
+        } catch (_) {
+          target.syncStatus = "failed";
+          saveLocalEdits();
+          renderEditDrawer();
+          showToast("로컬 상태 반영됨 (시트 동기화 실패)");
+        }
+      }
+
+      async function deleteEditRecord(id) {
+        const existing = editState.edits.find((e) => e.id === id);
+        if (!existing) return;
+        editState.edits = editState.edits.filter((e) => e.id !== id);
+        editState.selectedIds.delete(id);
+        saveLocalEdits();
+        renderEditDrawer();
+        renderVisibleEdits();
+        renderVisibleHighlights();
+        showToast("편집 기록을 삭제하고 원문으로 복원했습니다.");
+        if (!isRemoteEditSyncReady() || existing.syncStatus !== "synced") return;
+        const url = getFeedbackEndpoint();
+        let key = "";
+        try { key = sessionStorage.getItem(REVIEW_KEY_SESSION) || ""; } catch (_) {}
+        try {
+          await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "deleteEdit", key, id }),
+          });
+        } catch (_) {}
+      }
+
+      async function pushAllUnsyncedEdits() {
+        if (!isRemoteEditSyncReady()) {
+          syncReviewChrome({ showConfig: true });
+          showToast("먼저 저자 비밀키로 시트를 연결해 주세요.");
+          return;
+        }
+        const unsynced = editState.edits.filter((e) => e.syncStatus !== "synced");
+        if (!unsynced.length) {
+          showToast("모든 편집 기록이 이미 시트와 동기화되어 있습니다.");
+          return;
+        }
+        let okCount = 0;
+        for (const rec of unsynced) {
+          const ok = await syncEditToServer(rec, { silent: true });
+          if (ok) okCount += 1;
+        }
+        renderEditDrawer();
+        showToast("로컬 편집 " + okCount + "/" + unsynced.length + "건을 시트에 올렸습니다 ✓");
+      }
+
+      function getFilteredEdits() {
+        const sortBy = ($("#edit-sort") && $("#edit-sort").value) || "date-desc";
+        const stFilter = ($("#edit-filter-status") && $("#edit-filter-status").value) || "all";
+        const tagFilter = ($("#edit-filter-tag") && $("#edit-filter-tag").value) || "all";
+        const filtered = editState.edits.filter((e) => {
+          if (stFilter !== "all" && (e.status || "대기") !== stFilter) return false;
+          if (tagFilter !== "all" && !normalizeEditTags(e.tags).includes(tagFilter)) return false;
+          return true;
+        });
+        const byTimeDesc = (a, b) =>
+          parseReviewTime(b.updated_at || b.created_at) - parseReviewTime(a.updated_at || a.created_at);
+        return filtered.slice().sort((a, b) => {
+          if (sortBy === "chapter-asc") {
+            const chA = REVIEW_CHAPTER_ORDER.has(a.chapter_slug) ? REVIEW_CHAPTER_ORDER.get(a.chapter_slug) : 999;
+            const chB = REVIEW_CHAPTER_ORDER.has(b.chapter_slug) ? REVIEW_CHAPTER_ORDER.get(b.chapter_slug) : 999;
+            if (chA !== chB) return chA - chB;
+            const pidDiff = parseReviewPidNum(a.pid) - parseReviewPidNum(b.pid);
+            if (pidDiff !== 0) return pidDiff;
+            return byTimeDesc(a, b);
+          }
+          if (sortBy === "status-asc") {
+            const stA = Object.prototype.hasOwnProperty.call(EDIT_STATUS_ORDER, a.status || "대기")
+              ? EDIT_STATUS_ORDER[a.status || "대기"]
+              : 99;
+            const stB = Object.prototype.hasOwnProperty.call(EDIT_STATUS_ORDER, b.status || "대기")
+              ? EDIT_STATUS_ORDER[b.status || "대기"]
+              : 99;
+            if (stA !== stB) return stA - stB;
+            return byTimeDesc(a, b);
+          }
+          return byTimeDesc(a, b);
+        });
+      }
+
+      function getTargetEditsForExport() {
+        const filtered = getFilteredEdits();
+        const checked = filtered.filter((e) => editState.selectedIds.has(e.id));
+        if (checked.length) return checked;
+        const pending = filtered.filter((e) => (e.status || "대기") === "대기");
+        return pending.length ? pending : filtered;
+      }
+
+      function renderEditSyncHint() {
+        if (!editSyncHint) return;
+        const unsynced = editState.edits.filter((e) => e.syncStatus !== "synced").length;
+        if (fbState.reviewActive && editState.remoteSupportsEdits === false) {
+          editSyncHint.innerHTML =
+            '<span>Apps Script가 구버전이라 로컬에만 저장 중입니다. 최신 <strong>feedback-apps-script.gs</strong>로 새 버전 배포하면 시트 <strong>편집로그</strong> 탭에 동기화됩니다.</span>';
+          editSyncHint.hidden = false;
+          return;
+        }
+        if (fbState.reviewActive && unsynced > 0) {
+          editSyncHint.innerHTML =
+            "<span>미동기화 로컬 편집 <strong>" + unsynced + "건</strong>이 있습니다.</span>" +
+            '<button type="button" class="hl-mini-btn ed-btn-accent" data-edit-push-all>시트에 올리기</button>';
+          editSyncHint.hidden = false;
+          return;
+        }
+        if (!fbState.reviewActive) {
+          editSyncHint.innerHTML =
+            '<span>현재 브라우저 로컬 저장 모드입니다. PC·모바일 공유가 필요하면 시트를 연결하세요.</span>' +
+            '<button type="button" class="hl-mini-btn" data-edit-open-auth>시트 연결</button>';
+          editSyncHint.hidden = false;
+          return;
+        }
+        editSyncHint.hidden = true;
+      }
+
+      function renderEditDrawer() {
+        updateEditBadges();
+        syncEditViewButtons();
+        syncEditSheetButton();
+        renderEditSyncHint();
+
+        const filtered = getFilteredEdits();
+        const target = getTargetEditsForExport();
+        const checkedCount = filtered.filter((e) => editState.selectedIds.has(e.id)).length;
+        if (editSelectionSummary) {
+          editSelectionSummary.textContent = checkedCount
+            ? "직접 선택한 " + checkedCount + "건 내보내기"
+            : "내보내기 대상: " + target.length + "건 (체크 없으면 대기 항목 자동 선택)";
+        }
+        if (editCopyAgentBtn) {
+          editCopyAgentBtn.textContent = "에이전트 지시 복사 (" + target.length + "건)";
+        }
+
+        if (!editDrawerList) return;
+        if (!filtered.length) {
+          editDrawerList.innerHTML =
+            '<div class="hl-privacy-note">' +
+            (editState.edits.length
+              ? "현재 필터 조건에 맞는 편집 기록이 없습니다."
+              : "아직 기록된 직접 편집이 없습니다. 위 <strong>편집 켜기</strong>를 누르고 본문 문단을 클릭해 바로 고쳐 보세요.") +
+            "</div>";
+          return;
+        }
+
+        editDrawerList.innerHTML = filtered
+          .map((item) => {
+            const isSel = editState.selectedIds.has(item.id);
+            const tags = normalizeEditTags(item.tags);
+            const syncLabel =
+              item.syncStatus === "synced"
+                ? "시트 ✓"
+                : item.syncStatus === "sending"
+                  ? "동기화…"
+                  : item.syncStatus === "failed"
+                    ? "전송 실패"
+                    : "로컬";
+            const syncCls =
+              item.syncStatus === "synced" ? " is-synced" : item.syncStatus === "failed" ? " is-failed" : "";
+            const locLabel =
+              (item.chapter_badge || item.chapter_slug) +
+              (item.section_title ? " · " + item.section_title : "");
+            return (
+              '<article class="ed-card' + (isSel ? " is-selected" : "") + '">' +
+              '<div class="ed-card-top">' +
+              '<div class="ed-card-loc-wrap">' +
+              '<input type="checkbox" class="ed-card-chk" data-edit-select="' + escHtml(item.id) + '"' + (isSel ? " checked" : "") + ' aria-label="에이전트 내보내기 선택">' +
+              '<button type="button" class="ed-card-loc" data-jump-edit="' + escHtml(item.id) + '" title="' + escHtml(locLabel + " (" + item.pid + ")") + '">' +
+              escHtml(locLabel) +
+              "</button>" +
+              "</div>" +
+              '<span class="hl-sync-badge' + syncCls + '">' + syncLabel + "</span>" +
+              "</div>" +
+              '<div class="ed-card-diff" data-jump-edit="' + escHtml(item.id) + '">' +
+              computeDiffHtml(item.before_text, item.after_text, item.chapter_slug) +
+              "</div>" +
+              (item.intent_note
+                ? '<p class="ed-card-intent">의도: ' + escHtml(item.intent_note) + "</p>"
+                : "") +
+              '<div class="ed-card-badges">' +
+              '<span class="ed-mini-tag is-scope">' + escHtml(item.scope || "이 문장만") + "</span>" +
+              tags.map((t) => '<span class="ed-mini-tag">' + escHtml(t) + "</span>").join("") +
+              "</div>" +
+              '<div class="note-card-foot">' +
+              '<select class="hl-select" data-edit-status-id="' + escHtml(item.id) + '" style="width:auto;padding:4px 8px;font-size:12px;">' +
+              EDIT_STATUSES.map(
+                (st) => '<option value="' + st + '"' + ((item.status || "대기") === st ? " selected" : "") + ">" + st + "</option>"
+              ).join("") +
+              "</select>" +
+              '<div class="side-drawer-row">' +
+              '<button type="button" class="hl-mini-btn" data-reedit-id="' + escHtml(item.id) + '">수정</button>' +
+              '<button type="button" class="hl-mini-btn" data-copy-single-edit="' + escHtml(item.id) + '">복사</button>' +
+              '<button type="button" class="hl-mini-btn is-danger" data-delete-edit="' + escHtml(item.id) + '">삭제</button>' +
+              "</div>" +
+              "</div>" +
+              "</article>"
+            );
+          })
+          .join("");
+      }
+
+      function formatEditsForAgent(items, mode) {
+        const BT = String.fromCharCode(96);
+        const q = (s) => BT + s + BT;
+        const modeInfo = {
+          combo: {
+            title: "통합 처리 (직접 반영 + 룰·프롬프트 학습)",
+            guide: [
+              "1. " + q("edit-log-learn") + " 스킬 절차에 따라 아래 저자 직접 편집 로그(Before → After)를 처리해 주세요.",
+              "2. " + q("직접 반영") + " 태그가 있는 항목은 해당 " + q(".md") + " 파일의 정확한 " + q("pid") + "/원문 위치에 반영하고 " + q("lint-manuscript.mjs") + "로 검증하세요.",
+              "3. " + q("리라이트 기준") + " 또는 " + q("이 장 전체 톤") + " 범위 항목은 저자 수정본의 호흡·어휘를 기준으로 해당 절/장의 나머지 문장도 같은 결로 다듬어 주세요.",
+              "4. " + q("룰 학습용") + " 또는 " + q("전권 룰·프롬프트") + " 범위 항목과 반복 수정 패턴을 추출해 " + q("bestseller-prose-charter.md") + ", " + q("de-slop-revision-guide.md") + ", " + q(".agents/agents/writer.md") + ", " + q(".agents/agents/ai-prose-supervisor.md") + " 개선안을 표로 제시해 주세요.",
+            ],
+          },
+          apply: {
+            title: "직접 반영 전용 (Apply)",
+            guide: [
+              "1. " + q("edit-log-learn") + " 스킬의 Track A(직접 반영) 절차로 아래 " + q("Before → After") + " 수정본을 해당 " + q(".md") + " 원고에 정확히 패치해 주세요.",
+              "2. 원문과 불일치하는 항목은 임의로 덮어쓰지 말고 위치를 대조해 보고하세요.",
+              "3. 반영 후 " + q("lint-manuscript.mjs") + " 및 " + q("build-ebook.mjs") + " + " + q("verify-ebook.mjs") + "까지 검증해 주세요.",
+            ],
+          },
+          rewrite: {
+            title: "리라이트 기준 적용 (Rewrite)",
+            guide: [
+              "1. 아래 저자 직접 편집 사례(Before → After)를 **문체·호흡·어휘의 1차 기준 샘플(Few-Shot)**로 삼아 주세요.",
+              "2. 지정된 문장 반영과 함께, 해당 절 또는 챕터의 나머지 문장도 저자가 고친 결과 같은 리듬·온도로 리라이트해 주세요.",
+              "3. " + q("AGENTS.md") + " 6대 Hard Gate(사실 무창작, 분량 유지 이상, 각주 99/99 보존)를 준수하세요.",
+            ],
+          },
+          learn: {
+            title: "룰·프롬프트 학습 전용 (Learn & Distill)",
+            guide: [
+              "1. 본문 원고는 아직 수정하지 말고, " + q("edit-log-learn") + " 스킬의 Track C(룰·프롬프트 학습) 절차만 실행해 주세요.",
+              "2. 아래 " + q("Before → After") + " 쌍에서 반복되는 AI 습관과 저자 고유 육성/선호 패턴을 4개 축(어휘·호흡·태도·정보밀도)으로 클러스터링하세요.",
+              "3. 1회성 문맥 수정은 제외하고 일반화 가능한 규칙·금지 패턴·Few-Shot 예시만 뽑아 " + q("bestseller-prose-charter.md") + ", " + q("de-slop-revision-guide.md") + ", " + q("writer.md") + ", " + q("ai-prose-supervisor.md") + " 업그레이드 제안을 표로 보여주세요.",
+            ],
+          },
+        };
+        const spec = modeInfo[mode] || modeInfo.combo;
+        const header = [
+          "# 저자 직접 편집 로그 (Edit Log → Agent)",
+          "- **작업 모드**: " + spec.title,
+          "- **건수**: " + items.length + "건 · **추출 시각**: " + formatKstNow(),
+          "",
+          "## 실행 지시",
+          ...spec.guide,
+          "",
+          "---",
+          "",
+        ];
+        const body = items.map((it, idx) => {
+          const locFile =
+            it.chapter_slug === "cover"
+              ? "표지 (ver 3.0/ebook/build-ebook.mjs #view-cover)"
+              : "ver 3.0/manuscript/" + it.chapter_slug + ".md";
+          const tags = normalizeEditTags(it.tags);
+          const lines = [
+            "### " +
+              (idx + 1) +
+              ". [" +
+              (tags.join(" · ") || "직접 반영") +
+              " | " +
+              (it.scope || "이 문장만") +
+              "] " +
+              (it.chapter_title || it.chapter_slug) +
+              (it.section_title ? " — " + it.section_title : ""),
+            "- **파일 / PID**: " + locFile + " (" + q(it.pid || "-") + ")" + " · **ID**: " + it.id + " · **상태**: " + (it.status || "대기"),
+            "- **Before (원문)**:",
+            "> " + String(it.before_text || "").replace(/\n/g, "\n> "),
+            "- **After (저자 수정본)**:",
+            "> " + String(it.after_text || "").replace(/\n/g, "\n> "),
+          ];
+          if (it.intent_note) {
+            lines.push("- **수정 의도**: " + it.intent_note);
+          }
+          return lines.join("\n");
+        });
+        return header.join("\n") + body.join("\n\n");
+      }
+
+      function downloadEditsJson(items, mode) {
+        const payload = {
+          schema: "ebook-author-edit-log/v1",
+          exported_at: formatKstNow(),
+          mode: mode || "combo",
+          count: items.length,
+          items: items.map((it) => ({
+            id: it.id,
+            created_at: it.created_at,
+            updated_at: it.updated_at,
+            file: it.chapter_slug === "cover" ? "ver 3.0/ebook/build-ebook.mjs" : "ver 3.0/manuscript/" + it.chapter_slug + ".md",
+            chapter_slug: it.chapter_slug,
+            chapter_title: it.chapter_title,
+            section_title: it.section_title,
+            pid: it.pid,
+            before_text: it.before_text,
+            after_text: it.after_text,
+            tags: normalizeEditTags(it.tags),
+            scope: it.scope || "이 문장만",
+            intent_note: it.intent_note || "",
+            status: it.status || "대기",
+          })),
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const stamp = formatKstNow().replace(/[-:\s]/g, "").slice(0, 12);
+        a.href = url;
+        a.download = "edit-log-" + stamp + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("편집 로그 " + items.length + "건을 JSON 파일로 저장했습니다 ✓");
+      }
+
+      function jumpToEdit(item, openEditorAfter) {
+        const isCover = item.chapter_slug === "cover";
+        if (isCover) {
+          openView("cover");
+        } else if (state.view !== "full") {
+          openChapter(item.chapter_slug);
+        }
+        setTimeout(() => {
+          const container = isCover ? viewCover : document.getElementById("ch-" + item.chapter_slug);
+          if (!container) return;
+          const target = item.pid ? container.querySelector('[data-pid="' + item.pid + '"]') : null;
+          if (!target) return;
+          if (!isCover && typeof jumpToBookElement === "function" && typeof isBookReaderActive === "function" && isBookReaderActive()) {
+            jumpToBookElement(target, false);
+          } else {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          target.classList.remove("hl-flash");
+          void target.offsetWidth;
+          target.classList.add("hl-flash");
+          if (openEditorAfter) {
+            setEditMode(true, { silent: true });
+            closeReviewDrawer();
+            setTimeout(() => openInlineEditor(target), 120);
+          }
+        }, 70);
+      }
+
+      // Edit UI Event Bindings
+      $$("[data-review-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchAuthorTab(btn.dataset.reviewTab));
+      });
+      if (editModeToggleBtn) {
+        editModeToggleBtn.addEventListener("click", () => {
+          const next = !editState.editMode;
+          setEditMode(next);
+          if (next) closeReviewDrawer();
+        });
+      }
+      $$("[data-edit-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          editState.viewMode = btn.dataset.editView;
+          saveEditPrefs();
+          syncEditViewButtons();
+          renderVisibleEdits();
+          renderVisibleHighlights();
+        });
+      });
+      ["#edit-sort", "#edit-filter-status", "#edit-filter-tag", "#edit-export-mode"].forEach((sel) => {
+        const el = $(sel);
+        if (el) {
+          el.addEventListener("change", () => {
+            saveEditPrefs();
+            renderEditDrawer();
+          });
+        }
+      });
+      if ($("#edit-select-all-btn")) {
+        $("#edit-select-all-btn").addEventListener("click", () => {
+          getFilteredEdits().forEach((e) => editState.selectedIds.add(e.id));
+          renderEditDrawer();
+        });
+      }
+      if ($("#edit-select-clear-btn")) {
+        $("#edit-select-clear-btn").addEventListener("click", () => {
+          editState.selectedIds.clear();
+          renderEditDrawer();
+        });
+      }
+      if (editCopyAgentBtn) {
+        editCopyAgentBtn.addEventListener("click", () => {
+          const list = getTargetEditsForExport();
+          if (!list.length) {
+            showToast("복사할 편집 기록이 없습니다.");
+            return;
+          }
+          const mode = (editExportModeSel && editExportModeSel.value) || "combo";
+          copyText(
+            formatEditsForAgent(list, mode),
+            "편집 로그 " + list.length + "건을 에이전트 지시 패킷으로 복사했습니다 ✓"
+          );
+        });
+      }
+      if (editDownloadJsonBtn) {
+        editDownloadJsonBtn.addEventListener("click", () => {
+          const list = getTargetEditsForExport();
+          if (!list.length) {
+            showToast("내보낼 편집 기록이 없습니다.");
+            return;
+          }
+          const mode = (editExportModeSel && editExportModeSel.value) || "combo";
+          downloadEditsJson(list, mode);
+        });
+      }
+      if (editOpenSheetBtn) {
+        editOpenSheetBtn.addEventListener("click", (e) => {
+          if (editOpenSheetBtn.getAttribute("href")) return;
+          e.preventDefault();
+          syncReviewChrome({ showConfig: true });
+          showToast("비밀키로 시트를 연결하면 편집로그 시트가 자동 연결됩니다.");
+        });
+      }
+      if ($("#edit-bar-open-queue")) {
+        $("#edit-bar-open-queue").addEventListener("click", () => openReviewDrawer("edits"));
+      }
+      if ($("#edit-bar-copy-agent")) {
+        $("#edit-bar-copy-agent").addEventListener("click", () => {
+          const list = getTargetEditsForExport();
+          if (!list.length) {
+            showToast("아직 기록된 편집이 없습니다. 문단을 클릭해 수정해 보세요.");
+            return;
+          }
+          const mode = (editExportModeSel && editExportModeSel.value) || "combo";
+          copyText(
+            formatEditsForAgent(list, mode),
+            "편집 로그 " + list.length + "건을 에이전트 지시 패킷으로 복사했습니다 ✓"
+          );
+        });
+      }
+      if ($("#edit-bar-exit")) {
+        $("#edit-bar-exit").addEventListener("click", () => setEditMode(false));
+      }
+      if (editInlinePopover) {
+        editInlinePopover.addEventListener("click", (e) => {
+          if (e.target === editInlinePopover) closeInlineEditor();
+        });
+      }
+
       document.addEventListener("click", (e) => {
+        // Edit Mode inline block click handler
+        if (editState.editMode) {
+          const clickedBlock = e.target.closest(FEEDBACK_BLOCK_SELECTOR);
+          if (
+            clickedBlock &&
+            !e.target.closest(".fn-trigger, .ed-editor-card, #edit-inline-popover, #edit-mode-bar, .side-drawer, .hl-sel-bar, .hl-viewer, .hl-composer")
+          ) {
+            const curSel = window.getSelection ? window.getSelection() : null;
+            if (!curSel || curSel.isCollapsed || !curSel.toString().trim()) {
+              e.preventDefault();
+              e.stopPropagation();
+              openInlineEditor(clickedBlock);
+              return;
+            }
+          }
+        }
+
+        const pushAllBtn = e.target.closest("[data-edit-push-all]");
+        if (pushAllBtn) {
+          pushAllUnsyncedEdits();
+          return;
+        }
+        const openAuthBtn = e.target.closest("[data-edit-open-auth]");
+        if (openAuthBtn) {
+          syncReviewChrome({ showConfig: true });
+          if (reviewKeyInput) reviewKeyInput.focus();
+          return;
+        }
+        const jumpEditBtn = e.target.closest("[data-jump-edit]");
+        if (jumpEditBtn) {
+          const rec = editState.edits.find((x) => x.id === jumpEditBtn.dataset.jumpEdit);
+          if (rec) jumpToEdit(rec, false);
+          return;
+        }
+        const reeditBtn = e.target.closest("[data-reedit-id]");
+        if (reeditBtn) {
+          const rec = editState.edits.find((x) => x.id === reeditBtn.dataset.reeditId);
+          if (rec) jumpToEdit(rec, true);
+          return;
+        }
+        const copySingleEditBtn = e.target.closest("[data-copy-single-edit]");
+        if (copySingleEditBtn) {
+          const rec = editState.edits.find((x) => x.id === copySingleEditBtn.dataset.copySingleEdit);
+          if (rec) {
+            const mode = (editExportModeSel && editExportModeSel.value) || "combo";
+            copyText(formatEditsForAgent([rec], mode), "선택한 편집 1건을 에이전트 지시 패킷으로 복사했습니다.");
+          }
+          return;
+        }
+        const delEditBtn = e.target.closest("[data-delete-edit]");
+        if (delEditBtn) {
+          deleteEditRecord(delEditBtn.dataset.deleteEdit);
+          return;
+        }
+
         const mark = e.target.closest("mark.hl-mark, mark.hl-review-mark");
         if (mark) {
           const curSel = window.getSelection ? window.getSelection() : null;
@@ -3728,6 +5800,19 @@ function build() {
         const stSel = e.target.closest("[data-review-status-id]");
         if (stSel) {
           updateRemoteReviewStatus(stSel.dataset.reviewStatusId, stSel.value);
+          return;
+        }
+        const edStSel = e.target.closest("[data-edit-status-id]");
+        if (edStSel) {
+          updateEditStatus(edStSel.dataset.editStatusId, edStSel.value);
+          return;
+        }
+        const edChk = e.target.closest("[data-edit-select]");
+        if (edChk) {
+          const id = edChk.dataset.editSelect;
+          if (edChk.checked) editState.selectedIds.add(id);
+          else editState.selectedIds.delete(id);
+          renderEditDrawer();
         }
       });
 
@@ -3738,7 +5823,16 @@ function build() {
           else closeReviewDrawer();
           return;
         }
+        if (e.altKey && e.shiftKey && e.key.toLowerCase() === "e") {
+          e.preventDefault();
+          setEditMode(!editState.editMode);
+          return;
+        }
         if (e.key === "Escape") {
+          if (editState.editingPid) {
+            closeInlineEditor();
+            return;
+          }
           closeComposer();
           closeHlViewer();
           hideSelBar();
@@ -3748,19 +5842,21 @@ function build() {
       });
 
       loadLocalNotes();
+      loadLocalEdits();
       loadReviewPrefs();
       let isReviewUrl = false;
       try { isReviewUrl = new URLSearchParams(location.search).get("review") === "1"; } catch (_) {}
       let hasSessionReviewKey = false;
       try { hasSessionReviewKey = Boolean(sessionStorage.getItem(REVIEW_KEY_SESSION)); } catch (_) {}
-      if (isReviewUrl || hasSessionReviewKey) {
-        fbState.reviewUnlocked = true;
+      if (isReviewUrl || hasSessionReviewKey || editState.edits.length > 0) {
+        if (isReviewUrl || hasSessionReviewKey) fbState.reviewUnlocked = true;
         reviewDrawer.hidden = true;
         reviewEndpointInput.value = getFeedbackEndpoint();
         try {
           reviewKeyInput.value = sessionStorage.getItem(REVIEW_KEY_SESSION) || "";
         } catch (_) {}
         syncReviewChrome({ showConfig: false });
+        renderEditDrawer();
         updateReviewFab();
         if (reviewEndpointInput.value && reviewKeyInput.value) {
           loadAuthorReviewNotes({ silent: true });
@@ -6881,6 +8977,7 @@ function build() {
     (function () {
       const CHAPTERS = ${safeJsonForScript(navPayload)};
       const FOOTNOTES = ${safeJsonForScript(footnotePayload)};
+      const PID_SOURCES = ${safeJsonForScript(pidSourcePayload)};
       const FEEDBACK_ENDPOINT = ${safeJsonForScript(FEEDBACK_ENDPOINT)};
 
       const SIZES = ["sm", "md", "lg", "xl"];
@@ -7587,6 +9684,7 @@ function build() {
           document.title = "전체 펼쳐 읽기 — " + BASE_TITLE;
           if (!skipHash) safeReplaceHash("#full");
           scrollTopInstant();
+          if (typeof renderVisibleEdits === "function") renderVisibleEdits();
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         } else if (viewName === "reader") {
@@ -7607,6 +9705,7 @@ function build() {
           document.title = BASE_TITLE;
           if (!skipHash) safeReplaceHash("#cover");
           scrollTopInstant();
+          if (typeof renderVisibleEdits === "function") renderVisibleEdits();
           if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
           if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
         }
@@ -7660,6 +9759,8 @@ function build() {
         if (!skipHash) safeReplaceHash("#" + slugToHash(slug));
 
         rewireChapterFooterNav();
+        if (typeof closeInlineEditor === "function") closeInlineEditor();
+        if (typeof renderVisibleEdits === "function") renderVisibleEdits();
         if (typeof renderVisibleHighlights === "function") renderVisibleHighlights();
         if (typeof renderReviewDrawer === "function" && typeof fbState !== "undefined" && fbState.reviewActive) renderReviewDrawer();
 
@@ -8193,7 +10294,7 @@ function build() {
         if (viewReader.classList.contains("drawer-open")) return true;
         if (
           document.querySelector(
-            "#hl-comp-backdrop:not([hidden]), #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
+            "#hl-composer-backdrop:not([hidden]), #edit-inline-popover:not([hidden]), .ed-inline-host, #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
           )
         ) {
           return true;
@@ -8201,7 +10302,7 @@ function build() {
         if (
           eventTarget &&
           eventTarget.closest &&
-          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .img-lightbox, .patch-drawer")
+          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .ed-editor-card, #edit-inline-popover, #edit-mode-bar, .img-lightbox, .patch-drawer")
         ) {
           return true;
         }
@@ -8432,7 +10533,7 @@ function build() {
         if (viewReader.classList.contains("drawer-open")) return true;
         if (
           document.querySelector(
-            "#hl-comp-backdrop:not([hidden]), #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
+            "#hl-composer-backdrop:not([hidden]), #edit-inline-popover:not([hidden]), .ed-inline-host, #notes-drawer:not([hidden]), #review-drawer:not([hidden]), #patch-drawer:not([hidden]), #img-lightbox:not([hidden]), #fn-popover:not([hidden])"
           )
         ) {
           return true;
@@ -8440,7 +10541,7 @@ function build() {
         if (
           eventTarget &&
           eventTarget.closest &&
-          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .img-lightbox, .patch-drawer")
+          eventTarget.closest(".sidebar, .side-drawer, .hl-composer, .hl-viewer, .ed-editor-card, #edit-inline-popover, #edit-mode-bar, .img-lightbox, .patch-drawer")
         ) {
           return true;
         }

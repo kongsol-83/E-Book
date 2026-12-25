@@ -60,12 +60,13 @@ node "ver 3.0/ebook/build-ebook.mjs" && node .agents/scripts/verify-ebook.mjs
 
 ---
 
-## 4. 온디맨드 스킬 (`.agents/skills/` · 4종) & 에이전트 롤 카드 (`.agents/agents/` · 4종)
+## 4. 온디맨드 스킬 (`.agents/skills/` · 5종) & 에이전트 롤 카드 (`.agents/agents/` · 4종)
 
 | 스킬 | 용도 |
 |------|------|
 | `manuscript-craft` | 장 기획(장면 카드), 초안 집필, 장면 중심 분량 확장, 베스트셀러 자연 문체 퇴고·탈AI 통합 |
 | `supervise-review` | `git diff HEAD` 비교검토, 3축 독립 감독 루프, 전권 연속성·경계 이음매·무결성 감사 |
+| `edit-log-learn` | 웹 전자책 저자 직접 편집 로그(`Before → After`) 반영(Apply), 기준 리라이트(Rewrite), 문체·프롬프트 룰 학습(Learn) |
 | `footnote-craft` | Markdown 각주 추가·정리 (권 전체 첫 등장 1회, 본문 등장 순, 최소 의미 정의문) |
 | `ebook-release` | `PATCH-NOTES.md` 갱신, `build-ebook.mjs` 빌드, `verify-ebook.mjs` 검수, 배포 및 출판 체크리스트 |
 
@@ -81,7 +82,7 @@ node "ver 3.0/ebook/build-ebook.mjs" && node .agents/scripts/verify-ebook.mjs
 ## 5. 핵심 정본 경로 & 아카이브 격리
 
 - **현행 정본 원고 (17편)**: [ver 3.0/manuscript/](ver%203.0/manuscript/00-prologue.md) (`00-prologue.md` ~ `14-ch14.md`, `99-epilogue.md`, `appendix-bgg-faq.md`)
-- **문체 정본 & 탈-쇠맛 가이드**: [ver 3.0/editorial/bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md) · [ver 3.0/editorial/de-slop-revision-guide.md](ver%203.0/editorial/de-slop-revision-guide.md) *(구 `author-voice-calibration-v3~v9.md`는 이력 보관용)*
+- **문체 정본 & 탈-쇠맛 가이드**: [ver 3.0/editorial/bestseller-prose-charter.md](ver%203.0/editorial/bestseller-prose-charter.md) · [ver 3.0/editorial/de-slop-revision-guide.md](ver%203.0/editorial/de-slop-revision-guide.md) · [ver 3.0/editorial/author-edit-learnings.md](ver%203.0/editorial/author-edit-learnings.md) *(구 `author-voice-calibration-v3~v9.md`는 이력 보관용)*
 - **전권 고도화 감사 리포트**: [ver 3.0/editorial/bestseller-de-ai-overhaul-report.md](ver%203.0/editorial/bestseller-de-ai-overhaul-report.md)
 - **전자책 빌더 & 패치노트**: [ver 3.0/ebook/build-ebook.mjs](ver%203.0/ebook/build-ebook.mjs) · [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) · [docs/index.html](docs/index.html)
 - **사실 · 룰북 · 용어 검증 원천**:

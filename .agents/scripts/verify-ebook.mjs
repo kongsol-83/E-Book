@@ -73,6 +73,11 @@ if (!errors.length) {
     if (!fs.existsSync(docsImg)) errors.push(`누락 이미지 (docs): ${src}`);
   }
 
+  // 저자 직접 편집 모드 핵심 무결성 검증
+  if (!ebook.includes("const PID_SOURCES = ") || !ebook.includes('id="review-panel-edits"') || !ebook.includes('id="edit-mode-bar"')) {
+    errors.push("저자 직접 편집 모드 필수 요소(PID_SOURCES / review-panel-edits / edit-mode-bar) 누락");
+  }
+
   // 최신 PATCH-NOTES 버전 포함 확인
   let latestVer = null;
   if (fs.existsSync(PATCH_NOTES)) {
