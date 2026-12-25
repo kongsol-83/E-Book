@@ -43,7 +43,7 @@ const PARTS = [
     short: "1부",
     title: "1부. 첫 프로토타입",
     lead: "",
-    rangeLabel: "프롤로그 · 기록 01 — 기록 03",
+    rangeLabel: "기록 01 — 기록 03",
     chapters: ["00-prologue.md", "01-ch01.md", "02-ch02.md", "03-ch03.md"],
     dividerBefore: "01-ch01.md",
   },
@@ -707,10 +707,15 @@ function buildPatchNotesHtml(patchData, chapterMap) {
   const releasesHtml = patchData.releases
     .map((rel, idx) => {
       const totalItems = rel.groups.reduce((sum, g) => sum + g.items.length, 0);
-      const tagSummaryHtml = rel.groups
-        .map((grp) => {
-          const meta = tagMeta[grp.tag] || tagMeta.UPDATE;
-          return `<span class="patch-mini-stat ${meta.cls}">${meta.text} ${grp.items.length}</span>`;
+      const tagCounts = new Map();
+      for (const grp of rel.groups) {
+        const key = tagMeta[grp.tag] ? grp.tag : "UPDATE";
+        tagCounts.set(key, (tagCounts.get(key) || 0) + grp.items.length);
+      }
+      const tagSummaryHtml = Array.from(tagCounts.entries())
+        .map(([tag, count]) => {
+          const meta = tagMeta[tag] || tagMeta.UPDATE;
+          return `<span class="patch-mini-stat ${meta.cls}">${meta.text} ${count}</span>`;
         })
         .join("");
 
@@ -4220,11 +4225,11 @@ function build() {
       --bk-spine-bg: #0C0E14;
       --bk-spine-ink: #F6F4EE;
       --bk-spine-author: #93B4E8;
-      --bk-flap-bg: #F3F1EB;
-      --bk-flap-ink: #161922;
-      --bk-flap-muted: #535A68;
-      --bk-flap-border: rgba(20, 23, 30, 0.14);
-      --bk-flap-kicker: #1E3E6E;
+      --bk-flap-bg: #1A1F2B;
+      --bk-flap-ink: #EDEBE5;
+      --bk-flap-muted: rgba(237, 235, 229, 0.68);
+      --bk-flap-border: rgba(246, 244, 238, 0.14);
+      --bk-flap-kicker: #93B4E8;
       --bk-accent: #7EA6E0;
       --bk-art-bg: #1B202B;
       --bk-art-border: rgba(246, 244, 238, 0.22);
@@ -5083,7 +5088,24 @@ function build() {
       background: var(--bg);
     }
 
-    /* Keep floating pills clear of the open book paper */
+    /* Keep floating pills clear of the open book paper & sidebar drawer */
+    body:has(#view-reader.drawer-open) .fab-stack-left {
+      opacity: 0;
+      pointer-events: none;
+    }
+    html[data-layout="mobile"] .fab-stack-left {
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+    html[data-layout="mobile"] .cover-view,
+    html[data-layout="mobile"] .toc-view,
+    html[data-layout="mobile"] .chapter-article {
+      padding-bottom: 72px;
+    }
+    html[data-layout="mobile"] .part-divider-svg {
+      width: 170px;
+      height: 170px;
+      opacity: 0.42;
+    }
     body.is-book-view .fab-stack-left,
     body.is-book-view .fab-stack {
       bottom: calc(10px + env(safe-area-inset-bottom, 0px));
@@ -5791,10 +5813,12 @@ function build() {
     .part-divider-title {
       margin: 6px 0 0;
       font-family: var(--font-display);
-      font-size: clamp(26px, 3.6vw, 34px);
+      font-size: clamp(24px, 3.6vw, 34px);
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.28;
       color: var(--primary);
+      word-break: keep-all;
+      text-wrap: balance;
     }
     .part-divider-lead {
       margin: 0;
@@ -6503,7 +6527,8 @@ function build() {
       .nav-tab { padding: 4px 6px; font-size: 11.5px; }
       .ctrl-mini { padding: 4px 7px; font-size: 11px; }
       .pill-btn { padding: 4px 5px; font-size: 10.5px; }
-      .cover-view { padding: 14px 12px 44px; gap: 18px; }
+      .cover-view { padding: 14px 12px 72px; gap: 18px; }
+      .part-divider-svg { width: 170px; height: 170px; opacity: 0.42; }
       .book-spread {
         grid-template-columns: minmax(0, 1fr);
         box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.28);
@@ -6613,8 +6638,8 @@ function build() {
             <div>
               <p class="bk-pull" data-pid="cover-p15-head" data-sec="책 소개">“대기업의 이름도, 뛰어난 기술의 엔진도 걷어 내고 나니 ‘나는 누구인가’ 싶더라. 그리고 스스로 증명해 보이고 싶었다.”</p>
               <div class="bk-prose">
-                <p data-pid="cover-p15" data-sec="책 소개">2023년 9월 저녁, 방바닥에 A4 용지 한 장과 빌려 온 전투기 말 두 개를 놓고 첫 보드게임을 시작했다. 2년 반 뒤 〈도그파이트: 1917〉은 한국을 넘어 다섯 개 언어로 출간됐다.</p>
-                <p data-pid="cover-p16" data-sec="책 소개">규칙이 꼬이던 첫 테스트, SETEC 시연, 해외 공장 견적과 3mm 재단선, 공모전과 계약, 해외 출간을 거치며 부딪힌 판단들을 시간순으로 적었다.</p>
+                <p data-pid="cover-p15" data-sec="책 소개">2023년 9월 저녁, 방바닥에 A4 용지 한 장과 빌려 온 전투기 말 두 개를 놓고 첫 보드게임을 시작했다. 2년 반 뒤 〈도그파이트: 1917〉은 한국어판을 비롯해 다섯 개 언어로 출간됐다.</p>
+                <p data-pid="cover-p16" data-sec="책 소개">규칙이 꼬이던 첫 테스트, SETEC 시연, 해외 공장 견적과 3mm 재단 여백, 공모전과 계약, 해외 출간을 거치며 부딪힌 판단들을 시간순으로 적었다.</p>
               </div>
             </div>
             ${coverBackEditionsHtml}

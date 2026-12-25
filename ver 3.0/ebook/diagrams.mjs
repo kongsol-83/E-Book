@@ -224,7 +224,7 @@ export const DIAGRAMS = {
       <line x1="234" y1="52" x2="234" y2="82" stroke="#D94E34" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr2-acc)"/>
       <rect x="20" y="88" width="262" height="66" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray="4 4"/>
       <text x="151" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">양측 모두 공격 카드 뽑힐 때까지 대기</text>
-      <text x="151" y="135" text-anchor="middle" font-size="11" fill="#D94E34" font-weight="600">→ 제자리 눈치 싸움('니가와') · 교착 발생</text>
+      <text x="151" y="135" text-anchor="middle" font-size="11" fill="#D94E34" font-weight="600">→ 제자리 수비 대치 · 교착 발생</text>
     </g>
   </g>
 
@@ -287,7 +287,7 @@ export const DIAGRAMS = {
   "planes-270-slipturn": {
     label: "그림 04 · 4대 전투기 구도와 기동 규칙",
     title: "본편 4대 전투기 구도 · 카멜 270° 우회전 · 포커 '슬립 턴'의 한계",
-    caption: "독일 둘(포커·알바트로스)과 연합군 둘(카멜·스패드)은 각기 다른 실제 결함을 개성으로 옮겼다. 카멜의 270° 우회전은 비행 카드에 녹여 냈지만, 방어 중 위치가 흔들리는 포커의 '슬립 턴'은 Ver 3.1에서 턴 꼬임을 막으려 덜어 냈다가 Ver 4.0 개인판과 정식판의 특수 행동으로 되살렸다.",
+    caption: "독일 둘(포커·알바트로스)과 연합군 둘(카멜·스패드)은 각기 다른 실제 기체 특성과 결함을 개성으로 옮겼다. 카멜의 270° 우회전은 비행 카드에 녹여 냈지만, 방어 중 기체 위치가 바뀌는 포커의 '슬립 턴'은 Ver 3.1에서 턴 꼬임을 막으려 덜어 냈다가 Ver 4.0 개인판과 정식판의 특수 행동으로 되살렸다.",
     svg: `<svg viewBox="0 0 760 326" role="img" aria-label="본편 4대 전투기 진영 지도, 솝위드 카멜 270도 우회전, 포커 슬립 턴 2D 헥스판 한계 모식도" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arr3-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -394,7 +394,7 @@ export const DIAGRAMS = {
     label: "그림 05 · 인쇄 공장 출력 가이드 4선",
     title: "파워포인트 파일에 외곽 3mm 재단 여백을 붙인 이유",
     caption: "집에서는 가위질이 1mm 어긋나도 투명 비닐(슬리브)에 끼우면 티가 안 난다. 하지만 공장 재단 칼이 붉은 칼선(Trim Line)에서 조금만 밀려도 흰 여백이 드러나기 때문에, 바깥 3mm 재단 여백(Bleed Zone)까지 배경을 연장해야 했다.",
-    svg: `<svg viewBox="0 0 760 270" role="img" aria-label="인쇄 공장 출력 가이드 4선: 안전 영역, 칼선, 3mm 재단 여백 도식" xmlns="http://www.w3.org/2000/svg">
+    svg: `<svg viewBox="0 0 760 282" role="img" aria-label="인쇄 공장 출력 가이드 4선: 안전 영역, 칼선, 3mm 재단 여백 도식" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arr4-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D94E34"/>
@@ -402,7 +402,7 @@ export const DIAGRAMS = {
   </defs>
 
   <!-- Left: Card Anatomy -->
-  <g transform="translate(56, 20)">
+  <g transform="translate(56, 30)">
     <!-- Bleed Zone (Outer) -->
     <rect x="0" y="0" width="230" height="228" rx="4" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.6"/>
     <!-- Trim Line (Red) -->
