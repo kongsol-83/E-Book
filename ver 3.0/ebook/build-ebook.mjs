@@ -4354,11 +4354,11 @@ function build() {
     /* Panel Content Areas (above Obi) */
     .bk-back-main {
       flex: 1;
-      padding: 46px 36px 26px;
+      padding: 46px 36px 32px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 22px;
+      justify-content: flex-start;
+      gap: 24px;
     }
     .bk-front-main {
       flex: 1;
@@ -4464,7 +4464,7 @@ function build() {
 
     /* Back Cover Copy & 5-Language Real Box Strip */
     .bk-pull {
-      margin: 0 0 18px;
+      margin: 0 0 20px;
       font-family: var(--font-display);
       font-size: 14.5px;
       font-weight: 600;
@@ -4478,7 +4478,7 @@ function build() {
     .bk-prose {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .bk-prose p {
       margin: 0;
@@ -4488,7 +4488,11 @@ function build() {
       word-break: keep-all;
     }
 
-    .bk-ed-strip { width: 100%; }
+    .bk-ed-strip {
+      width: 100%;
+      padding-top: 20px;
+      border-top: 1px solid var(--bk-flap-border);
+    }
     .bk-ed-head {
       display: flex;
       justify-content: space-between;
@@ -4497,7 +4501,7 @@ function build() {
       font-size: 10.5px;
       font-weight: 700;
       color: var(--bk-cover-ink);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .bk-ed-sub {
       font-weight: 500;
