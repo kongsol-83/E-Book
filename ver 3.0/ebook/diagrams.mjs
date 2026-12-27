@@ -79,8 +79,8 @@ export const DIAGRAMS = {
 
   "hex-vs-square": {
     label: "그림 02 · 격자 구조 비교",
-    title: "사각 격자(4방향 직각) vs 육각 헥스 격자(6방향 선회)",
-    caption: "사각 칸에서는 기체가 장기 말처럼 90°로 꺾여 갇히지만, 육각 격자(헥스)에서는 60° 단위로 비스듬히 파고들며 꼬리를 무는 공중전 각도가 살아난다.",
+    title: "사각 격자(4방향 직각) vs 육각 헥스 격자(6개 변 기준 6방향 선회)",
+    caption: "사각 칸에서는 기체가 장기 말처럼 90°로 꺾여 갇히지만, 육각 격자(헥스)에서는 6개 변(선)을 기준으로 60°씩 비스듬히 선회하며 상대 후방으로 파고드는 공중전 각도가 살아난다.",
     svg: `<svg viewBox="0 0 760 310" role="img" aria-label="사각 격자와 육각 헥스 격자의 전투기 선회 비교 모식도" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -131,11 +131,11 @@ export const DIAGRAMS = {
   <!-- Right Panel: Hex Grid -->
   <g transform="translate(398, 18)">
     <rect x="0" y="0" width="340" height="274" rx="10" fill="none" stroke="#D94E34" stroke-opacity="0.45" stroke-width="1.4"/>
-    <text x="18" y="28" font-size="12" font-weight="700" fill="#D94E34" letter-spacing="0.08em">HEX GRID · 6방향 선회</text>
-    <text x="18" y="46" font-size="11" fill="currentColor" opacity="0.58">60°씩 비스듬히 꺾이며 상대 후방으로 진입</text>
+    <text x="18" y="28" font-size="12" font-weight="700" fill="#D94E34" letter-spacing="0.08em">HEX GRID · 6개 변(선) 기준 6방향</text>
+    <text x="18" y="46" font-size="11" fill="currentColor" opacity="0.58">기수가 육각 변을 향해 60°씩 선회하며 후방 진입</text>
 
     <!-- Hex cells (flat-top r=31, dx=46.5, dy=53.7) -->
-    <g transform="translate(64, 82)" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.05" fill="none">
+    <g transform="translate(64, 94)" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.05" fill="none">
       <!-- Row 0 -->
       <polygon points="31,0 15.5,26.8 -15.5,26.8 -31,0 -15.5,-26.8 15.5,-26.8" transform="translate(0,26.8)"/>
       <polygon points="31,0 15.5,26.8 -15.5,26.8 -31,0 -15.5,-26.8 15.5,-26.8" transform="translate(46.5,0)"/>
@@ -152,28 +152,28 @@ export const DIAGRAMS = {
       <polygon points="31,0 15.5,26.8 -15.5,26.8 -31,0 -15.5,-26.8 15.5,-26.8" transform="translate(46.5,107.4)"/>
       <polygon points="31,0 15.5,26.8 -15.5,26.8 -31,0 -15.5,-26.8 15.5,-26.8" transform="translate(139.5,107.4)"/>
 
-      <!-- Smooth curved pursuit path -->
-      <path d="M 46.5 107.4 Q 93 90 93 53.7 Q 108 16 132 6" stroke="#D94E34" stroke-width="2.6" marker-end="url(#arr-acc)"/>
-      <text x="72" y="132" font-size="10" font-weight="700" fill="#D94E34" stroke="none">60° 선회</text>
+      <!-- Edge-crossing pursuit path: (46.5,107.4) --60°--> (93,80.5) --0°--> (93,26.8) --60°--> (139.5,0) -->
+      <path d="M 58 100.8 L 93 80.5 L 93 26.8 L 128 6.6" stroke="#D94E34" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arr-acc)"/>
+      <text x="86" y="132" font-size="10" font-weight="700" fill="#D94E34" stroke="none">변 직교 60° 선회</text>
 
-      <!-- Firing line -->
-      <line x1="152" y1="6" x2="174" y2="20" stroke="#D94E34" stroke-width="2" stroke-dasharray="3 3"/>
+      <!-- Firing line perpendicular to shared edge (120°) -->
+      <line x1="152" y1="7.2" x2="174" y2="19.9" stroke="#D94E34" stroke-width="2" stroke-dasharray="3 3"/>
 
-      <!-- Pursuer Plane (Red) -->
-      <g transform="translate(46.5, 107.4) rotate(30)">
+      <!-- Pursuer Plane (Red) facing 60° (perpendicular to top-right flat edge) -->
+      <g transform="translate(46.5, 107.4) rotate(60)">
         <path d="M 0 -13 L 4 -3 L 15 -1 L 15 3 L 4 2 L 2 11 L 7 13 L -7 13 L -2 11 L -4 2 L -15 3 L -15 -1 L -4 -3 Z" fill="#D94E34" stroke="none"/>
       </g>
-      <!-- Pursuer Ghost at Dead Six -->
+      <!-- Pursuer Ghost at Dead Six facing 120° (perpendicular to bottom-right flat edge) -->
       <g transform="translate(139.5, 0) rotate(120)" opacity="0.95">
         <path d="M 0 -12 L 3.5 -2.5 L 13 -1 L 13 2.5 L 3.5 1.8 L 1.8 10 L 6 12 L -6 12 L -1.8 10 L -3.5 1.8 L -13 2.5 L -13 -1 L -3.5 -2.5 Z" fill="#D94E34" stroke="none"/>
       </g>
-      <!-- Target Plane (Ink) -->
+      <!-- Target Plane (Ink) facing 120° (perpendicular to bottom-right flat edge) -->
       <g transform="translate(186, 26.8) rotate(120)">
         <path d="M 0 -13 L 4 -3 L 15 -1 L 15 3 L 4 2 L 2 11 L 7 13 L -7 13 L -2 11 L -4 2 L -15 3 L -15 -1 L -4 -3 Z" fill="currentColor" opacity="0.82" stroke="none"/>
       </g>
-      <text x="139.5" y="-33" text-anchor="middle" font-size="10" font-weight="700" fill="#D94E34" stroke="none">후방 꼬리 포착!</text>
+      <text x="139.5" y="-31" text-anchor="middle" font-size="10" font-weight="700" fill="#D94E34" stroke="none">정후방(데드식스) 포착!</text>
     </g>
-    <text x="170" y="256" text-anchor="middle" font-size="11.5" font-weight="700" fill="#D94E34">6방향 각도 · 꼬리 물기 동선이 한눈에 보임</text>
+    <text x="170" y="256" text-anchor="middle" font-size="11.5" font-weight="700" fill="#D94E34">6개 변 기준 6방향 · 꼬리 물기 동선이 한눈에 보임</text>
   </g>
 </svg>`,
   },
@@ -311,39 +311,48 @@ export const DIAGRAMS = {
     <text x="18" y="28" font-size="12" font-weight="700" fill="#D94E34" letter-spacing="0.06em">Ver 2.0 · 무료 사격 + 공격 후 1칸 전진</text>
     <text x="18" y="46" font-size="11" fill="currentColor" opacity="0.58">공격 카드 삭제 → 위치 조건만 맞으면 즉시 사격</text>
 
-    <!-- Visual Hex Dead Six + 1-hex advance -->
-    <g transform="translate(46, 118)">
-      <!-- Dead Six 3 rear hexes highlighted -->
-      <g stroke="#D94E34" stroke-opacity="0.5" fill="#D94E34" fill-opacity="0.1" stroke-width="1.1">
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(40,-21)"/>
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(40,21)"/>
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(4,0)" fill-opacity="0.22" stroke-width="1.6"/>
-      </g>
-      <!-- Target hex -->
-      <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(76,0)" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.3"/>
-      <!-- Forward hex -->
-      <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(112,-21)" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
-      <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(112,21)" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+    <!-- Visual Hex Dead Six + 1-hex advance (Flat-top tiled hexes r=22, dx=33, H=38.1, edge-facing 0° UP) -->
+    <g transform="translate(82, 152)">
+      <!-- Forward empty hex ahead of Target (0, -57.15) -->
+      <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" transform="translate(0,-57.15)" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+      <!-- Target hex (0, -19.05) -->
+      <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" transform="translate(0,-19.05)" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.35"/>
 
-      <!-- Attacker plane (Red) -->
-      <g transform="translate(4, 0) rotate(90)">
-        <path d="M 0 -11 L 3.5 -2 L 12 -1 L 12 2.5 L 3.5 1.5 L 1.5 9 L 5.5 11 L -5.5 11 L -1.5 9 L -3.5 1.5 L -12 2.5 L -12 -1 L -3.5 -2 Z" fill="#D94E34"/>
-      </g>
-      <!-- Target plane (Ink) -->
-      <g transform="translate(76, 0) rotate(90)">
-        <path d="M 0 -11 L 3.5 -2 L 12 -1 L 12 2.5 L 3.5 1.5 L 1.5 9 L 5.5 11 L -5.5 11 L -1.5 9 L -3.5 1.5 L -12 2.5 L -12 -1 L -3.5 -2 Z" fill="currentColor" opacity="0.82"/>
+      <!-- Dead Six 3 rear hexes sharing Target's 3 rear flat edges -->
+      <g stroke="#D94E34" stroke-opacity="0.52" fill="#D94E34" fill-opacity="0.1" stroke-width="1.15">
+        <!-- Rear-left (-33, 0) -->
+        <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" transform="translate(-33,0)"/>
+        <!-- Rear-right (+33, 0) -->
+        <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" transform="translate(33,0)"/>
+        <!-- Direct rear (0, +19.05) — Attacker position -->
+        <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" transform="translate(0,19.05)" fill-opacity="0.22" stroke-width="1.6"/>
       </g>
 
-      <!-- Shot arrow -->
-      <line x1="20" y1="0" x2="58" y2="0" stroke="#D94E34" stroke-width="2.2" stroke-dasharray="3 2" marker-end="url(#arr2-acc)"/>
-      <!-- Inertia move arc -->
-      <path d="M 10 14 Q 24 38 38 28" fill="none" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.6" marker-end="url(#arr2-ink)"/>
+      <!-- Target plane (Ink) at (0, -19.05) facing 0° UP (perpendicular to top flat edge) -->
+      <g transform="translate(0, -19.05)">
+        <path d="M 0 -11 L 3.3 -2 L 11.5 -1 L 11.5 2.4 L 3.3 1.4 L 1.4 8.8 L 5.2 10.5 L -5.2 10.5 L -1.4 8.8 L -3.3 1.4 L -11.5 2.4 L -11.5 -1 L -3.3 -2 Z" fill="currentColor" opacity="0.84"/>
+      </g>
 
-      <text x="4" y="-31" text-anchor="middle" font-size="10" font-weight="700" fill="#D94E34">적기 후방 3칸(사격각)</text>
-      <text x="40" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" opacity="0.78">사격 후 1칸 전진</text>
+      <!-- Attacker plane (Red) at direct rear (0, +19.05) facing 0° UP (perpendicular to shared flat edge) -->
+      <g transform="translate(0, 19.05)">
+        <path d="M 0 -11 L 3.3 -2 L 11.5 -1 L 11.5 2.4 L 3.3 1.4 L 1.4 8.8 L 5.2 10.5 L -5.2 10.5 L -1.4 8.8 L -3.3 1.4 L -11.5 2.4 L -11.5 -1 L -3.3 -2 Z" fill="#D94E34"/>
+      </g>
+
+      <!-- Ghost attacker after mandatory 1-hex front-right inertia move to (+33, 0) facing 60° -->
+      <g transform="translate(33, 0) rotate(60)" opacity="0.38">
+        <path d="M 0 -10 L 3 -2 L 10.5 -0.8 L 10.5 2.2 L 3 1.3 L 1.3 8 L 4.8 9.5 L -4.8 9.5 L -1.3 8 L -3 1.3 L -10.5 2.2 L -10.5 -0.8 L -3 -2 Z" fill="#D94E34"/>
+      </g>
+
+      <!-- Firing arrow straight UP (0°) across shared horizontal flat edge -->
+      <line x1="0" y1="7" x2="0" y2="-7" stroke="#D94E34" stroke-width="2.4" stroke-dasharray="2.5 2" marker-end="url(#arr2-acc)"/>
+      <!-- 1-hex front-right inertia move arrow crossing 60° flat edge -->
+      <path d="M 11 16 Q 21 11 26 5" fill="none" stroke="currentColor" stroke-opacity="0.82" stroke-width="1.8" marker-end="url(#arr2-ink)"/>
+
+      <text x="0" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#D94E34">적기 후방 3칸(변 기준)</text>
+      <text x="0" y="70" text-anchor="middle" font-size="9.6" font-weight="600" fill="currentColor" opacity="0.76">사격 직후 전측방 1칸 전진</text>
 
       <!-- Right-side legend -->
-      <g transform="translate(154, -42)" font-size="10.8" fill="currentColor">
+      <g transform="translate(82, -74)" font-size="10.8" fill="currentColor">
         <text x="0" y="0" font-weight="700" fill="#D94E34">1. 카드 비용 0 (즉시 사격)</text>
         <text x="0" y="17" opacity="0.75">뒤를 잡으면 망설임 없이 발사</text>
         <text x="0" y="42" font-weight="700">2. 사격 후 전측방 1칸 이동</text>
@@ -454,10 +463,10 @@ export const DIAGRAMS = {
     <text x="16" y="25" font-size="11.5" font-weight="700" fill="#2D7DD2">① 카멜의 결함 고증 — 좌 90° 대신 우 270°</text>
     <text x="16" y="42" font-size="10.2" fill="currentColor" opacity="0.58">로터리 엔진 회전 토크 탓에 우회전이 2배 빨랐던 실제 조종술</text>
 
-    <g transform="translate(110, 122)">
+    <g transform="translate(118, 124)">
       <!-- Slow Left 90 (crossed out) -->
       <path d="M 0 -6 Q -22 -24 -48 -18" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#arr3-ink)"/>
-      <text x="-54" y="-26" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.55">좌 90° (느림·실속 위험)</text>
+      <text x="-44" y="-28" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.55">좌 90° (느림·실속 위험)</text>
       <line x1="-34" y1="-22" x2="-22" y2="-10" stroke="#D94E34" stroke-width="1.8"/>
       <line x1="-22" y1="-22" x2="-34" y2="-10" stroke="#D94E34" stroke-width="1.8"/>
 
@@ -467,44 +476,51 @@ export const DIAGRAMS = {
       <text x="52" y="34" font-size="9.8" fill="currentColor" opacity="0.72">→ 규칙에 반영: 좌측 페널티</text>
       <text x="52" y="49" font-size="9.8" fill="currentColor" opacity="0.72">+ 우측 기동 추가 이점</text>
 
-      <!-- Plane center -->
+      <!-- Subtle flat-top hex guide around plane (facing 0° top flat edge) -->
+      <polygon points="22,0 11,19.05 -11,19.05 -22,0 -11,-19.05 11,-19.05" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3 2"/>
+      <!-- Plane center (facing 0° UP) -->
       <g transform="translate(0, 0)">
         <path d="M 0 -12 L 3.5 -2 L 13 -1 L 13 2.5 L 3.5 1.8 L 1.5 10 L 6 12 L -6 12 L -1.5 10 L -3.5 1.8 L -13 2.5 L -13 -1 L -3.5 -2 Z" fill="currentColor" opacity="0.82"/>
       </g>
     </g>
   </g>
 
-  <!-- Bottom Right: Fokker Slip Turn 2D Hex Conflict -->
+  <!-- Bottom Right: Fokker Slip Turn 2D Hex Conflict (Flat-top tiled hexes r=21, dx=31.5, H=36.37) -->
   <g transform="translate(390, 114)">
     <rect x="0" y="0" width="350" height="198" rx="10" fill="none" stroke="#D94E34" stroke-opacity="0.42" stroke-width="1.3"/>
     <text x="16" y="25" font-size="11.5" font-weight="700" fill="#D94E34">② 포커 '슬립 턴' — 2D 헥스판에서 턴이 꼬인 이유</text>
     <text x="16" y="42" font-size="10.2" fill="currentColor" opacity="0.58">방어자 차례가 아닌데 회피마다 기체 위치·각도가 바뀜</text>
 
-    <g transform="translate(72, 118)">
-      <!-- 3 Hexes -->
+    <g transform="translate(82, 124)">
+      <!-- Properly tiled flat-top hex cluster -->
       <g stroke="currentColor" stroke-opacity="0.25" fill="none" stroke-width="1.1">
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(-32, 0)"/>
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(22, 0)"/>
-        <polygon points="24,0 12,20.8 -12,20.8 -24,0 -12,-20.8 12,-20.8" transform="translate(58, -22)" stroke="#D94E34" stroke-dasharray="3 2" fill="#D94E34" fill-opacity="0.09"/>
+        <!-- Context left hex (-31.5, 0) -->
+        <polygon points="21,0 10.5,18.19 -10.5,18.19 -21,0 -10.5,-18.19 10.5,-18.19" transform="translate(-31.5, 0)" stroke-opacity="0.16"/>
+        <!-- Attacker hex (0, +18.19) -->
+        <polygon points="21,0 10.5,18.19 -10.5,18.19 -21,0 -10.5,-18.19 10.5,-18.19" transform="translate(0, 18.19)"/>
+        <!-- Defender original hex (0, -18.19) -->
+        <polygon points="21,0 10.5,18.19 -10.5,18.19 -21,0 -10.5,-18.19 10.5,-18.19" transform="translate(0, -18.19)"/>
+        <!-- Slip-turn destination hex (+31.5, 0) -->
+        <polygon points="21,0 10.5,18.19 -10.5,18.19 -21,0 -10.5,-18.19 10.5,-18.19" transform="translate(31.5, 0)" stroke="#D94E34" stroke-dasharray="3 2" fill="#D94E34" fill-opacity="0.1"/>
       </g>
-      <!-- Attacker -->
-      <g transform="translate(-32, 0) rotate(90)">
-        <path d="M 0 -10 L 3 -2 L 11 -1 L 11 2 L 3 1.5 L 1.5 8 L 5 10 L -5 10 L -1.5 8 L -3 1.5 L -11 2 L -11 -1 L -3 -2 Z" fill="currentColor" opacity="0.78"/>
+      <!-- Attacker at (0, +18.19) facing 0° UP (perpendicular to shared flat edge) -->
+      <g transform="translate(0, 18.19)">
+        <path d="M 0 -10 L 3 -2 L 10.5 -1 L 10.5 2 L 3 1.5 L 1.4 8 L 4.8 9.8 L -4.8 9.8 L -1.4 8 L -3 1.5 L -10.5 2 L -10.5 -1 L -3 -2 Z" fill="currentColor" opacity="0.8"/>
       </g>
-      <!-- Shot -->
-      <line x1="-18" y1="0" x2="6" y2="0" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#arr3-ink)"/>
-      <!-- Defender original (faded) -->
-      <g transform="translate(22, 0) rotate(90)" opacity="0.3">
-        <path d="M 0 -10 L 3 -2 L 11 -1 L 11 2 L 3 1.5 L 1.5 8 L 5 10 L -5 10 L -1.5 8 L -3 1.5 L -11 2 L -11 -1 L -3 -2 Z" fill="#D94E34"/>
+      <!-- Firing arrow straight UP (0°) across shared flat edge -->
+      <line x1="0" y1="6" x2="0" y2="-6" stroke="currentColor" stroke-opacity="0.58" stroke-width="1.8" stroke-dasharray="2.5 2" marker-end="url(#arr3-ink)"/>
+      <!-- Defender original at (0, -18.19) facing 0° UP (faded) -->
+      <g transform="translate(0, -18.19)" opacity="0.28">
+        <path d="M 0 -10 L 3 -2 L 10.5 -1 L 10.5 2 L 3 1.5 L 1.4 8 L 4.8 9.8 L -4.8 9.8 L -1.4 8 L -3 1.5 L -10.5 2 L -10.5 -1 L -3 -2 Z" fill="#D94E34"/>
       </g>
-      <!-- Slip-turn jump out of turn -->
-      <path d="M 26 -6 Q 38 -22 50 -22" fill="none" stroke="#D94E34" stroke-width="2.2" marker-end="url(#arr3-acc)"/>
-      <g transform="translate(58, -22) rotate(-135)">
-        <path d="M 0 -10 L 3 -2 L 11 -1 L 11 2 L 3 1.5 L 1.5 8 L 5 10 L -5 10 L -1.5 8 L -3 1.5 L -11 2 L -11 -1 L -3 -2 Z" fill="#D94E34"/>
+      <!-- Slip-turn out-of-turn jump across 120° flat edge to (+31.5, 0), facing 240° (edge-facing) -->
+      <path d="M 9 -14 Q 21 -12 25 -6" fill="none" stroke="#D94E34" stroke-width="2" marker-end="url(#arr3-acc)"/>
+      <g transform="translate(31.5, 0) rotate(240)">
+        <path d="M 0 -10 L 3 -2 L 10.5 -1 L 10.5 2 L 3 1.5 L 1.4 8 L 4.8 9.8 L -4.8 9.8 L -1.4 8 L -3 1.5 L -10.5 2 L -10.5 -1 L -3 -2 Z" fill="#D94E34"/>
       </g>
 
       <!-- Annotation -->
-      <g transform="translate(102, -32)" font-size="10.2" fill="currentColor">
+      <g transform="translate(84, -30)" font-size="10.2" fill="currentColor">
         <text x="0" y="0" font-weight="700" fill="#D94E34">공격자 턴 도중 배치 붕괴</text>
         <text x="0" y="17" opacity="0.75">다음 수 계산·예외 규칙 폭증</text>
         <text x="0" y="42" font-weight="700">Ver 3.1: 회피 이동 과감히 삭제</text>
