@@ -40,6 +40,7 @@ const PARTS = [
   {
     id: "part-1",
     short: "1부",
+    period: "2023.09 — 2023.11",
     name: "첫 프로토타입",
     title: "1부. 첫 프로토타입",
     chapters: ["00-prologue.md", "01-ch01.md", "02-ch02.md", "03-ch03.md"],
@@ -48,6 +49,7 @@ const PARTS = [
   {
     id: "part-2",
     short: "2부",
+    period: "2023.11 — 2024.05",
     name: "규칙 다듬기와 디자인",
     title: "2부. 규칙 다듬기와 디자인",
     chapters: ["04-ch04.md", "05-ch05.md", "06-ch06.md"],
@@ -56,6 +58,7 @@ const PARTS = [
   {
     id: "part-3",
     short: "3부",
+    period: "2024.03 — 2025.06",
     name: "공장 발주와 정식 출시",
     title: "3부. 공장 발주와 정식 출시",
     chapters: ["07-ch07.md", "08-ch08.md", "09-ch09.md", "10-ch10.md", "11-ch11.md"],
@@ -64,6 +67,7 @@ const PARTS = [
   {
     id: "part-4",
     short: "4부",
+    period: "2025.07 — 2026.12",
     name: "해외 출간과 그 뒤의 일들",
     title: "4부. 해외 출간과 그 뒤의 일들",
     chapters: ["12-ch12.md", "13-ch13.md", "14-ch14.md", "99-epilogue.md", "appendix-bgg-faq.md"],
@@ -1003,7 +1007,10 @@ function build() {
           ${partDividerSvg(partIdx)}
           <div class="part-divider-inner">
             <div class="part-divider-kicker">
-              <span class="part-divider-num accent-text">${escapeHtml(partObj.short)}</span>
+              <div class="part-divider-meta">
+                <span class="part-divider-num accent-text">${escapeHtml(partObj.short)}</span>
+                ${partObj.period ? `<span class="part-divider-period">${escapeHtml(partObj.period)}</span>` : ""}
+              </div>
               <span class="part-rule" aria-hidden="true"></span>
             </div>
             <h2 class="part-divider-title">${escapeHtml(partObj.name)}</h2>
@@ -7953,11 +7960,24 @@ function build() {
       flex-direction: column;
       gap: 7px;
     }
+    .part-divider-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
     .part-divider-num {
       font-family: var(--font-display);
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.04em;
+    }
+    .part-divider-period {
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
     }
     .part-rule {
       width: 36px;
