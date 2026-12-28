@@ -397,9 +397,9 @@ export const DIAGRAMS = {
     <text x="16" y="49" font-size="13" font-weight="800" fill="currentColor">손패 정돈 · 실속 확인</text>
     <line x1="16" y1="62" x2="198" y2="62" stroke="currentColor" stroke-opacity="0.14"/>
     <text x="16" y="84" font-size="11" fill="currentColor" opacity="0.82">• 유연한 판단: 손패 정리·순환</text>
-    <text x="16" y="106" font-size="11" fill="currentColor" opacity="0.82">• 앞이 막히면 임멜만 턴(180°)</text>
+    <text x="16" y="106" font-size="10.5" fill="#D94E34" font-weight="700">• 앞이 막히면 임멜만 턴(실속)</text>
     <text x="16" y="128" font-size="10.5" fill="#D94E34" font-weight="700">• 기동 카드 없으면 블랙아웃(실속)</text>
-    <text x="16" y="156" font-size="10" fill="currentColor" opacity="0.58">페널티 1장 + 1칸 이동 후 교전 생략</text>
+    <text x="16" y="156" font-size="9.8" fill="currentColor" opacity="0.58">실속 2종 모두 교전 생략 후 차례 종료</text>
   </g>
 
   <line x1="490" y1="106" x2="518" y2="106" stroke="#D94E34" stroke-width="2.2" marker-end="url(#arr-turn)"/>
