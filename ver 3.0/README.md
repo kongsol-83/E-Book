@@ -59,7 +59,7 @@
 2. **로컬 오프라인**: [ebook/index.html](ebook/index.html)을 브라우저로 열면 서버 없이 바로 열람 가능(`ebook/assets/` 동일 경로 유지).
 3. **수정 후 검증 · 빌드**:
    ```powershell
-   # 1) 전권 0.1초 린트 (분량 보존 · 호흡 · 각주 87/87 · 무결성)
+   # 1) 전권 결정론 무결성 린트 (구조 · 각주 87/87 · 익명/호칭 · 분량/앵커 보존)
    node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head
 
    # 2) 전자책 빌드 + docs/ 동기화 + 컴파일 무결성 검증

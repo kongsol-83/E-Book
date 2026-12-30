@@ -40,7 +40,7 @@
 | [.agents/](.agents/scripts/lint-manuscript.mjs) | 집필·검수·배포 스킬(4종), 독립 게이트 에이전트(2종: `copyeditor`·`fact-auditor`), 0.1초 린터·빌드 검증 스크립트 |
 
 ```powershell
-# 1) 전권 0.1초 린트 검증 (분량 보존 · 호흡 · 각주 87/87 · 무결성)
+# 1) 전권 결정론 무결성 린트 (구조 · 각주 87/87 · 익명/호칭 · 분량/앵커 보존)
 node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head
 
 # 2) 전자책 HTML 재빌드 + docs/index.html 자동 동기화 + 컴파일 검증
