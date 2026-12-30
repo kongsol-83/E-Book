@@ -5481,7 +5481,7 @@ function build() {
               "1. " + q("edit-log-learn") + " 스킬 절차에 따라 아래 저자 직접 편집 로그(Before → After)를 처리해 주세요.",
               "2. " + q("직접 반영") + " 태그가 있는 항목은 해당 " + q(".md") + " 파일의 정확한 " + q("pid") + "/원문 위치에 반영하고 " + q("lint-manuscript.mjs") + "로 검증하세요.",
               "3. " + q("리라이트 기준") + " 또는 " + q("이 장 전체 톤") + " 범위 항목은 저자 수정본의 호흡·어휘를 기준으로 해당 절/장의 나머지 문장도 같은 결로 다듬어 주세요.",
-              "4. " + q("룰 학습용") + " 또는 " + q("전권 룰·프롬프트") + " 범위 항목과 반복 수정 패턴을 추출해 " + q("bestseller-prose-charter.md") + ", " + q("de-slop-revision-guide.md") + ", " + q(".agents/agents/writer.md") + ", " + q(".agents/agents/ai-prose-supervisor.md") + " 개선안을 표로 제시해 주세요.",
+              "4. " + q("룰 학습용") + " 또는 " + q("전권 룰·프롬프트") + " 범위 항목과 반복 수정 패턴을 추출해 " + q("AGENTS.md") + ", " + q("author-edit-learnings.md") + ", " + q(".agents/agents/copyeditor.md") + " 개선안을 표로 제시해 주세요.",
             ],
           },
           apply: {
@@ -5497,7 +5497,7 @@ function build() {
             guide: [
               "1. 아래 저자 직접 편집 사례(Before → After)를 **문체·호흡·어휘의 1차 기준 샘플(Few-Shot)**로 삼아 주세요.",
               "2. 지정된 문장 반영과 함께, 해당 절 또는 챕터의 나머지 문장도 저자가 고친 결과 같은 리듬·온도로 리라이트해 주세요.",
-              "3. " + q("AGENTS.md") + " 6대 Hard Gate(사실 무창작, 분량 유지 이상, 각주 99/99 보존)를 준수하세요.",
+              "3. " + q("AGENTS.md") + " 절대 가드레일(사실 무창작, 분량·구조 보존, 각주 87/87 보존)을 준수하세요.",
             ],
           },
           learn: {
@@ -5505,7 +5505,7 @@ function build() {
             guide: [
               "1. 본문 원고는 아직 수정하지 말고, " + q("edit-log-learn") + " 스킬의 Track C(룰·프롬프트 학습) 절차만 실행해 주세요.",
               "2. 아래 " + q("Before → After") + " 쌍에서 반복되는 AI 습관과 저자 고유 육성/선호 패턴을 4개 축(어휘·호흡·태도·정보밀도)으로 클러스터링하세요.",
-              "3. 1회성 문맥 수정은 제외하고 일반화 가능한 규칙·금지 패턴·Few-Shot 예시만 뽑아 " + q("bestseller-prose-charter.md") + ", " + q("de-slop-revision-guide.md") + ", " + q("writer.md") + ", " + q("ai-prose-supervisor.md") + " 업그레이드 제안을 표로 보여주세요.",
+              "3. 1회성 문맥 수정은 제외하고 일반화 가능한 규칙·Few-Shot 예시만 뽑아 " + q("AGENTS.md") + ", " + q("author-edit-learnings.md") + ", " + q(".agents/agents/copyeditor.md") + " 업그레이드 제안을 표로 보여주세요.",
             ],
           },
         };

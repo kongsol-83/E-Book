@@ -4,9 +4,9 @@
 
 - **처리 절차 정본**: [.agents/skills/edit-log-learn/SKILL.md](../../.agents/skills/edit-log-learn/SKILL.md)
 - **반영 대상 정본**:
-  - [AGENTS.md](../../AGENTS.md) (최상위 경계 · 2단계 심층 교정 워크플로우)
-  - [bestseller-prose-charter.md](bestseller-prose-charter.md) · [de-slop-revision-guide.md](de-slop-revision-guide.md) (문체 정본)
-  - [.agents/agents/writer.md](../../.agents/agents/writer.md) · [.agents/agents/blind-copyeditor.md](../../.agents/agents/blind-copyeditor.md) · [.agents/agents/ai-prose-supervisor.md](../../.agents/agents/ai-prose-supervisor.md) (집필·블라인드 교정·감독 프롬프트)
+  - [AGENTS.md](../../AGENTS.md) (최상위 가드레일 · 단일 정본)
+  - [bestseller-prose-charter.md](bestseller-prose-charter.md) · [author-edit-learnings.md](author-edit-learnings.md) (문체 정본 · 학습 원장)
+  - [.agents/agents/copyeditor.md](../../.agents/agents/copyeditor.md) · [.agents/agents/fact-auditor.md](../../.agents/agents/fact-auditor.md) (블라인드 교정 · 포렌식 감사 독립 게이트)
   - [.agents/skills/manuscript-craft/SKILL.md](../../.agents/skills/manuscript-craft/SKILL.md) · [.agents/skills/supervise-review/SKILL.md](../../.agents/skills/supervise-review/SKILL.md) · [.agents/scripts/lint-manuscript.mjs](../../.agents/scripts/lint-manuscript.mjs)
 
 ---
@@ -20,6 +20,13 @@
 ---
 
 ## 회차별 학습 기록
+
+### Round 02 · 2026-12-30 · Neon(High) 기준 하네스 경량화 및 직교 2게이트 통합
+- **원천**: 저자 피드백(“하네스가 비대해지는 걸 원치 않는다. 모델 성능(네온·추론레벨 높음)을 최대한 이끌어내되 작업 목표에 가드레일을 쳐 줄 정도면 충분하다. 불필요하게 규약이 많다고 퀄리티가 좋아지지 않는다”)
+- **승격된 구조 원칙**:
+  1. **[단일 정본(SSOT) & 중복 규약 소거]**: 동일한 Hard Gate와 금지어 목록을 6개 이상 파일에 중복 기재하던 구조를 해체하고, 프로젝트 고유 가드레일(무창작·익명·호칭·사명·분량·각주 87/87·배포)만 `AGENTS.md` 한 곳에 압축 고정한다.
+  2. **[모델 능력 vs 구조적 편향 분리]**: 자연 한국어 산문 감각은 모델의 기본 역량에 맡기고, 모델이 구조적으로 빠지기 쉬운 두 가지 편향(확증 편향 · 사실/분량 누락)만 **직교 읽기 전용 게이트 2인**(`copyeditor.md` · `fact-auditor.md`)으로 통제한다.
+  3. **[파일 통합·제거]**: 중복 에이전트 5종 → 2종(`writer.md` 제거, `blind-copyeditor`·`ai-prose-supervisor`·`reader-immersion-supervisor` → `copyeditor.md` 통합, `fact-volume-auditor` → `fact-auditor.md` 경량화), 스킬 5종 + 참조 1종 → 4종(`footnote-craft` 및 `references/prose-patterns.md` 흡수·제거).
 
 ### Round 01 · 2026-12-30 · `v1.7.0 → v1.8.0` 심층 문장 교정 & 블라인드 수석 편집자 게이트 확립
 - **원천**: `v1.6.1 → v1.7.0(7afec10) → v1.8.0(89feb4d)` 저자 피드백(“정량 지표는 참고일 뿐 잘했다는 증거가 아니다. 문장 변화 자체가 깊이감 있게 파고들어야 한다”) 및 블라인드 수석 편집자 4인 전 줄 교차 비평(248건 적출 · 247건 반영)

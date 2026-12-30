@@ -37,7 +37,7 @@
 | [ver 3.0/ebook/build-ebook.mjs](ver%203.0/ebook/build-ebook.mjs) | 원고와 패치노트를 단일 HTML 전자책으로 빌드하고 `docs/`에 자동 동기화하는 빌더 |
 | [ver 3.0/PATCH-NOTES.md](ver%203.0/PATCH-NOTES.md) | 독자 공개 패치노트 정본 (`v1.8.0`) |
 | [ver 3.0/editorial/](ver%203.0/editorial/bestseller-prose-charter.md) | 단일 문체 헌장(`bestseller-prose-charter.md`), 전권 감사 리포트, 팩트·연속성 원천 |
-| [.agents/](.agents/scripts/lint-manuscript.mjs) | 집필·3축 감독 스킬(4종), 전문 에이전트 롤 카드(4종), 0.1초 린터·빌드 검증 스크립트 |
+| [.agents/](.agents/scripts/lint-manuscript.mjs) | 집필·검수·배포 스킬(4종), 독립 게이트 에이전트(2종: `copyeditor`·`fact-auditor`), 0.1초 린터·빌드 검증 스크립트 |
 
 ```powershell
 # 1) 전권 0.1초 린트 검증 (분량 보존 · 호흡 · 각주 87/87 · 무결성)
