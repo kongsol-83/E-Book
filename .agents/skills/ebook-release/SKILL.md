@@ -13,7 +13,7 @@ description: >-
    node .agents/scripts/lint-manuscript.mjs --dir "ver 3.0/manuscript" --compare-head
    ```
 2. **패치노트 갱신 ([ver 3.0/PATCH-NOTES.md](../../../ver%203.0/PATCH-NOTES.md))**:
-   - 큰 묶음 개편·피드백 라운드일 때만 버전을 올리고, 동일 흐름의 미세 보정은 현행 최상단 릴리스에 통합한다.
+   - 마이너(`vX.Y.0`)는 구조·기능·도판·장 단위 큰 개편에만 올리고, 문장 교정·피드백 반영은 패치(`vX.Y.Z`)로 올린다. 동일 흐름의 보정은 현행 최상단 릴리스에 통합한다.
    - `### [FEATURE]` / `[NEW]` / `[IMPROVE]` / `[FIX]` / `[KEEP]` 및 `- [slug] ...` 형식을 지켜 `build-ebook.mjs` 파서와 맞춘다.
 3. **빌드 & 컴파일 무결성 검증**:
    ```powershell
