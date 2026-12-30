@@ -147,13 +147,18 @@ function renderDiagramBlock(diagramId, customCaption, fnDefs, slug) {
     throw new Error(`Unknown inline diagram "${diagramId}" referenced in ${slug}`);
   }
   const captionText = customCaption && customCaption.trim() ? customCaption.trim() : diag.caption;
+  const altCap = captionText.replace(/\[\^[a-zA-Z0-9_-]+\]/g, "").replace(/\*\*|\*|`/g, "").trim();
+  const zoomAria = `도판 확대 보기: ${diag.label} — ${diag.title}`;
   return (
-    `<figure class="editorial-diagram" data-diagram-id="${escapeHtml(diagramId)}">` +
+    `<figure class="editorial-diagram" data-diagram-id="${escapeHtml(diagramId)}" data-zoom-cap="${escapeHtml(altCap)}">` +
     `<div class="diagram-head">` +
+    `<div class="diagram-head-main">` +
     `<span class="mono-label accent-text">${escapeHtml(diag.label)}</span>` +
     `<span class="diagram-title">${escapeHtml(diag.title)}</span>` +
     `</div>` +
-    `<div class="diagram-stage">${diag.svg}</div>` +
+    `<button type="button" class="diagram-zoom-btn mono-label" data-zoom-diagram="${escapeHtml(diagramId)}" aria-label="${escapeHtml(zoomAria)}">확대</button>` +
+    `</div>` +
+    `<div class="diagram-stage" role="button" tabindex="0" data-zoom-diagram="${escapeHtml(diagramId)}" aria-label="${escapeHtml(zoomAria)}">${diag.svg}</div>` +
     `<figcaption class="figure-caption">${renderInline(captionText, fnDefs, slug)}</figcaption>` +
     `</figure>`
   );
@@ -7748,6 +7753,10 @@ function build() {
     .reader-shell.is-book-mode:not(.is-full-mode) .compare-title {
       font-size: 13px;
     }
+    .reader-shell.is-book-mode:not(.is-full-mode) .diagram-zoom-btn {
+      font-size: 10px;
+      padding: 2px 7px;
+    }
     .reader-shell.is-book-mode:not(.is-full-mode) .figure-caption {
       margin-top: 8px;
       font-size: 12px;
@@ -8589,6 +8598,36 @@ function build() {
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border-soft);
     }
+    .diagram-head {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .diagram-head-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      min-width: 0;
+    }
+    .diagram-zoom-btn {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      font-size: 11px;
+      line-height: 1.4;
+      cursor: zoom-in;
+      transition: border-color 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out;
+    }
+    .diagram-zoom-btn:hover,
+    .editorial-diagram:has(.diagram-stage:hover) .diagram-zoom-btn {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     .diagram-title,
     .compare-title {
       font-family: var(--font-display);
@@ -8598,12 +8637,24 @@ function build() {
       color: var(--ink);
     }
     .diagram-stage {
+      position: relative;
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
       border-radius: 8px;
       padding: 10px;
       color: var(--ink);
       overflow-x: auto;
+      cursor: zoom-in;
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .diagram-stage:hover {
+      border-color: var(--accent);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    .diagram-stage:focus-visible,
+    .diagram-zoom-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     .diagram-stage svg {
       display: block;
@@ -8653,6 +8704,10 @@ function build() {
       align-items: center;
       gap: 12px;
     }
+    .img-lightbox-panel.is-diagram {
+      width: min(1180px, 94vw);
+      max-width: min(1180px, 94vw);
+    }
     .img-lightbox-close {
       position: fixed;
       top: 18px;
@@ -8681,6 +8736,51 @@ function build() {
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
       object-fit: contain;
     }
+    .img-lightbox-diagram {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px 18px;
+      box-shadow: 0 24px 68px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(90vh - 86px);
+    }
+    .img-lightbox-diagram-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .img-lightbox-diagram-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .img-lightbox-diagram-body {
+      width: 100%;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .img-lightbox-diagram-body svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: calc(90vh - 200px);
+      font-family: var(--font-ui);
+    }
     .img-lightbox-cap {
       margin: 0;
       color: #F3F4F6;
@@ -8688,6 +8788,28 @@ function build() {
       line-height: 1.55;
       text-align: center;
       max-width: 720px;
+    }
+    .img-lightbox-panel.is-diagram .img-lightbox-cap {
+      max-width: 900px;
+    }
+    @media (max-width: 720px) {
+      .img-lightbox {
+        padding: 14px;
+      }
+      .img-lightbox-diagram {
+        padding: 14px 14px 12px;
+        gap: 10px;
+      }
+      .img-lightbox-diagram-title {
+        font-size: 14px;
+      }
+      .img-lightbox-diagram-body {
+        justify-content: flex-start;
+      }
+      .img-lightbox-diagram-body svg {
+        min-width: 660px;
+        max-height: none;
+      }
     }
 
     /* Responsive Book Spread: Single Page on < 960px */
@@ -9105,11 +9227,18 @@ function build() {
     <p id="fn-popover-body" class="fn-popover-body"></p>
   </aside>
 
-  <!-- Click-to-Zoom Image Lightbox -->
+  <!-- Click-to-Zoom Image & Diagram Lightbox -->
   <div id="img-lightbox" class="img-lightbox" role="dialog" aria-modal="true" aria-label="이미지 확대 보기" hidden>
     <button type="button" id="img-lightbox-close" class="img-lightbox-close" aria-label="확대 창 닫기">✕</button>
-    <div class="img-lightbox-panel">
+    <div id="img-lightbox-panel" class="img-lightbox-panel">
       <img id="img-lightbox-img" class="img-lightbox-img" src="" alt="">
+      <div id="img-lightbox-diagram" class="img-lightbox-diagram" hidden>
+        <div class="img-lightbox-diagram-head">
+          <span id="img-lightbox-diagram-label" class="mono-label accent-text"></span>
+          <span id="img-lightbox-diagram-title" class="img-lightbox-diagram-title"></span>
+        </div>
+        <div id="img-lightbox-diagram-body" class="img-lightbox-diagram-body"></div>
+      </div>
       <p id="img-lightbox-cap" class="img-lightbox-cap"></p>
     </div>
   </div>
@@ -9210,7 +9339,12 @@ function build() {
       const fnPopoverLabel = $("#fn-popover-label");
       const fnPopoverBody = $("#fn-popover-body");
       const imgLightbox = $("#img-lightbox");
+      const imgLightboxPanel = $("#img-lightbox-panel");
       const imgLightboxImg = $("#img-lightbox-img");
+      const imgLightboxDiagram = $("#img-lightbox-diagram");
+      const imgLightboxDiagramLabel = $("#img-lightbox-diagram-label");
+      const imgLightboxDiagramTitle = $("#img-lightbox-diagram-title");
+      const imgLightboxDiagramBody = $("#img-lightbox-diagram-body");
       const imgLightboxCap = $("#img-lightbox-cap");
       const patchFab = $("#patch-fab");
       const patchDrawer = $("#patch-drawer");
@@ -9743,14 +9877,73 @@ function build() {
 
       const BASE_TITLE = "게임 기획자, 보드게임을 출시하다 — 공솔";
 
+      function cloneSvgForLightbox(svgEl) {
+        const clone = svgEl.cloneNode(true);
+        const idMap = new Map();
+        clone.querySelectorAll("[id]").forEach((el) => {
+          const oldId = el.getAttribute("id");
+          if (!oldId) return;
+          const newId = "lb-" + oldId;
+          idMap.set(oldId, newId);
+          el.setAttribute("id", newId);
+        });
+        if (idMap.size) {
+          const urlAttrs = ["marker-start", "marker-mid", "marker-end", "fill", "stroke", "clip-path", "mask", "filter"];
+          clone.querySelectorAll("*").forEach((el) => {
+            urlAttrs.forEach((attr) => {
+              const val = el.getAttribute(attr);
+              if (!val || !val.includes("url(#")) return;
+              const next = val.replace(/url\(#([^)]+)\)/g, (m, ref) => (idMap.has(ref) ? "url(#" + idMap.get(ref) + ")" : m));
+              if (next !== val) el.setAttribute(attr, next);
+            });
+            const href = el.getAttribute("href") || el.getAttribute("xlink:href");
+            if (href && href.startsWith("#") && idMap.has(href.slice(1))) {
+              el.setAttribute("href", "#" + idMap.get(href.slice(1)));
+            }
+          });
+        }
+        return clone;
+      }
+
       function openLightbox(src, cap, fallback) {
         if (!imgLightbox || !imgLightboxImg || !src) return;
+        if (imgLightboxDiagram) imgLightboxDiagram.hidden = true;
+        if (imgLightboxDiagramBody) imgLightboxDiagramBody.innerHTML = "";
+        if (imgLightboxPanel) imgLightboxPanel.classList.remove("is-diagram");
+        imgLightboxImg.hidden = false;
         imgLightboxImg.dataset.fallbackApplied = "";
         imgLightboxImg.dataset.fallbackSrc = fallback || "";
         imgLightboxImg.src = src;
         imgLightboxImg.alt = cap || "";
         imgLightboxCap.textContent = cap || "";
         imgLightboxCap.hidden = !cap;
+        imgLightbox.setAttribute("aria-label", "이미지 확대 보기");
+        imgLightbox.hidden = false;
+      }
+
+      function openDiagramLightbox(triggerEl) {
+        if (!imgLightbox || !imgLightboxDiagram || !imgLightboxDiagramBody || !triggerEl) return;
+        const fig = triggerEl.closest(".editorial-diagram");
+        const svg = fig && fig.querySelector(".diagram-stage svg");
+        if (!fig || !svg) return;
+        const labelEl = fig.querySelector(".diagram-head .mono-label");
+        const titleEl = fig.querySelector(".diagram-head .diagram-title");
+        const capText = fig.dataset.zoomCap || (fig.querySelector(".figure-caption") && fig.querySelector(".figure-caption").textContent.trim()) || "";
+
+        if (imgLightboxImg) {
+          imgLightboxImg.hidden = true;
+          imgLightboxImg.src = "";
+        }
+        if (imgLightboxPanel) imgLightboxPanel.classList.add("is-diagram");
+        if (imgLightboxDiagramLabel) imgLightboxDiagramLabel.textContent = labelEl ? labelEl.textContent.trim() : "";
+        if (imgLightboxDiagramTitle) imgLightboxDiagramTitle.textContent = titleEl ? titleEl.textContent.trim() : "";
+        imgLightboxDiagramBody.innerHTML = "";
+        imgLightboxDiagramBody.appendChild(cloneSvgForLightbox(svg));
+        imgLightboxDiagramBody.scrollLeft = 0;
+        imgLightboxDiagram.hidden = false;
+        imgLightboxCap.textContent = capText;
+        imgLightboxCap.hidden = !capText;
+        imgLightbox.setAttribute("aria-label", "도판 확대 보기");
         imgLightbox.hidden = false;
       }
 
@@ -9768,7 +9961,13 @@ function build() {
       function closeLightbox() {
         if (!imgLightbox || imgLightbox.hidden) return;
         imgLightbox.hidden = true;
-        imgLightboxImg.src = "";
+        if (imgLightboxImg) {
+          imgLightboxImg.src = "";
+          imgLightboxImg.hidden = false;
+        }
+        if (imgLightboxDiagram) imgLightboxDiagram.hidden = true;
+        if (imgLightboxDiagramBody) imgLightboxDiagramBody.innerHTML = "";
+        if (imgLightboxPanel) imgLightboxPanel.classList.remove("is-diagram");
       }
 
       function openPatchDrawer() {
@@ -10011,6 +10210,12 @@ function build() {
           return;
         }
 
+        const diagramZoomTarget = e.target.closest("[data-zoom-diagram]");
+        if (diagramZoomTarget) {
+          openDiagramLightbox(diagramZoomTarget);
+          return;
+        }
+
         const zoomTarget = e.target.closest("[data-zoom-src], [data-zoom-self]");
         if (zoomTarget) {
           const zSrc = zoomTarget.hasAttribute("data-zoom-self")
@@ -10019,7 +10224,11 @@ function build() {
           openLightbox(zSrc, zoomTarget.dataset.zoomCap || "", zoomTarget.dataset.zoomFallback || "");
           return;
         }
-        if (imgLightbox && !imgLightbox.hidden && (e.target === imgLightbox || e.target.closest("#img-lightbox-close"))) {
+        if (
+          imgLightbox &&
+          !imgLightbox.hidden &&
+          (e.target === imgLightbox || e.target === imgLightboxPanel || e.target.closest("#img-lightbox-close"))
+        ) {
           closeLightbox();
           return;
         }
@@ -10265,6 +10474,16 @@ function build() {
           closePatchDrawer();
           closePopover();
           closeMobileDrawer();
+          return;
+        }
+        if (
+          (e.key === "Enter" || e.key === " ") &&
+          document.activeElement &&
+          document.activeElement.tagName !== "BUTTON" &&
+          document.activeElement.hasAttribute("data-zoom-diagram")
+        ) {
+          e.preventDefault();
+          openDiagramLightbox(document.activeElement);
           return;
         }
         if (
