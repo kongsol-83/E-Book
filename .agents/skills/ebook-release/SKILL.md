@@ -31,7 +31,7 @@ description: >-
 # 1) ver 3.0/ebook/index.html 빌드 + docs/index.html · docs/assets/ 자동 동기화
 node "ver 3.0/ebook/build-ebook.mjs"
 
-# 2) 바이트 동기화 · JS 구문 · 각주 99/99 · 원시 마크다운 누출 · 이미지 · 최신 버전 일괄 검증
+# 2) 바이트 동기화 · JS 구문 · 각주 87/87 · 원시 마크다운 누출 · 이미지 · 최신 버전 일괄 검증
 node .agents/scripts/verify-ebook.mjs
 ```
 
